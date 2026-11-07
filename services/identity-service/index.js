@@ -2,6 +2,7 @@ import express from 'express';
 import jwt from 'jsonwebtoken';
 import pg from 'pg';
 import crypto from 'crypto';
+import bcrypt from 'bcryptjs';
 
 const { Pool } = pg;
 
@@ -9,6 +10,44 @@ const app = express();
 app.use(express.json());
 
 export const JWT_SECRET = process.env.JWT_SECRET || 'vietvoyage_super_secret_jwt_key_2026';
+const SALT_ROUNDS = 10;
+
+// Helper kiểm tra độ mạnh của mật khẩu (Chữ hoa, thường, số, ký tự đặc biệt, ít nhất 6 ký tự)
+export function validateStrongPassword(password) {
+  if (!password || typeof password !== 'string') {
+    return { valid: false, message: 'Vui lòng cung cấp mật khẩu.' };
+  }
+  if (password.length < 6) {
+    return { valid: false, message: 'Mật khẩu phải có độ dài tối thiểu 6 ký tự.' };
+  }
+  if (!/[A-Z]/.test(password)) {
+    return { valid: false, message: 'Mật khẩu phải chứa ít nhất 1 chữ cái in hoa (A-Z).' };
+  }
+  if (!/[a-z]/.test(password)) {
+    return { valid: false, message: 'Mật khẩu phải chứa ít nhất 1 chữ cái thường (a-z).' };
+  }
+  if (!/[0-9]/.test(password)) {
+    return { valid: false, message: 'Mật khẩu phải chứa ít nhất 1 chữ số (0-9).' };
+  }
+  if (!/[^A-Za-z0-9]/.test(password)) {
+    return { valid: false, message: 'Mật khẩu phải chứa ít nhất 1 ký tự đặc biệt (!@#$%^&*...).' };
+  }
+  return { valid: true };
+}
+
+// Helper mã hóa mật khẩu bằng Bcrypt
+export async function hashPassword(plainPassword) {
+  return await bcrypt.hash(plainPassword, SALT_ROUNDS);
+}
+
+// Helper so khớp mật khẩu (tự động phát hiện Bcrypt hash hoặc fallback plain password cho tài khoản seed cũ)
+export async function comparePassword(plainPassword, storedPassword) {
+  if (!plainPassword || !storedPassword) return false;
+  if (storedPassword.startsWith('$2a$') || storedPassword.startsWith('$2b$')) {
+    return await bcrypt.compare(plainPassword, storedPassword);
+  }
+  return plainPassword === storedPassword;
+}
 
 // Cấu hình PostgreSQL Connection Pool (Database identity_db)
 export const pool = new Pool({
@@ -129,7 +168,8 @@ const loginHandler = async (req, res) => {
     if (result.rows.length > 0) {
       const dbUser = result.rows[0];
 
-      if (dbUser.password !== password) {
+      const isMatch = await comparePassword(password, dbUser.password);
+      if (!isMatch) {
         return res.status(401).json({
           success: false,
           message: 'Email hoặc mật khẩu không chính xác'
@@ -166,10 +206,17 @@ const loginHandler = async (req, res) => {
   }
 
   // 2. Fallback in-memory nếu DB chưa kết nối
-  const memUser = users.find(u => 
-    (u.email.toLowerCase() === lookup || (u.phone && u.phone === email.trim())) && 
-    u.password === password
+  const candidateUsers = users.filter(u => 
+    (u.email.toLowerCase() === lookup || (u.phone && u.phone === email.trim()))
   );
+
+  let memUser = null;
+  for (const u of candidateUsers) {
+    if (await comparePassword(password, u.password)) {
+      memUser = u;
+      break;
+    }
+  }
 
   if (!memUser) {
     return res.status(401).json({
@@ -208,6 +255,12 @@ const registerHandler = async (req, res) => {
     return res.status(400).json({ success: false, message: 'Vui lòng điền đủ họ tên, email và mật khẩu' });
   }
 
+  // Kiểm tra chính sách mật khẩu mạnh: ít nhất 6 ký tự, gồm chữ hoa, thường, số, ký tự đặc biệt
+  const passCheck = validateStrongPassword(password);
+  if (!passCheck.valid) {
+    return res.status(400).json({ success: false, message: passCheck.message });
+  }
+
   const normalizedRole = ['ADMIN', 'PROVIDER', 'CONSUMER'].includes(role) ? role : 'CONSUMER';
   const cleanEmail = email.trim().toLowerCase();
 
@@ -222,7 +275,10 @@ const registerHandler = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Email này đã được đăng ký. Vui lòng đăng nhập hoặc dùng email khác.' });
     }
 
-    // 2. Tạo UUID v4 chuẩn và lưu vào bảng USERS trong PostgreSQL
+    // 2. Băm mật khẩu bằng Bcrypt trước khi lưu vào database
+    const passwordHash = await hashPassword(password);
+
+    // 3. Tạo UUID v4 chuẩn và lưu vào bảng USERS trong PostgreSQL
     const newUserId = crypto.randomUUID();
     const cleanPhone = phone ? phone.trim() : '';
 
@@ -230,10 +286,10 @@ const registerHandler = async (req, res) => {
       `INSERT INTO users (id, full_name, email, password_hash, phone, is_active, created_at, updated_at)
        VALUES ($1, $2, $3, $4, $5, true, NOW(), NOW())
        RETURNING id, full_name AS "fullName", email, phone, is_active AS "isActive", created_at AS "createdAt"`,
-      [newUserId, fullName.trim(), cleanEmail, password, cleanPhone]
+      [newUserId, fullName.trim(), cleanEmail, passwordHash, cleanPhone]
     );
 
-    // 3. Gán Role trong bảng USER_ROLES
+    // 4. Gán Role trong bảng USER_ROLES
     let roleId = 2; // Default CONSUMER
     const roleRes = await pool.query('SELECT id FROM roles WHERE code = $1', [normalizedRole]);
     if (roleRes.rows.length > 0) {
@@ -244,13 +300,13 @@ const registerHandler = async (req, res) => {
       [newUserId, roleId]
     );
 
-    console.log(`✅ [Identity Service] Đã lưu User mới "${cleanEmail}" (ID: ${newUserId}, Role: ${normalizedRole}) vào PostgreSQL identity_db!`);
+    console.log(`✅ [Identity Service] Đã lưu User mới "${cleanEmail}" (ID: ${newUserId}, Role: ${normalizedRole}) với mật khẩu Bcrypt vào PostgreSQL identity_db!`);
 
     const newUser = {
       id: newUserId,
       fullName: fullName.trim(),
       email: cleanEmail,
-      password,
+      password: passwordHash,
       role: normalizedRole,
       phone: cleanPhone,
       avatarUrl: '',
@@ -266,7 +322,7 @@ const registerHandler = async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: 'Đăng ký tài khoản thành công và đã lưu vào cơ sở dữ liệu PostgreSQL!',
+      message: 'Đăng ký tài khoản thành công và đã lưu vào cơ sở dữ liệu PostgreSQL (Mật khẩu bảo mật Bcrypt)!',
       token,
       user: {
         id: newUser.id,
@@ -286,11 +342,12 @@ const registerHandler = async (req, res) => {
         return res.status(400).json({ success: false, message: 'Email đã tồn tại trên hệ thống' });
       }
 
+      const passwordHash = await hashPassword(password);
       const newUser = {
         id: `usr_${Date.now()}`,
         fullName: fullName.trim(),
         email: cleanEmail,
-        password,
+        password: passwordHash,
         role: normalizedRole,
         phone: phone ? phone.trim() : '',
         isActive: true,
@@ -302,7 +359,7 @@ const registerHandler = async (req, res) => {
 
       return res.status(201).json({
         success: true,
-        message: 'Đăng ký tài khoản thành công (in-memory mode)',
+        message: 'Đăng ký tài khoản thành công (in-memory mode, Bcrypt)',
         token,
         user: {
           id: newUser.id,
@@ -415,8 +472,10 @@ const changePasswordHandler = async (req, res) => {
     return res.status(400).json({ success: false, message: 'Vui lòng cung cấp mật khẩu hiện tại và mật khẩu mới' });
   }
 
-  if (newPassword.length < 6) {
-    return res.status(400).json({ success: false, message: 'Mật khẩu mới phải có tối thiểu 6 ký tự' });
+  // Kiểm tra chính sách mật khẩu mạnh
+  const passCheck = validateStrongPassword(newPassword);
+  if (!passCheck.valid) {
+    return res.status(400).json({ success: false, message: passCheck.message });
   }
 
   try {
@@ -427,24 +486,27 @@ const changePasswordHandler = async (req, res) => {
 
     if (checkRes.rows.length > 0) {
       const userRecord = checkRes.rows[0];
-      if (userRecord.password_hash !== currPass) {
+      const isMatch = await comparePassword(currPass, userRecord.password_hash);
+      if (!isMatch) {
         return res.status(400).json({ success: false, message: 'Mật khẩu hiện tại không chính xác' });
       }
 
+      const newPasswordHash = await hashPassword(newPassword);
+
       await pool.query(
         `UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2`,
-        [newPassword, userRecord.id]
+        [newPasswordHash, userRecord.id]
       );
 
-      console.log(`🔑 [Identity Service] Đã đổi mật khẩu thành công cho user ID ${userRecord.id} trong PostgreSQL!`);
+      console.log(`🔑 [Identity Service] Đã đổi mật khẩu mã hóa Bcrypt thành công cho user ID ${userRecord.id} trong PostgreSQL!`);
 
       // Đồng bộ cache RAM
       const memU = users.find(u => u.id === userRecord.id);
-      if (memU) memU.password = newPassword;
+      if (memU) memU.password = newPasswordHash;
 
       return res.json({
         success: true,
-        message: 'Đổi mật khẩu thành công! Mật khẩu mới đã được cập nhật trong database.'
+        message: 'Đổi mật khẩu thành công! Mật khẩu mới đã được mã hóa Bcrypt và cập nhật trong database.'
       });
     }
   } catch (err) {
@@ -454,13 +516,15 @@ const changePasswordHandler = async (req, res) => {
   // Fallback in-memory
   const memU = users.find(u => u.id === targetId || u.email === targetEmail);
   if (memU) {
-    if (memU.password !== currPass) {
+    const isMatch = await comparePassword(currPass, memU.password);
+    if (!isMatch) {
       return res.status(400).json({ success: false, message: 'Mật khẩu hiện tại không chính xác' });
     }
-    memU.password = newPassword;
+    const newPasswordHash = await hashPassword(newPassword);
+    memU.password = newPasswordHash;
     return res.json({
       success: true,
-      message: 'Đổi mật khẩu thành công!'
+      message: 'Đổi mật khẩu thành công! (Mật khẩu đã mã hóa Bcrypt)'
     });
   }
 

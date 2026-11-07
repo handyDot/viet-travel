@@ -128,7 +128,7 @@ async function runTests() {
       const res = await request('POST', '/auth/register', {
         fullName: 'TRẦN THỊ NGỌC',
         email: `tester_${Date.now()}@dulich.vn`,
-        password: 'SecurePassword123',
+        password: 'SecurePassword123!',
         phone: '0912345678',
         role: 'CONSUMER'
       });

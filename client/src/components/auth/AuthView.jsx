@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 export default function AuthView({
   onLoginSuccess,
@@ -6,6 +6,12 @@ export default function AuthView({
   initialTab = 'login'
 }) {
   const [activeTab, setActiveTab] = useState(initialTab); // 'login' | 'register'
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+    setErrorMessage('');
+    setSuccessMessage('');
+  }, [initialTab]);
   
   // Login form state
   const [loginIdentifier, setLoginIdentifier] = useState('khachhang@gmail.com');
@@ -19,9 +25,21 @@ export default function AuthView({
   const [regEmail, setRegEmail] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [regConfirmPassword, setRegConfirmPassword] = useState('');
+  const [showRegPassword, setShowRegPassword] = useState(false);
+  const [showRegConfirmPassword, setShowRegConfirmPassword] = useState(false);
   const [regReferral, setRegReferral] = useState('');
   const [regRole, setRegRole] = useState('CONSUMER');
   const [agreeTerms, setAgreeTerms] = useState(true);
+
+  // Đánh giá độ mạnh mật khẩu đăng ký: tối thiểu 6 ký tự, gồm chữ hoa, thường, số, ký tự đặc biệt
+  const regStrength = {
+    length: regPassword.length >= 6,
+    hasUpper: /[A-Z]/.test(regPassword),
+    hasLower: /[a-z]/.test(regPassword),
+    hasNumber: /[0-9]/.test(regPassword),
+    hasSpecial: /[^A-Za-z0-9]/.test(regPassword),
+  };
+  regStrength.allValid = regStrength.length && regStrength.hasUpper && regStrength.hasLower && regStrength.hasNumber && regStrength.hasSpecial;
 
   // Loading & error
   const [isLoading, setIsLoading] = useState(false);
@@ -66,6 +84,21 @@ export default function AuthView({
     e.preventDefault();
     setErrorMessage('');
     setSuccessMessage('');
+
+    if (!regStrength.allValid) {
+      if (!regStrength.length) {
+        setErrorMessage('Mật khẩu phải có độ dài tối thiểu 6 ký tự.');
+      } else if (!regStrength.hasUpper) {
+        setErrorMessage('Mật khẩu phải chứa ít nhất 1 chữ cái in hoa (A-Z).');
+      } else if (!regStrength.hasLower) {
+        setErrorMessage('Mật khẩu phải chứa ít nhất 1 chữ cái thường (a-z).');
+      } else if (!regStrength.hasNumber) {
+        setErrorMessage('Mật khẩu phải chứa ít nhất 1 chữ số (0-9).');
+      } else if (!regStrength.hasSpecial) {
+        setErrorMessage('Mật khẩu phải chứa ít nhất 1 ký tự đặc biệt (!@#$%^&*...).');
+      }
+      return;
+    }
 
     if (regPassword !== regConfirmPassword) {
       setErrorMessage('Mật khẩu xác nhận không khớp');
@@ -241,12 +274,12 @@ export default function AuthView({
         <section className="lg:col-span-7 flex flex-col justify-center">
           <div className="bg-white rounded-2xl shadow-xl p-6 sm:p-10 border border-slate-200/80 transition-all">
             
-            {/* Header Form & Nút chuyển Tab */}
+            {/* Header Form */}
             <div className="mb-6">
               <div className="flex items-center justify-between mb-5">
                 <div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-                    {activeTab === 'login' ? 'Đăng nhập tài khoản' : 'Tạo tài khoản thành viên'}
+                    {activeTab === 'login' ? 'Đăng nhập tài khoản' : 'Đăng ký tài khoản'}
                   </h2>
                   <p className="text-xs text-slate-500 mt-1">
                     {activeTab === 'login' 
@@ -257,34 +290,6 @@ export default function AuthView({
                 <div className="w-10 h-10 rounded-full bg-blue-50 text-brand-blue flex items-center justify-center">
                   <i className="fa-solid fa-shield-halved text-lg"></i>
                 </div>
-              </div>
-
-              {/* Segmented Pill Selector (Đăng nhập / Tạo tài khoản) */}
-              <div className="grid grid-cols-2 p-1 bg-slate-100 rounded-xl gap-1 border border-slate-200">
-                <button
-                  type="button"
-                  onClick={() => { setActiveTab('login'); setErrorMessage(''); }}
-                  className={`py-2.5 px-4 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-2 ${
-                    activeTab === 'login'
-                      ? 'bg-brand-blue text-white shadow-sm'
-                      : 'text-slate-600 hover:text-brand-blue'
-                  }`}
-                >
-                  <i className="fa-solid fa-right-to-bracket text-xs"></i>
-                  <span>Đăng nhập</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setActiveTab('register'); setErrorMessage(''); }}
-                  className={`py-2.5 px-4 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-2 ${
-                    activeTab === 'register'
-                      ? 'bg-brand-blue text-white shadow-sm'
-                      : 'text-slate-600 hover:text-brand-blue'
-                  }`}
-                >
-                  <i className="fa-solid fa-user-plus text-xs"></i>
-                  <span>Tạo tài khoản</span>
-                </button>
               </div>
             </div>
 
@@ -468,6 +473,20 @@ export default function AuthView({
                     <span>Apple</span>
                   </button>
                 </div>
+
+                {/* Thông báo nếu chưa có tài khoản thì đăng ký */}
+                <div className="text-center pt-4 border-t border-slate-100 mt-5">
+                  <p className="text-xs text-slate-600">
+                    Chưa có tài khoản?{' '}
+                    <button
+                      type="button"
+                      onClick={() => { setActiveTab('register'); setErrorMessage(''); }}
+                      className="font-bold text-brand-blue hover:text-brand-darkBlue hover:underline transition-colors ml-1"
+                    >
+                      Đăng ký ngay
+                    </button>
+                  </p>
+                </div>
               </form>
             )}
 
@@ -544,32 +563,95 @@ export default function AuthView({
                     <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="view-reg-password">
                       Mật khẩu <span className="text-red-500">*</span>
                     </label>
-                    <input
-                      id="view-reg-password"
-                      type="password"
-                      value={regPassword}
-                      onChange={(e) => setRegPassword(e.target.value)}
-                      placeholder="Ít nhất 6 ký tự"
-                      required
-                      className="block w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
-                    />
+                    <div className="relative rounded-xl shadow-xs">
+                      <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                        <i className="fa-solid fa-lock text-xs"></i>
+                      </div>
+                      <input
+                        id="view-reg-password"
+                        type={showRegPassword ? 'text' : 'password'}
+                        value={regPassword}
+                        onChange={(e) => setRegPassword(e.target.value)}
+                        placeholder="Mật khẩu mạnh (A-Z, a-z, 0-9, @#...)"
+                        required
+                        className="block w-full rounded-xl border border-slate-200 pl-9 pr-9 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowRegPassword(!showRegPassword)}
+                        className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 focus:outline-none"
+                        title={showRegPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                      >
+                        <i className={`fa-solid ${showRegPassword ? 'fa-eye-slash' : 'fa-eye'} text-xs`}></i>
+                      </button>
+                    </div>
                   </div>
 
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="view-reg-password-confirm">
                       Xác nhận mật khẩu <span className="text-red-500">*</span>
                     </label>
-                    <input
-                      id="view-reg-password-confirm"
-                      type="password"
-                      value={regConfirmPassword}
-                      onChange={(e) => setRegConfirmPassword(e.target.value)}
-                      placeholder="Nhập lại mật khẩu"
-                      required
-                      className="block w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
-                    />
+                    <div className="relative rounded-xl shadow-xs">
+                      <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                        <i className="fa-solid fa-lock text-xs"></i>
+                      </div>
+                      <input
+                        id="view-reg-password-confirm"
+                        type={showRegConfirmPassword ? 'text' : 'password'}
+                        value={regConfirmPassword}
+                        onChange={(e) => setRegConfirmPassword(e.target.value)}
+                        placeholder="Nhập lại mật khẩu"
+                        required
+                        className="block w-full rounded-xl border border-slate-200 pl-9 pr-9 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowRegConfirmPassword(!showRegConfirmPassword)}
+                        className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 focus:outline-none"
+                        title={showRegConfirmPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                      >
+                        <i className={`fa-solid ${showRegConfirmPassword ? 'fa-eye-slash' : 'fa-eye'} text-xs`}></i>
+                      </button>
+                    </div>
                   </div>
                 </div>
+
+                {/* Thanh kiểm tra tiêu chí mật khẩu an toàn */}
+                {regPassword.length > 0 && (
+                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-[11px] space-y-1.5 animate-in fade-in">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-bold text-slate-700 flex items-center gap-1.5">
+                        <i className="fa-solid fa-shield-halved text-brand-blue"></i>
+                        Tiêu chuẩn mật khẩu an toàn (Bcrypt):
+                      </span>
+                      <span className={`font-bold ${regStrength.allValid ? 'text-emerald-600' : 'text-amber-600'}`}>
+                        {regStrength.allValid ? '✓ Đạt chuẩn an toàn' : 'Chưa đạt yêu cầu'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1 text-[10.5px]">
+                      <span className={`flex items-center gap-1.5 ${regStrength.length ? 'text-emerald-600 font-semibold' : 'text-slate-400'}`}>
+                        <i className={`fa-solid ${regStrength.length ? 'fa-circle-check text-emerald-500' : 'fa-circle-dot text-slate-300'} text-[10px]`}></i>
+                        Tối thiểu 6 ký tự
+                      </span>
+                      <span className={`flex items-center gap-1.5 ${regStrength.hasUpper ? 'text-emerald-600 font-semibold' : 'text-slate-400'}`}>
+                        <i className={`fa-solid ${regStrength.hasUpper ? 'fa-circle-check text-emerald-500' : 'fa-circle-dot text-slate-300'} text-[10px]`}></i>
+                        Chữ in hoa (A-Z)
+                      </span>
+                      <span className={`flex items-center gap-1.5 ${regStrength.hasLower ? 'text-emerald-600 font-semibold' : 'text-slate-400'}`}>
+                        <i className={`fa-solid ${regStrength.hasLower ? 'fa-circle-check text-emerald-500' : 'fa-circle-dot text-slate-300'} text-[10px]`}></i>
+                        Chữ thường (a-z)
+                      </span>
+                      <span className={`flex items-center gap-1.5 ${regStrength.hasNumber ? 'text-emerald-600 font-semibold' : 'text-slate-400'}`}>
+                        <i className={`fa-solid ${regStrength.hasNumber ? 'fa-circle-check text-emerald-500' : 'fa-circle-dot text-slate-300'} text-[10px]`}></i>
+                        Chữ số (0-9)
+                      </span>
+                      <span className={`flex items-center gap-1.5 ${regStrength.hasSpecial ? 'text-emerald-600 font-semibold' : 'text-slate-400'} col-span-2 sm:col-span-1`}>
+                        <i className={`fa-solid ${regStrength.hasSpecial ? 'fa-circle-check text-emerald-500' : 'fa-circle-dot text-slate-300'} text-[10px]`}></i>
+                        Ký tự đặc biệt (!@#...)
+                      </span>
+                    </div>
+                  </div>
+                )}
 
                 {/* Loại tài khoản (Role) & Mã giới thiệu */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -635,6 +717,20 @@ export default function AuthView({
                     </>
                   )}
                 </button>
+
+                {/* Thông báo nếu đã có tài khoản thì đăng nhập */}
+                <div className="text-center pt-4 border-t border-slate-100 mt-5">
+                  <p className="text-xs text-slate-600">
+                    Đã có tài khoản?{' '}
+                    <button
+                      type="button"
+                      onClick={() => { setActiveTab('login'); setErrorMessage(''); }}
+                      className="font-bold text-brand-blue hover:text-brand-darkBlue hover:underline transition-colors ml-1"
+                    >
+                      Đăng nhập ngay
+                    </button>
+                  </p>
+                </div>
               </form>
             )}
 

@@ -203,14 +203,6 @@ export default function MainHeader({
                     <i className="fa-regular fa-user text-xs"></i>
                     <span>Đăng nhập</span>
                   </button>
-
-                  <button
-                    type="button"
-                    onClick={() => onOpenAuth && onOpenAuth("register")}
-                    className="hidden md:inline-flex items-center bg-white hover:bg-slate-50 text-slate-700 font-semibold px-4 py-2 rounded-full text-sm border border-slate-200 transition-colors"
-                  >
-                    Đăng ký
-                  </button>
                 </div>
               )}
 

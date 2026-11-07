@@ -37,8 +37,9 @@ const initMongoDb = async () => {
 const seedMongoCollections = async () => {
   if (!isMongoConnected || !mongoDb) return;
   try {
-    // 1. Hotels Collection: Đồng bộ CSDL MongoDB với đầy đủ thuộc tính
+    // 1. Hotels Collection: Dọn dẹp bản ghi không hợp lệ & đồng bộ CSDL MongoDB
     const hotelsColl = mongoDb.collection('hotels');
+    await hotelsColl.deleteMany({ id: { $exists: false } });
     for (const h of hotels) {
       await hotelsColl.updateOne(
         { id: h.id },
@@ -47,8 +48,9 @@ const seedMongoCollections = async () => {
       );
     }
 
-    // 2. Destinations Collection: Đồng bộ CSDL MongoDB có đủ id, rating, province, averageCost
+    // 2. Destinations Collection: Dọn dẹp bản ghi không hợp lệ & đồng bộ CSDL MongoDB
     const destColl = mongoDb.collection('destinations');
+    await destColl.deleteMany({ id: { $exists: false } });
     for (const d of destinations) {
       await destColl.updateOne(
         { id: d.id },
@@ -1708,14 +1710,19 @@ app.get('/catalog/destinations', async (req, res) => {
       }
 
       const dbDestinations = await mongoDb.collection('destinations').find(query).toArray();
+      const sanitizedDestinations = dbDestinations.map(d => ({
+        ...d,
+        popularAttractions: Array.isArray(d.popularAttractions) ? d.popularAttractions : [],
+        tags: Array.isArray(d.tags) ? d.tags : []
+      }));
       const totalCount = await mongoDb.collection('destinations').countDocuments();
       return res.json({
         success: true,
         source: 'MongoDB (catalog_db)',
-        count: dbDestinations.length,
+        count: sanitizedDestinations.length,
         total: totalCount,
         filters: { region, province, tag, minRating, maxCost, q },
-        data: dbDestinations
+        data: sanitizedDestinations
       });
     } catch (mErr) {
       console.warn('⚠️ [Catalog Service] MongoDB query error, falling back to in-memory:', mErr.message);

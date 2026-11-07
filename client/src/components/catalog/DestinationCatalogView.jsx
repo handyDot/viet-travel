@@ -272,27 +272,30 @@ export default function DestinationCatalogView({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {destinations.map((dest) => (
             <div
-              key={dest.id}
+              key={dest.id || dest._id}
               className="bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col group"
             >
               {/* Ảnh bìa & Huy hiệu */}
               <div className="relative h-52 overflow-hidden bg-slate-100">
                 <img
-                  src={dest.imageUrl}
-                  alt={dest.name}
+                  src={
+                    dest.imageUrl ||
+                    "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=800"
+                  }
+                  alt={dest.name || "Điểm đến du lịch"}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20"></div>
 
                 {/* Vùng miền badge */}
                 <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-md text-slate-800 text-[10px] font-extrabold px-2.5 py-1 rounded-full uppercase tracking-wider shadow-xs">
-                  {dest.region} • {dest.province}
+                  {dest.region || "Việt Nam"} {dest.province ? `• ${dest.province}` : ""}
                 </div>
 
                 {/* Rating badge */}
                 <div className="absolute top-3 right-3 bg-amber-500 text-slate-900 font-black text-xs px-2.5 py-1 rounded-full flex items-center gap-1 shadow-xs">
                   <i className="fa-solid fa-star text-[10px]"></i>
-                  <span>{dest.rating}</span>
+                  <span>{dest.rating || 5.0}</span>
                 </div>
 
                 {/* Giá ước tính */}
@@ -301,7 +304,7 @@ export default function DestinationCatalogView({
                     Chi phí ước tính:
                   </span>
                   <span className="text-sm font-black text-amber-300">
-                    {formatVND(dest.estimatedCost)}
+                    {formatVND(dest.estimatedCost || 2500000)}
                   </span>
                 </div>
               </div>
@@ -313,7 +316,7 @@ export default function DestinationCatalogView({
                     {dest.name}
                   </h3>
                   <p className="text-xs text-slate-500 line-clamp-2 mt-1.5 leading-relaxed">
-                    {dest.description}
+                    {dest.description || `Khám phá hành trình du lịch tuyệt đẹp tại ${dest.name}`}
                   </p>
 
                   {/* Danh sách địa danh nổi tiếng */}
@@ -322,14 +325,19 @@ export default function DestinationCatalogView({
                       Điểm tham quan tiêu biểu:
                     </span>
                     <div className="flex flex-wrap gap-1.5">
-                      {dest.popularAttractions.slice(0, 4).map((att, idx) => (
-                        <span
-                          key={idx}
-                          className="px-2 py-0.5 bg-slate-100 text-slate-700 text-[10px] font-semibold rounded-md border border-slate-200/60"
-                        >
-                          {att}
-                        </span>
-                      ))}
+                      {(Array.isArray(dest.popularAttractions)
+                        ? dest.popularAttractions
+                        : []
+                      )
+                        .slice(0, 4)
+                        .map((att, idx) => (
+                          <span
+                            key={idx}
+                            className="px-2 py-0.5 bg-slate-100 text-slate-700 text-[10px] font-semibold rounded-md border border-slate-200/60"
+                          >
+                            {att}
+                          </span>
+                        ))}
                     </div>
                   </div>
 
@@ -337,7 +345,7 @@ export default function DestinationCatalogView({
                   <div className="mt-3 flex items-center gap-1.5 text-[11px] text-slate-500">
                     <i className="fa-regular fa-calendar-check text-brand-blue"></i>
                     <span>
-                      Mùa đẹp nhất: <strong>{dest.bestSeason}</strong>
+                      Mùa đẹp nhất: <strong>{dest.bestSeason || "Quanh năm"}</strong>
                     </span>
                   </div>
                 </div>
@@ -377,23 +385,24 @@ export default function DestinationCatalogView({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {hotels.map((hotel) => (
             <div
-              key={hotel.id}
+              key={hotel.id || hotel._id}
               className="bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col group"
             >
               <div className="relative h-48 overflow-hidden bg-slate-100">
                 <img
                   src={
-                    hotel.images[0] ||
+                    (hotel.images && hotel.images[0]) ||
+                    hotel.imageUrl ||
                     "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800"
                   }
-                  alt={hotel.name}
+                  alt={hotel.name || "Khách sạn"}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
                 <div className="absolute top-3 left-3 bg-white/90 text-slate-800 text-[10px] font-bold px-2.5 py-1 rounded-full">
-                  {hotel.city}
+                  {hotel.city || hotel.destination || "Việt Nam"}
                 </div>
                 <div className="absolute top-3 right-3 bg-amber-500 text-slate-900 font-black text-xs px-2 py-0.5 rounded-full flex items-center gap-1">
-                  <span>{hotel.stars}</span>
+                  <span>{hotel.stars || 5}</span>
                   <i className="fa-solid fa-star text-[10px]"></i>
                 </div>
               </div>
@@ -405,18 +414,20 @@ export default function DestinationCatalogView({
                   </h3>
                   <p className="text-xs text-slate-400 mt-1 flex items-center gap-1">
                     <i className="fa-solid fa-location-dot text-brand-red text-[10px]"></i>
-                    <span className="truncate">{hotel.address}</span>
+                    <span className="truncate">{hotel.address || hotel.shortAddress || hotel.city || "Việt Nam"}</span>
                   </p>
 
                   <div className="mt-3 flex flex-wrap gap-1">
-                    {hotel.amenities.slice(0, 3).map((amenity, idx) => (
-                      <span
-                        key={idx}
-                        className="px-2 py-0.5 bg-slate-100 text-slate-600 text-[10px] font-medium rounded"
-                      >
-                        {amenity}
-                      </span>
-                    ))}
+                    {(Array.isArray(hotel.amenities) ? hotel.amenities : [])
+                      .slice(0, 3)
+                      .map((amenity, idx) => (
+                        <span
+                          key={idx}
+                          className="px-2 py-0.5 bg-slate-100 text-slate-600 text-[10px] font-medium rounded"
+                        >
+                          {amenity}
+                        </span>
+                      ))}
                   </div>
                 </div>
 
@@ -426,7 +437,7 @@ export default function DestinationCatalogView({
                       Giá mỗi đêm từ
                     </span>
                     <span className="text-base font-black text-brand-blue">
-                      {formatVND(hotel.pricePerNight)}
+                      {formatVND(hotel.pricePerNight || hotel.price)}
                     </span>
                   </div>
 

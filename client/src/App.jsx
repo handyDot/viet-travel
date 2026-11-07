@@ -37,10 +37,7 @@ import {
 import { ItineraryGeneratorModal } from "./components/itinerary";
 
 // 6. Home, Marketing & Landing Page Sections
-import {
-  HeroPromoBanners,
-  AboutUsSection,
-} from "./components/home";
+import { HeroPromoBanners, AboutUsSection } from "./components/home";
 
 // 7. Provider Portal & Management Components
 import { ProviderHeader, ProviderPortal } from "./components/provider";
@@ -257,7 +254,9 @@ export default function App() {
         itemName: `Vé máy bay ${flightOrder.outbound?.airline || "VietVoyage"} (${flightOrder.outbound?.departureAirport} - ${flightOrder.outbound?.arrivalAirport})`,
         unitPrice: flightOrder.totalAmount,
         quantity: 1,
-        checkInDate: flightSearchParams.departDate || new Date().toISOString().split("T")[0],
+        checkInDate:
+          flightSearchParams.departDate ||
+          new Date().toISOString().split("T")[0],
       },
     ];
 
@@ -268,8 +267,10 @@ export default function App() {
         body: JSON.stringify({
           orderId: flightOrder.id,
           userId: currentUser?.id,
-          customerName: flightOrder.customerName || currentUser?.fullName || "Khách hàng",
-          customerPhone: flightOrder.customerPhone || currentUser?.phone || "0000000000",
+          customerName:
+            flightOrder.customerName || currentUser?.fullName || "Khách hàng",
+          customerPhone:
+            flightOrder.customerPhone || currentUser?.phone || "0000000000",
           customerEmail: flightOrder.customerEmail || currentUser?.email || "",
           totalAmount: flightOrder.totalAmount,
           items,
