@@ -1,0 +1,622 @@
+import express from 'express';
+import jwt from 'jsonwebtoken';
+import pg from 'pg';
+import crypto from 'crypto';
+
+const { Pool } = pg;
+
+const app = express();
+app.use(express.json());
+
+export const JWT_SECRET = process.env.JWT_SECRET || 'vietvoyage_super_secret_jwt_key_2026';
+
+// Cấu hình PostgreSQL Connection Pool (Database identity_db)
+export const pool = new Pool({
+  host: process.env.POSTGRES_HOST || '127.0.0.1',
+  port: Number(process.env.POSTGRES_PORT || 5432),
+  user: process.env.POSTGRES_USER || 'postgres',
+  password: process.env.POSTGRES_PASSWORD || 'password123',
+  database: process.env.POSTGRES_DB || 'identity_db',
+  connectionTimeoutMillis: 3000,
+  idleTimeoutMillis: 10000
+});
+
+// Kiểm tra kết nối PostgreSQL khi khởi động
+pool.query('SELECT 1')
+  .then(() => {
+    console.log('🐘 [Identity Service] Kết nối thành công tới PostgreSQL (identity_db)! Sẵn sàng lưu Users vào database.');
+  })
+  .catch((err) => {
+    console.warn(`⚠️ [Identity Service] Chưa thể kết nối PostgreSQL (${err.message}). Hệ thống sẽ tự động dùng in-memory fallback.`);
+  });
+
+// Helper tạo JWT Token chuẩn
+export function generateToken(user) {
+  return jwt.sign(
+    {
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName,
+      role: user.role
+    },
+    JWT_SECRET,
+    { expiresIn: '24h' }
+  );
+}
+
+// Helper xác thực JWT Token
+export function verifyToken(token) {
+  return jwt.verify(token, JWT_SECRET);
+}
+
+// Middleware giải mã Bearer Token tùy chọn cho mọi request vào Identity Service
+app.use((req, res, next) => {
+  const authHeader = req.headers['authorization'];
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    try {
+      const token = authHeader.slice(7);
+      const decoded = verifyToken(token);
+      req.user = decoded;
+    } catch (e) {
+      // Token không hợp lệ hoặc hết hạn, bỏ qua
+    }
+  }
+  next();
+});
+
+// Mô phỏng bảng USERS, ROLES, PERMISSIONS (PostgreSQL identity_db cache / fallback)
+const roles = [
+  { id: 1, code: 'ADMIN', name: 'Quản trị viên', description: 'Toàn quyền quản trị hệ thống' },
+  { id: 2, code: 'CONSUMER', name: 'Khách hàng', description: 'Đặt tour, xem lịch trình' },
+  { id: 3, code: 'PROVIDER', name: 'Nhà cung cấp', description: 'Quản lý khách sạn, nhà hàng' }
+];
+
+const users = [
+  {
+    id: 'a0000000-0000-0000-0000-000000000001',
+    fullName: 'Trần Quản Trị (Admin)',
+    email: 'admin@dulich.vn',
+    password: 'admin',
+    role: 'ADMIN',
+    phone: '0901112222',
+    isActive: true,
+    createdAt: '2026-01-01T00:00:00Z'
+  },
+  {
+    id: 'b0000000-0000-0000-0000-000000000001',
+    fullName: 'Lê Văn Đối Tác (Marriott Danang)',
+    email: 'provider@danang.vn',
+    password: 'provider',
+    role: 'PROVIDER',
+    phone: '0903334444',
+    isActive: true,
+    createdAt: '2026-02-15T00:00:00Z'
+  },
+  {
+    id: 'c0000000-0000-0000-0000-000000000001',
+    fullName: 'Nguyễn Văn An (Khách Hàng)',
+    email: 'khachhang@gmail.com',
+    password: '123',
+    role: 'CONSUMER',
+    phone: '0905556666',
+    isActive: true,
+    createdAt: '2026-03-20T00:00:00Z'
+  }
+];
+
+// ==========================================
+// 1. API ĐĂNG NHẬP (POST /auth/login & POST /login)
+// ==========================================
+const loginHandler = async (req, res) => {
+  const { email, password } = req.body;
+  if (!email || !password) {
+    return res.status(400).json({ success: false, message: 'Vui lòng nhập email/số điện thoại và mật khẩu' });
+  }
+
+  const lookup = email.trim().toLowerCase();
+
+  try {
+    // 1. Tra cứu trực tiếp từ PostgreSQL identity_db
+    const result = await pool.query(
+      `SELECT u.id, u.full_name AS "fullName", u.email, u.password_hash AS "password", u.phone, u.avatar_url AS "avatarUrl", u.is_active AS "isActive", r.code AS role
+       FROM users u
+       LEFT JOIN user_roles ur ON u.id = ur.user_id
+       LEFT JOIN roles r ON ur.role_id = r.id
+       WHERE LOWER(u.email) = $1 OR u.phone = $2`,
+      [lookup, email.trim()]
+    );
+
+    if (result.rows.length > 0) {
+      const dbUser = result.rows[0];
+
+      if (dbUser.password !== password) {
+        return res.status(401).json({
+          success: false,
+          message: 'Email hoặc mật khẩu không chính xác'
+        });
+      }
+
+      if (!dbUser.isActive) {
+        return res.status(403).json({
+          success: false,
+          message: 'Tài khoản đã bị tạm khóa'
+        });
+      }
+
+      const user = {
+        id: dbUser.id,
+        fullName: dbUser.fullName,
+        email: dbUser.email,
+        role: dbUser.role || 'CONSUMER',
+        phone: dbUser.phone || '',
+        avatarUrl: dbUser.avatarUrl || ''
+      };
+
+      const token = generateToken(user);
+
+      return res.json({
+        success: true,
+        message: 'Đăng nhập thành công (đã xác thực từ PostgreSQL)',
+        token,
+        user
+      });
+    }
+  } catch (err) {
+    console.warn('⚠️ [Identity Service Login] Tra cứu PostgreSQL thất bại, fallback in-memory:', err.message);
+  }
+
+  // 2. Fallback in-memory nếu DB chưa kết nối
+  const memUser = users.find(u => 
+    (u.email.toLowerCase() === lookup || (u.phone && u.phone === email.trim())) && 
+    u.password === password
+  );
+
+  if (!memUser) {
+    return res.status(401).json({
+      success: false,
+      message: 'Email hoặc mật khẩu không chính xác'
+    });
+  }
+
+  const token = generateToken(memUser);
+
+  return res.json({
+    success: true,
+    message: 'Đăng nhập thành công',
+    token,
+    user: {
+      id: memUser.id,
+      fullName: memUser.fullName,
+      email: memUser.email,
+      role: memUser.role,
+      phone: memUser.phone || '',
+      avatarUrl: memUser.avatarUrl || ''
+    }
+  });
+};
+
+app.post('/auth/login', loginHandler);
+app.post('/login', loginHandler);
+
+// ==========================================
+// 2. API ĐĂNG KÝ (POST /auth/register & POST /register) -> LƯU VÀO POSTGRESQL DATABASE
+// ==========================================
+const registerHandler = async (req, res) => {
+  const { fullName, email, password, role = 'CONSUMER', phone } = req.body;
+
+  if (!fullName || !email || !password) {
+    return res.status(400).json({ success: false, message: 'Vui lòng điền đủ họ tên, email và mật khẩu' });
+  }
+
+  const normalizedRole = ['ADMIN', 'PROVIDER', 'CONSUMER'].includes(role) ? role : 'CONSUMER';
+  const cleanEmail = email.trim().toLowerCase();
+
+  try {
+    // 1. Kiểm tra trùng lặp email trong PostgreSQL
+    const existingCheck = await pool.query(
+      'SELECT id, email FROM users WHERE LOWER(email) = $1',
+      [cleanEmail]
+    );
+
+    if (existingCheck.rows.length > 0) {
+      return res.status(400).json({ success: false, message: 'Email này đã được đăng ký. Vui lòng đăng nhập hoặc dùng email khác.' });
+    }
+
+    // 2. Tạo UUID v4 chuẩn và lưu vào bảng USERS trong PostgreSQL
+    const newUserId = crypto.randomUUID();
+    const cleanPhone = phone ? phone.trim() : '';
+
+    const insertUserRes = await pool.query(
+      `INSERT INTO users (id, full_name, email, password_hash, phone, is_active, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, true, NOW(), NOW())
+       RETURNING id, full_name AS "fullName", email, phone, is_active AS "isActive", created_at AS "createdAt"`,
+      [newUserId, fullName.trim(), cleanEmail, password, cleanPhone]
+    );
+
+    // 3. Gán Role trong bảng USER_ROLES
+    let roleId = 2; // Default CONSUMER
+    const roleRes = await pool.query('SELECT id FROM roles WHERE code = $1', [normalizedRole]);
+    if (roleRes.rows.length > 0) {
+      roleId = roleRes.rows[0].id;
+    }
+    await pool.query(
+      `INSERT INTO user_roles (user_id, role_id, assigned_at) VALUES ($1, $2, NOW()) ON CONFLICT (user_id, role_id) DO NOTHING`,
+      [newUserId, roleId]
+    );
+
+    console.log(`✅ [Identity Service] Đã lưu User mới "${cleanEmail}" (ID: ${newUserId}, Role: ${normalizedRole}) vào PostgreSQL identity_db!`);
+
+    const newUser = {
+      id: newUserId,
+      fullName: fullName.trim(),
+      email: cleanEmail,
+      password,
+      role: normalizedRole,
+      phone: cleanPhone,
+      avatarUrl: '',
+      isActive: true,
+      createdAt: new Date().toISOString()
+    };
+
+    // Đồng bộ vào cache bộ nhớ
+    users.unshift(newUser);
+
+    // Sinh JWT Token
+    const token = generateToken(newUser);
+
+    return res.status(201).json({
+      success: true,
+      message: 'Đăng ký tài khoản thành công và đã lưu vào cơ sở dữ liệu PostgreSQL!',
+      token,
+      user: {
+        id: newUser.id,
+        fullName: newUser.fullName,
+        email: newUser.email,
+        role: newUser.role,
+        phone: newUser.phone,
+        avatarUrl: ''
+      }
+    });
+  } catch (err) {
+    console.error('❌ [Identity Service Register Error]:', err.message);
+
+    // Nếu môi trường test hoặc pool không kết nối được
+    if (process.env.NODE_ENV === 'test' || !pool) {
+      if (users.some(u => u.email.toLowerCase() === cleanEmail)) {
+        return res.status(400).json({ success: false, message: 'Email đã tồn tại trên hệ thống' });
+      }
+
+      const newUser = {
+        id: `usr_${Date.now()}`,
+        fullName: fullName.trim(),
+        email: cleanEmail,
+        password,
+        role: normalizedRole,
+        phone: phone ? phone.trim() : '',
+        isActive: true,
+        createdAt: new Date().toISOString()
+      };
+
+      users.unshift(newUser);
+      const token = generateToken(newUser);
+
+      return res.status(201).json({
+        success: true,
+        message: 'Đăng ký tài khoản thành công (in-memory mode)',
+        token,
+        user: {
+          id: newUser.id,
+          fullName: newUser.fullName,
+          email: newUser.email,
+          role: newUser.role
+        }
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: `Lỗi kết nối cơ sở dữ liệu khi đăng ký: ${err.message}`
+    });
+  }
+};
+
+app.post('/auth/register', registerHandler);
+app.post('/register', registerHandler);
+
+// ==========================================
+// 3. API CHỈNH SỬA THÔNG TIN CÁ NHÂN (PUT /auth/profile & PUT /profile)
+// ==========================================
+const updateProfileHandler = async (req, res) => {
+  const { id, userId, email, fullName, phone, avatarUrl } = req.body;
+  const targetId = id || userId || (req.user && req.user.id);
+  const targetEmail = email || (req.user && req.user.email);
+
+  if (!targetId && !targetEmail) {
+    return res.status(400).json({ success: false, message: 'Thiếu thông tin định danh tài khoản để cập nhật' });
+  }
+
+  try {
+    const result = await pool.query(
+      `UPDATE users 
+       SET full_name = COALESCE($1, full_name), 
+           phone = COALESCE($2, phone), 
+           avatar_url = COALESCE($3, avatar_url),
+           updated_at = NOW()
+       WHERE id::text = $4 OR LOWER(email) = LOWER($5)
+       RETURNING id, full_name AS "fullName", email, phone, avatar_url AS "avatarUrl", is_active AS "isActive"`,
+      [
+        fullName ? fullName.trim() : null,
+        phone !== undefined ? phone.trim() : null,
+        avatarUrl !== undefined ? avatarUrl : null,
+        targetId || '',
+        targetEmail || ''
+      ]
+    );
+
+    if (result.rows.length > 0) {
+      const updatedUser = result.rows[0];
+
+      // Đồng bộ cache RAM
+      const memU = users.find(u => u.id === updatedUser.id || u.email === updatedUser.email);
+      if (memU) {
+        memU.fullName = updatedUser.fullName;
+        memU.phone = updatedUser.phone;
+        memU.avatarUrl = updatedUser.avatarUrl;
+      }
+
+      console.log(`✅ [Identity Service] Đã cập nhật thông tin user "${updatedUser.email}" trong PostgreSQL identity_db!`);
+
+      return res.json({
+        success: true,
+        message: 'Cập nhật thông tin tài khoản thành công vào PostgreSQL!',
+        user: updatedUser
+      });
+    }
+  } catch (err) {
+    console.warn('⚠️ [Identity Service Update Profile] Update PostgreSQL thất bại:', err.message);
+  }
+
+  // Fallback in-memory
+  const memU = users.find(u => u.id === targetId || u.email === targetEmail);
+  if (memU) {
+    if (fullName) memU.fullName = fullName.trim();
+    if (phone !== undefined) memU.phone = phone.trim();
+    if (avatarUrl !== undefined) memU.avatarUrl = avatarUrl;
+    return res.json({
+      success: true,
+      message: 'Cập nhật thông tin tài khoản thành công',
+      user: {
+        id: memU.id,
+        fullName: memU.fullName,
+        email: memU.email,
+        phone: memU.phone,
+        avatarUrl: memU.avatarUrl || '',
+        role: memU.role
+      }
+    });
+  }
+
+  return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản người dùng' });
+};
+
+app.put('/auth/profile', updateProfileHandler);
+app.put('/profile', updateProfileHandler);
+
+// ==========================================
+// 4. API ĐỔI MẬT KHẨU (PUT /auth/change-password & PUT /change-password)
+// ==========================================
+const changePasswordHandler = async (req, res) => {
+  const { id, userId, email, currentPassword, oldPassword, newPassword } = req.body;
+  const currPass = currentPassword || oldPassword;
+  const targetId = id || userId || (req.user && req.user.id);
+  const targetEmail = email || (req.user && req.user.email);
+
+  if ((!targetId && !targetEmail) || !currPass || !newPassword) {
+    return res.status(400).json({ success: false, message: 'Vui lòng cung cấp mật khẩu hiện tại và mật khẩu mới' });
+  }
+
+  if (newPassword.length < 6) {
+    return res.status(400).json({ success: false, message: 'Mật khẩu mới phải có tối thiểu 6 ký tự' });
+  }
+
+  try {
+    const checkRes = await pool.query(
+      `SELECT id, password_hash FROM users WHERE id::text = $1 OR LOWER(email) = LOWER($2)`,
+      [targetId || '', targetEmail || '']
+    );
+
+    if (checkRes.rows.length > 0) {
+      const userRecord = checkRes.rows[0];
+      if (userRecord.password_hash !== currPass) {
+        return res.status(400).json({ success: false, message: 'Mật khẩu hiện tại không chính xác' });
+      }
+
+      await pool.query(
+        `UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2`,
+        [newPassword, userRecord.id]
+      );
+
+      console.log(`🔑 [Identity Service] Đã đổi mật khẩu thành công cho user ID ${userRecord.id} trong PostgreSQL!`);
+
+      // Đồng bộ cache RAM
+      const memU = users.find(u => u.id === userRecord.id);
+      if (memU) memU.password = newPassword;
+
+      return res.json({
+        success: true,
+        message: 'Đổi mật khẩu thành công! Mật khẩu mới đã được cập nhật trong database.'
+      });
+    }
+  } catch (err) {
+    console.warn('⚠️ [Identity Service Change Password] PostgreSQL lỗi:', err.message);
+  }
+
+  // Fallback in-memory
+  const memU = users.find(u => u.id === targetId || u.email === targetEmail);
+  if (memU) {
+    if (memU.password !== currPass) {
+      return res.status(400).json({ success: false, message: 'Mật khẩu hiện tại không chính xác' });
+    }
+    memU.password = newPassword;
+    return res.json({
+      success: true,
+      message: 'Đổi mật khẩu thành công!'
+    });
+  }
+
+  return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản người dùng' });
+};
+
+app.put('/auth/change-password', changePasswordHandler);
+app.put('/change-password', changePasswordHandler);
+
+// ==========================================
+// 5. API XÁC THỰC JWT TOKEN (GET /auth/me & GET /me & POST /auth/verify)
+// ==========================================
+const getMeHandler = async (req, res) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ success: false, message: 'Thiếu Authorization Bearer Token' });
+  }
+
+  const token = authHeader.split(' ')[1];
+  try {
+    const decoded = verifyToken(token);
+
+    // Tra cứu trong PostgreSQL trước
+    try {
+      const dbRes = await pool.query(
+        `SELECT u.id, u.full_name AS "fullName", u.email, u.phone, u.avatar_url AS "avatarUrl", u.is_active AS "isActive", r.code AS role
+         FROM users u
+         LEFT JOIN user_roles ur ON u.id = ur.user_id
+         LEFT JOIN roles r ON ur.role_id = r.id
+         WHERE u.id::text = $1 OR LOWER(u.email) = LOWER($2)`,
+        [decoded.id, decoded.email]
+      );
+      if (dbRes.rows.length > 0) {
+        return res.json({
+          success: true,
+          message: 'Xác thực JWT token hợp lệ từ PostgreSQL',
+          user: dbRes.rows[0]
+        });
+      }
+    } catch (pgErr) {
+      // Fallback in-memory
+    }
+
+    const user = users.find(u => u.id === decoded.id || u.email === decoded.email);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'Người dùng trong Token không tồn tại' });
+    }
+    const { password: _, ...safeUser } = user;
+    res.json({
+      success: true,
+      message: 'Xác thực JWT token hợp lệ',
+      user: safeUser
+    });
+  } catch (err) {
+    return res.status(401).json({
+      success: false,
+      message: 'JWT Token không hợp lệ hoặc đã hết hạn',
+      error: err.message
+    });
+  }
+};
+
+app.get('/auth/me', getMeHandler);
+app.get('/me', getMeHandler);
+
+app.post('/auth/verify', (req, res) => {
+  const token = req.body.token || (req.headers.authorization && req.headers.authorization.split(' ')[1]);
+  if (!token) {
+    return res.status(400).json({ success: false, message: 'Thiếu JWT token để xác thực' });
+  }
+
+  try {
+    const decoded = verifyToken(token);
+    res.json({
+      success: true,
+      valid: true,
+      claims: decoded
+    });
+  } catch (err) {
+    res.status(401).json({
+      success: false,
+      valid: false,
+      message: 'JWT Token không hợp lệ',
+      error: err.message
+    });
+  }
+});
+
+// GET /auth/users (Admin & Quản trị) -> LẤY TỪ POSTGRESQL
+app.get('/auth/users', async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT u.id, u.full_name AS "fullName", u.email, u.phone, u.avatar_url AS "avatarUrl", u.is_active AS "isActive", r.code AS role, u.created_at AS "createdAt"
+       FROM users u
+       LEFT JOIN user_roles ur ON u.id = ur.user_id
+       LEFT JOIN roles r ON ur.role_id = r.id
+       ORDER BY u.created_at DESC`
+    );
+    if (result.rows.length > 0) {
+      return res.json({
+        success: true,
+        count: result.rows.length,
+        source: 'PostgreSQL (identity_db)',
+        data: result.rows
+      });
+    }
+  } catch (err) {
+    console.warn('⚠️ [Identity Service] Tra cứu /auth/users từ PostgreSQL thất bại, dùng in-memory fallback:', err.message);
+  }
+
+  res.json({
+    success: true,
+    count: users.length,
+    source: 'in-memory',
+    data: users.map(({ password, ...u }) => u)
+  });
+});
+
+// GET /auth/roles
+app.get('/auth/roles', async (req, res) => {
+  try {
+    const result = await pool.query('SELECT id, code, name, description FROM roles ORDER BY id ASC');
+    if (result.rows.length > 0) {
+      return res.json({
+        success: true,
+        source: 'PostgreSQL (identity_db)',
+        data: result.rows
+      });
+    }
+  } catch (err) {
+    // Fallback
+  }
+  res.json({
+    success: true,
+    data: roles
+  });
+});
+
+// Health check endpoint cho Docker & Orchestrator
+app.get('/health', (req, res) => {
+  res.json({
+    status: 'UP',
+    service: 'Identity Service',
+    database: 'PostgreSQL (identity_db)',
+    port: process.env.PORT || 5001,
+    timestamp: new Date().toISOString()
+  });
+});
+
+// Tự động khởi chạy HTTP Server khi chạy độc lập trong Container
+const PORT = process.env.PORT || 5001;
+const isMain = process.argv[1] && (process.argv[1].endsWith('identity-service/index.js') || process.argv[1].endsWith('identity-service\\index.js'));
+if (isMain) {
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`🔐 [Identity Service] Microservice đang chạy độc lập tại http://0.0.0.0:${PORT}`);
+  });
+}
+
+export default app;

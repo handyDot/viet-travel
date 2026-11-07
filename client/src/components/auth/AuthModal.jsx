@@ -1,0 +1,667 @@
+import React, { useState } from 'react';
+
+export default function AuthModal({
+  isOpen,
+  onClose,
+  initialTab = 'login',
+  onLoginSuccess
+}) {
+  const [activeTab, setActiveTab] = useState(initialTab); // 'login' | 'register'
+  
+  // Login form state
+  const [loginIdentifier, setLoginIdentifier] = useState('khachhang@gmail.com');
+  const [loginPassword, setLoginPassword] = useState('123');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
+
+  // Register form state
+  const [regFullName, setRegFullName] = useState('');
+  const [regPhone, setRegPhone] = useState('');
+  const [regEmail, setRegEmail] = useState('');
+  const [regPassword, setRegPassword] = useState('');
+  const [regConfirmPassword, setRegConfirmPassword] = useState('');
+  const [regReferral, setRegReferral] = useState('');
+  const [regRole, setRegRole] = useState('CONSUMER');
+  const [agreeTerms, setAgreeTerms] = useState(true);
+
+  // Loading & error
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
+
+  if (!isOpen) return null;
+
+  // Xử lý Đăng Nhập qua Identity Service
+  const handleLoginSubmit = async (e) => {
+    e.preventDefault();
+    setErrorMessage('');
+    setSuccessMessage('');
+    setIsLoading(true);
+
+    try {
+      const res = await fetch('/api/v1/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: loginIdentifier.trim(),
+          password: loginPassword
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Đăng nhập không thành công. Vui lòng kiểm tra lại thông tin.');
+      }
+
+      setSuccessMessage('Đăng nhập thành công! Đang chuyển hướng...');
+      if (onLoginSuccess) {
+        onLoginSuccess(data.user, data.token);
+      }
+      setTimeout(() => {
+        onClose();
+      }, 700);
+    } catch (err) {
+      setErrorMessage(err.message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Xử lý Đăng Ký qua Identity Service
+  const handleRegisterSubmit = async (e) => {
+    e.preventDefault();
+    setErrorMessage('');
+    setSuccessMessage('');
+
+    if (regPassword !== regConfirmPassword) {
+      setErrorMessage('Mật khẩu xác nhận không khớp');
+      return;
+    }
+
+    if (!agreeTerms) {
+      setErrorMessage('Vui lòng đồng ý với Điều khoản sử dụng và Chính sách bảo mật');
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      const res = await fetch('/api/v1/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: regFullName.trim().toUpperCase(),
+          email: regEmail.trim(),
+          phone: regPhone.trim(),
+          password: regPassword,
+          role: regRole
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Đăng ký tài khoản thất bại.');
+      }
+
+      setSuccessMessage('🎉 Đăng ký tài khoản thành công! Tự động đăng nhập...');
+      if (onLoginSuccess) {
+        onLoginSuccess(data.user, data.token);
+      }
+      setTimeout(() => {
+        onClose();
+      }, 900);
+    } catch (err) {
+      setErrorMessage(err.message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Điền thông tin nhanh cho việc test demo
+  const handleQuickFill = (role) => {
+    setActiveTab('login');
+    setErrorMessage('');
+    if (role === 'CONSUMER') {
+      setLoginIdentifier('khachhang@gmail.com');
+      setLoginPassword('123');
+    } else if (role === 'PROVIDER') {
+      setLoginIdentifier('provider@danang.vn');
+      setLoginPassword('provider');
+    } else if (role === 'ADMIN') {
+      setLoginIdentifier('admin@dulich.vn');
+      setLoginPassword('admin');
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200">
+      <div 
+        className="w-full max-w-5xl bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200/80 my-auto relative"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Nút đóng modal góc phải */}
+        <button
+          onClick={onClose}
+          type="button"
+          className="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-white/80 hover:bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center shadow-xs transition"
+          aria-label="Đóng"
+        >
+          <i className="fa-solid fa-xmark text-lg"></i>
+        </button>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch min-h-[640px]">
+          
+          {/* ================= LEFT COLUMN: CỘT TRUYỀN CẢM HỨNG & ĐẶC QUYỀN ================= */}
+          <section className="lg:col-span-5 hidden lg:flex flex-col justify-between relative bg-brand-blue overflow-hidden p-8 text-white">
+            {/* Ảnh nền Vịnh Hạ Long chất lượng cao */}
+            <div className="absolute inset-0 z-0">
+              <img
+                src="https://lh3.googleusercontent.com/aida-public/AB6AXuAT9wg0XlSRSeHcSMgqZy6r5vvauzmzpaVGiuMpTP71_oF2qZox4LyU6BQppXK49k6JzBRoajpcp8T-koG1bW5KHLk5uHwT7XaU04fj1vWkrZn8RrcDVuip78MMLPXAMUjFaYwOe78wFBykcQljQVrhZiSah6f551IVgp8X7EsErLuV702q1Rv__SoJYipOV_21pQ0wGPwjXKMNSrnYDA6kBwue9NkvMfVunVzHuDo"
+                alt="Vịnh Hạ Long Hoàng Hôn - VietVoyage"
+                className="w-full h-full object-cover filter brightness-[0.70]"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-brand-darkBlue/70 to-brand-blue/50 mix-blend-multiply"></div>
+            </div>
+
+            {/* Nội dung bên trên */}
+            <div className="relative z-10 flex flex-col gap-5">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white w-max">
+                <i className="fa-solid fa-award text-amber-400 text-xs"></i>
+                <span className="text-[11px] font-bold tracking-wider uppercase text-amber-300">
+                  Hội viên VoyageRewards
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                <h1 className="text-2xl xl:text-3xl font-extrabold text-white tracking-tight leading-tight">
+                  Chào mừng bạn đến với <span className="text-amber-300">VietVoyage</span>
+                </h1>
+                <p className="text-xs xl:text-sm text-blue-100/90 leading-relaxed">
+                  Hành trình vạn dặm khởi đầu tại đây. Đăng nhập để mở khóa hàng ngàn tour du lịch, khách sạn cao cấp và ưu đãi độc quyền.
+                </p>
+              </div>
+
+              {/* Danh sách 4 đặc quyền thành viên */}
+              <div className="mt-2 space-y-3.5 pt-3 border-t border-white/15">
+                <div className="flex items-start gap-3">
+                  <div className="w-7 h-7 rounded-lg bg-white/15 backdrop-blur-md flex items-center justify-center shrink-0 text-amber-300">
+                    <i className="fa-solid fa-plane-departure text-xs"></i>
+                  </div>
+                  <div>
+                    <h2 className="text-xs font-bold text-white">Tích lũy dặm bay & đêm phòng</h2>
+                    <p className="text-[11px] text-blue-100/75">Quy đổi vé máy bay 0Đ cùng hơn 1.000 đối tác toàn cầu.</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <div className="w-7 h-7 rounded-lg bg-white/15 backdrop-blur-md flex items-center justify-center shrink-0 text-amber-300">
+                    <i className="fa-solid fa-percent text-xs"></i>
+                  </div>
+                  <div>
+                    <h2 className="text-xs font-bold text-white">Ưu đãi độc quyền Flash Sale tới 50%</h2>
+                    <p className="text-[11px] text-blue-100/75">Nhận thông báo sớm các chương trình du lịch mỗi tuần.</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <div className="w-7 h-7 rounded-lg bg-white/15 backdrop-blur-md flex items-center justify-center shrink-0 text-amber-300">
+                    <i className="fa-solid fa-clock-rotate-left text-xs"></i>
+                  </div>
+                  <div>
+                    <h2 className="text-xs font-bold text-white">Giữ chỗ miễn phí trong 24 giờ</h2>
+                    <p className="text-[11px] text-blue-100/75">Khóa giá tour tốt mà không sợ phát sinh trước khi thanh toán.</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <div className="w-7 h-7 rounded-lg bg-white/15 backdrop-blur-md flex items-center justify-center shrink-0 text-amber-300">
+                    <i className="fa-solid fa-headset text-xs"></i>
+                  </div>
+                  <div>
+                    <h2 className="text-xs font-bold text-white">Hỗ trợ ưu tiên chuyên biệt 24/7</h2>
+                    <p className="text-[11px] text-blue-100/75">Đội ngũ chuyên viên tư vấn lịch trình nhanh chóng qua hotline riêng.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Đánh giá khách hàng xác thực */}
+            <div className="relative z-10 p-4 rounded-xl bg-slate-950/60 backdrop-blur-md border border-white/15 text-white mt-6">
+              <div className="flex items-center gap-1 mb-1.5 text-amber-400">
+                <i className="fa-solid fa-star text-[11px]"></i>
+                <i className="fa-solid fa-star text-[11px]"></i>
+                <i className="fa-solid fa-star text-[11px]"></i>
+                <i className="fa-solid fa-star text-[11px]"></i>
+                <i className="fa-solid fa-star text-[11px]"></i>
+                <span className="ml-1.5 text-[11px] text-slate-200 font-bold">5.0 / 5.0 (Hơn 120.000 đánh giá)</span>
+              </div>
+              <p className="text-xs text-slate-100 italic">
+                "Hệ thống sinh lịch trình thông minh và thanh toán VietQR cực kỳ tiện lợi, hỗ trợ rất nhiệt tình trong chuyến đi Đà Nẵng vừa qua!"
+              </p>
+              <div className="mt-2.5 flex items-center justify-between text-[11px]">
+                <span className="font-bold text-white">Trần Hải Đăng — Hội viên Bạch Kim</span>
+                <span className="text-emerald-400 font-medium flex items-center gap-1">
+                  <i className="fa-solid fa-circle-check"></i> Đã xác thực
+                </span>
+              </div>
+            </div>
+          </section>
+
+          {/* ================= RIGHT COLUMN: FORM ĐĂNG NHẬP / TẠO TÀI KHOẢN ================= */}
+          <section className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-between">
+            <div>
+              {/* Tiêu đề & Icon khóa */}
+              <div className="flex items-center justify-between mb-6">
+                <div>
+                  <h2 className="text-2xl font-black text-slate-900 tracking-tight">
+                    {activeTab === 'login' ? 'Đăng nhập tài khoản' : 'Tạo tài khoản thành viên mới'}
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-1">
+                    {activeTab === 'login' 
+                      ? 'Nhập thông tin bên dưới để tiếp tục trải nghiệm cùng VietVoyage.' 
+                      : 'Gia nhập VoyageRewards ngay hôm nay và nhận ưu đãi giảm tới 50%.'}
+                  </p>
+                </div>
+                <div className="w-10 h-10 rounded-full bg-blue-50 text-brand-blue flex items-center justify-center">
+                  <i className="fa-solid fa-shield-halved text-lg"></i>
+                </div>
+              </div>
+
+              {/* Segmented Pill Selector (Đăng nhập / Tạo tài khoản) */}
+              <div className="grid grid-cols-2 p-1 bg-slate-100 rounded-xl gap-1 border border-slate-200 mb-6">
+                <button
+                  type="button"
+                  onClick={() => { setActiveTab('login'); setErrorMessage(''); }}
+                  className={`py-2 px-4 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-2 ${
+                    activeTab === 'login'
+                      ? 'bg-brand-blue text-white shadow-sm'
+                      : 'text-slate-600 hover:text-brand-blue'
+                  }`}
+                >
+                  <i className="fa-solid fa-right-to-bracket text-xs"></i>
+                  <span>Đăng nhập</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setActiveTab('register'); setErrorMessage(''); }}
+                  className={`py-2 px-4 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-2 ${
+                    activeTab === 'register'
+                      ? 'bg-brand-blue text-white shadow-sm'
+                      : 'text-slate-600 hover:text-brand-blue'
+                  }`}
+                >
+                  <i className="fa-solid fa-user-plus text-xs"></i>
+                  <span>Tạo tài khoản</span>
+                </button>
+              </div>
+
+              {/* Thông báo lỗi / thành công */}
+              {errorMessage && (
+                <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2 animate-in fade-in">
+                  <i className="fa-solid fa-circle-exclamation shrink-0 text-sm"></i>
+                  <span>{errorMessage}</span>
+                </div>
+              )}
+              {successMessage && (
+                <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs flex items-center gap-2 animate-in fade-in">
+                  <i className="fa-solid fa-circle-check shrink-0 text-sm"></i>
+                  <span>{successMessage}</span>
+                </div>
+              )}
+
+              {/* Quick Fill Test Demo (Khách hàng / Đối tác / Admin) */}
+              {activeTab === 'login' && (
+                <div className="mb-5 p-3 rounded-xl bg-blue-50/60 border border-blue-200/60">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[11px] font-bold text-brand-blue uppercase tracking-wider flex items-center gap-1.5">
+                      <i className="fa-solid fa-bolt text-brand-yellow"></i>
+                      Đăng nhập nhanh theo vai trò (Demo SOA):
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleQuickFill('CONSUMER')}
+                      className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-blue-100/70 border border-blue-200 text-[11px] font-bold text-slate-700 text-center transition"
+                    >
+                      👤 Khách Hàng
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickFill('PROVIDER')}
+                      className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-blue-100/70 border border-blue-200 text-[11px] font-bold text-indigo-700 text-center transition"
+                    >
+                      🏢 Đối Tác
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickFill('ADMIN')}
+                      className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-blue-100/70 border border-blue-200 text-[11px] font-bold text-rose-700 text-center transition"
+                    >
+                      🛡️ Quản Trị Viên
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* ================= 1. FORM ĐĂNG NHẬP ================= */}
+              {activeTab === 'login' && (
+                <form onSubmit={handleLoginSubmit} className="space-y-4">
+                  {/* Số điện thoại hoặc Email */}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="login-identifier">
+                      Số điện thoại hoặc Email <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative rounded-xl shadow-xs">
+                      <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                        <i className="fa-solid fa-at text-xs"></i>
+                      </div>
+                      <input
+                        id="login-identifier"
+                        type="text"
+                        value={loginIdentifier}
+                        onChange={(e) => setLoginIdentifier(e.target.value)}
+                        placeholder="0912345678 hoặc traveler@vietvoyage.vn"
+                        required
+                        className="block w-full rounded-xl border border-slate-200 pl-10 pr-4 py-2.5 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Mật khẩu & Hiện/Ẩn */}
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-bold text-slate-700" htmlFor="login-password">
+                        Mật khẩu <span className="text-red-500">*</span>
+                      </label>
+                      <a href="#" className="text-xs text-brand-blue hover:underline font-semibold">
+                        Quên mật khẩu?
+                      </a>
+                    </div>
+                    <div className="relative rounded-xl shadow-xs">
+                      <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                        <i className="fa-solid fa-lock text-xs"></i>
+                      </div>
+                      <input
+                        id="login-password"
+                        type={showLoginPassword ? 'text' : 'password'}
+                        value={loginPassword}
+                        onChange={(e) => setLoginPassword(e.target.value)}
+                        placeholder="Nhập mật khẩu của bạn"
+                        required
+                        className="block w-full rounded-xl border border-slate-200 pl-10 pr-10 py-2.5 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowLoginPassword(!showLoginPassword)}
+                        className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600"
+                        title={showLoginPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                      >
+                        <i className={`fa-solid ${showLoginPassword ? 'fa-eye-slash' : 'fa-eye'} text-xs`}></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Duy trì đăng nhập */}
+                  <div className="flex items-center justify-between pt-1">
+                    <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-600">
+                      <input
+                        type="checkbox"
+                        checked={rememberMe}
+                        onChange={(e) => setRememberMe(e.target.checked)}
+                        className="rounded border-slate-300 text-brand-blue focus:ring-brand-blue"
+                      />
+                      <span>Duy trì đăng nhập trong 30 ngày</span>
+                    </label>
+                  </div>
+
+                  {/* Nút Submit */}
+                  <button
+                    type="submit"
+                    disabled={isLoading}
+                    className="w-full py-3 px-6 rounded-xl bg-brand-blue hover:bg-brand-darkBlue text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60"
+                  >
+                    {isLoading ? (
+                      <>
+                        <i className="fa-solid fa-circle-notch fa-spin"></i>
+                        <span>Đang xác thực qua Identity Service...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Đăng nhập ngay</span>
+                        <i className="fa-solid fa-arrow-right text-xs"></i>
+                      </>
+                    )}
+                  </button>
+
+                  {/* Social Providers Divider */}
+                  <div className="relative flex items-center justify-center my-4">
+                    <div className="absolute inset-0 flex items-center">
+                      <div className="w-full border-t border-slate-200"></div>
+                    </div>
+                    <div className="relative bg-white px-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                      Hoặc tiếp tục với
+                    </div>
+                  </div>
+
+                  {/* Social Buttons */}
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <button
+                      type="button"
+                      className="flex items-center justify-center gap-2 py-2 px-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-xs font-semibold text-slate-700 shadow-2xs"
+                    >
+                      <svg className="w-4 h-4" viewBox="0 0 24 24">
+                        <path d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z" fill="#4285F4"></path>
+                        <path d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.33 24 12 24z" fill="#34A853"></path>
+                        <path d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.16 0 9.94 0 12s.45 3.84 1.25 5.42l4.03-3.15z" fill="#FBBC05"></path>
+                        <path d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z" fill="#EA4335"></path>
+                      </svg>
+                      <span>Google</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="flex items-center justify-center gap-2 py-2 px-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-xs font-semibold text-slate-700 shadow-2xs"
+                    >
+                      <i className="fa-brands fa-facebook text-[#1877F2] text-sm"></i>
+                      <span>Facebook</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="flex items-center justify-center gap-2 py-2 px-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-xs font-semibold text-slate-700 shadow-2xs"
+                    >
+                      <i className="fa-brands fa-apple text-slate-900 text-sm"></i>
+                      <span>Apple</span>
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* ================= 2. FORM ĐĂNG KÝ (TẠO TÀI KHOẢN) ================= */}
+              {activeTab === 'register' && (
+                <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
+                  {/* Họ và tên */}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="reg-name">
+                      Họ và tên (như trên CCCD/Hộ chiếu) <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative rounded-xl shadow-xs">
+                      <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                        <i className="fa-solid fa-id-card text-xs"></i>
+                      </div>
+                      <input
+                        id="reg-name"
+                        type="text"
+                        value={regFullName}
+                        onChange={(e) => setRegFullName(e.target.value)}
+                        placeholder="NGUYEN VAN A"
+                        required
+                        className="block w-full rounded-xl border border-slate-200 pl-10 pr-4 py-2.5 text-xs sm:text-sm text-slate-800 uppercase focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Số điện thoại & Email 2 cột */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="reg-phone">
+                        Số điện thoại <span className="text-red-500">*</span>
+                      </label>
+                      <div className="relative rounded-xl shadow-xs">
+                        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                          <i className="fa-solid fa-phone text-xs"></i>
+                        </div>
+                        <input
+                          id="reg-phone"
+                          type="tel"
+                          value={regPhone}
+                          onChange={(e) => setRegPhone(e.target.value)}
+                          placeholder="09xx xxx xxx"
+                          required
+                          className="block w-full rounded-xl border border-slate-200 pl-9 pr-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="reg-email">
+                        Địa chỉ Email <span className="text-red-500">*</span>
+                      </label>
+                      <div className="relative rounded-xl shadow-xs">
+                        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                          <i className="fa-solid fa-envelope text-xs"></i>
+                        </div>
+                        <input
+                          id="reg-email"
+                          type="email"
+                          value={regEmail}
+                          onChange={(e) => setRegEmail(e.target.value)}
+                          placeholder="tenban@email.com"
+                          required
+                          className="block w-full rounded-xl border border-slate-200 pl-9 pr-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Mật khẩu & Nhập lại mật khẩu */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="reg-password">
+                        Mật khẩu <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        id="reg-password"
+                        type="password"
+                        value={regPassword}
+                        onChange={(e) => setRegPassword(e.target.value)}
+                        placeholder="Ít nhất 6 ký tự"
+                        required
+                        className="block w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="reg-password-confirm">
+                        Xác nhận mật khẩu <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        id="reg-password-confirm"
+                        type="password"
+                        value={regConfirmPassword}
+                        onChange={(e) => setRegConfirmPassword(e.target.value)}
+                        placeholder="Nhập lại mật khẩu"
+                        required
+                        className="block w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Loại tài khoản (Role) & Mã giới thiệu */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        Loại tài khoản
+                      </label>
+                      <select
+                        value={regRole}
+                        onChange={(e) => setRegRole(e.target.value)}
+                        className="block w-full rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                      >
+                        <option value="CONSUMER">👤 Khách hàng du lịch</option>
+                        <option value="PROVIDER">🏢 Đối tác / Chủ cơ sở lưu trú</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="reg-referral">
+                        Mã giới thiệu (Nếu có)
+                      </label>
+                      <input
+                        id="reg-referral"
+                        type="text"
+                        value={regReferral}
+                        onChange={(e) => setRegReferral(e.target.value)}
+                        placeholder="VD: VOYAGE2026"
+                        className="block w-full rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm text-slate-800 uppercase focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Điều khoản sử dụng */}
+                  <div className="pt-1">
+                    <label className="flex items-start gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={agreeTerms}
+                        onChange={(e) => setAgreeTerms(e.target.checked)}
+                        className="mt-0.5 rounded border-slate-300 text-brand-blue focus:ring-brand-blue"
+                      />
+                      <span className="text-[11px] text-slate-600 leading-snug">
+                        Tôi đồng ý với các <a href="#" className="text-brand-blue font-semibold hover:underline">Điều khoản sử dụng</a> và <a href="#" className="text-brand-blue font-semibold hover:underline">Chính sách bảo mật thông tin</a> của VietVoyage.
+                      </span>
+                    </label>
+                  </div>
+
+                  {/* Nút Tạo tài khoản */}
+                  <button
+                    type="submit"
+                    disabled={isLoading}
+                    className="w-full py-3 px-6 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-900 font-black text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60"
+                  >
+                    {isLoading ? (
+                      <>
+                        <i className="fa-solid fa-circle-notch fa-spin"></i>
+                        <span>Đang tạo tài khoản...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Tạo tài khoản VietVoyage</span>
+                        <i className="fa-solid fa-user-check text-xs"></i>
+                      </>
+                    )}
+                  </button>
+                </form>
+              )}
+            </div>
+
+            {/* Bảo mật & Chứng chỉ an toàn */}
+            <div className="mt-6 pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-slate-500 text-[11px]">
+              <div className="flex items-center gap-2">
+                <i className="fa-solid fa-lock text-emerald-600 text-xs"></i>
+                <span>Mã hóa SSL 256-bit & PCI-DSS bảo mật quốc tế</span>
+              </div>
+              <div className="flex items-center gap-1.5 font-bold text-brand-blue">
+                <i className="fa-solid fa-shield-heart text-xs"></i>
+                <span>An toàn thông tin 100%</span>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </div>
+    </div>
+  );
+}
+

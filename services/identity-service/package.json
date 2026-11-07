@@ -1,0 +1,17 @@
+{
+  "name": "identity-service",
+  "version": "1.0.0",
+  "description": "Identity & Access Management Microservice (PostgreSQL identity_db)",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "ioredis": "^5.4.2",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.23.1"
+  }
+}

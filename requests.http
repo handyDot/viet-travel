@@ -1,0 +1,158 @@
+### =========================================================================
+### REST CLIENT SCRIPT: KIỂM THỬ 5 MICROSERVICES (SOA ARCHITECTURE)
+### Sử dụng với tiện ích VS Code "REST Client" hoặc Postman / Thunder Client
+### Base URL: http://localhost:5000/api/v1
+### =========================================================================
+
+@baseUrl = http://localhost:5000/api/v1
+
+### 1. HỆ THỐNG: KIỂM TRA KIẾN TRÚC & TOPOLOGY 5 MICROSERVICES
+GET {{baseUrl}}/system/topology
+
+### 2. HỆ THỐNG: THEO DÕI NHẬT KÝ SỰ KIỆN REDIS PUB/SUB (EVENT BUS)
+GET {{baseUrl}}/system/events
+
+### =========================================================================
+### 1. IDENTITY SERVICE (Port 5001 - PostgreSQL identity_db)
+### =========================================================================
+
+### 1.1 Đăng nhập Người dùng (Consumer)
+# @name loginConsumer
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "khachhang@gmail.com",
+  "password": "123"
+}
+
+### 1.2 Đăng nhập Quản trị viên (Admin)
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@dulich.vn",
+  "password": "admin"
+}
+
+### 1.3 Lấy danh sách Người dùng & Phân quyền RBAC (Yêu cầu quyền Admin)
+GET {{baseUrl}}/auth/users
+
+### 1.4 Đăng ký tài khoản Đối tác mới (Service Provider)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Chủ Khách Sạn Biển Đông",
+  "email": "doitac.biendong@example.com",
+  "password": "Password@123",
+  "role": "PROVIDER",
+  "phone": "0912999888"
+}
+
+### =========================================================================
+### 2. CATALOG SERVICE (Port 5002 - MongoDB catalog_db)
+### =========================================================================
+
+### 2.1 Tra cứu danh sách Khách sạn (Lọc theo Thành phố Đà Nẵng)
+GET {{baseUrl}}/catalog/hotels?city=Đà Nẵng
+
+### 2.2 Tra cứu chi tiết 1 Khách sạn
+GET {{baseUrl}}/catalog/hotels/htl_dn_01
+
+### 2.3 Đối tác đăng tải Khách sạn mới vào Catalog DB
+POST {{baseUrl}}/catalog/hotels
+Content-Type: application/json
+
+{
+  "name": "Khách Sạn Sông Hàn Grand View",
+  "city": "Đà Nẵng",
+  "address": "48 Trần Hưng Đạo, Sơn Trà, Đà Nẵng",
+  "stars": 4,
+  "pricePerNight": 1350000,
+  "availableRooms": 15,
+  "amenities": ["Hồ bơi vô cực", "View Cầu Rồng", "Buffet sáng"]
+}
+
+### 2.4 Tra cứu danh sách Nhà hàng Ẩm thực
+GET {{baseUrl}}/catalog/restaurants?city=Đà Nẵng
+
+### 2.5 Tra cứu Điểm đến du lịch
+GET {{baseUrl}}/catalog/destinations
+
+### =========================================================================
+### 3. ITINERARY SERVICE (Port 5003 - MongoDB itinerary_db)
+### Giao tiếp ĐỒNG BỘ (Synchronous REST): Itinerary Service -> Catalog Service
+### =========================================================================
+
+### 3.1 Sinh lịch trình tự động 3 ngày 2 đêm tại Đà Nẵng
+# @name generateItinerary
+POST {{baseUrl}}/itineraries/generate
+Content-Type: application/json
+
+{
+  "destinationCity": "Đà Nẵng",
+  "durationDays": 3,
+  "budgetCategory": "medium",
+  "userId": "usr_consumer_001"
+}
+
+### 3.2 Lấy danh sách lịch trình đã lưu
+GET {{baseUrl}}/itineraries
+
+### =========================================================================
+### 4. BOOKING SERVICE (Port 5004 - PostgreSQL booking_db)
+### Giao tiếp BẤT ĐỒNG BỘ: Phát sự kiện ORDER_CREATED
+### =========================================================================
+
+### 4.1 Khách hàng tạo Đơn đặt chỗ (Checkout)
+# @name createBooking
+POST {{baseUrl}}/bookings/checkout
+Content-Type: application/json
+
+{
+  "customerName": "Trần Thị Mai",
+  "customerEmail": "mai.tran@example.com",
+  "customerPhone": "0934567890",
+  "items": [
+    {
+      "itemType": "HOTEL",
+      "itemId": "htl_dn_01",
+      "itemName": "Danang Marriott Resort & Spa",
+      "unitPrice": 2850000,
+      "quantity": 1,
+      "checkInDate": "2026-11-20"
+    }
+  ],
+  "notes": "Yêu cầu phòng tầng cao hướng biển"
+}
+
+### 4.2 Lấy danh sách toàn bộ Đơn hàng
+GET {{baseUrl}}/bookings
+
+### 4.3 Xem chi tiết Đơn hàng theo ID
+GET {{baseUrl}}/bookings/ORD-202611-001
+
+### =========================================================================
+### 5. PAYMENT SERVICE (Port 5005 - PostgreSQL payment_db)
+### Giao tiếp BẤT ĐỒNG BỘ: Lắng nghe ORDER_CREATED -> Phát PAYMENT_SUCCESS
+### =========================================================================
+
+### 5.1 Lấy thông tin thanh toán & mã VietQR Napas cho đơn hàng
+GET {{baseUrl}}/payments/intent/ORD-202611-001
+
+### 5.2 Xử lý thanh toán thành công (Mô phỏng Webhook ngân hàng quét mã)
+# Khi gọi API này, Payment Service sẽ phát PAYMENT_SUCCESS lên Redis Pub/Sub,
+# Booking Service sẽ tự động cập nhật đơn hàng thành CONFIRMED.
+POST {{baseUrl}}/payments/process
+Content-Type: application/json
+
+{
+  "orderId": "ORD-202611-001",
+  "paymentMethod": "VIETQR"
+}
+
+### 5.3 Tra cứu lịch sử Giao dịch tài chính
+GET {{baseUrl}}/payments/transactions
+
