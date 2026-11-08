@@ -49,6 +49,12 @@ export async function comparePassword(plainPassword, storedPassword) {
   return plainPassword === storedPassword;
 }
 
+// Helper băm Reset Token bằng thuật toán SHA-256 trước khi lưu vào DB
+export function hashTokenSha256(token) {
+  if (!token) return '';
+  return crypto.createHash('sha256').update(String(token).trim()).digest('hex');
+}
+
 // Cấu hình PostgreSQL Connection Pool (Database identity_db)
 export const pool = new Pool({
   host: process.env.POSTGRES_HOST || '127.0.0.1',
@@ -60,10 +66,25 @@ export const pool = new Pool({
   idleTimeoutMillis: 10000
 });
 
-// Kiểm tra kết nối PostgreSQL khi khởi động
+// Kiểm tra kết nối PostgreSQL khi khởi động và tự động kiểm tra/khởi tạo bảng password_resets
 pool.query('SELECT 1')
   .then(() => {
     console.log('🐘 [Identity Service] Kết nối thành công tới PostgreSQL (identity_db)! Sẵn sàng lưu Users vào database.');
+    return pool.query(`
+      CREATE TABLE IF NOT EXISTS password_resets (
+        id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        token_hash VARCHAR(255) NOT NULL,
+        expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+        is_used BOOLEAN DEFAULT FALSE,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS idx_password_resets_token_hash ON password_resets(token_hash);
+      CREATE INDEX IF NOT EXISTS idx_password_resets_user_id ON password_resets(user_id);
+    `);
+  })
+  .then(() => {
+    console.log('🛡️ [Identity Service] Bảng password_resets sẵn sàng trong identity_db.');
   })
   .catch((err) => {
     console.warn(`⚠️ [Identity Service] Chưa thể kết nối PostgreSQL (${err.message}). Hệ thống sẽ tự động dùng in-memory fallback.`);
@@ -142,6 +163,9 @@ const users = [
     createdAt: '2026-03-20T00:00:00Z'
   }
 ];
+
+// In-memory fallback cho bảng password_resets
+const passwordResets = [];
 
 // ==========================================
 // 1. API ĐĂNG NHẬP (POST /auth/login & POST /login)
@@ -535,7 +559,301 @@ app.put('/auth/change-password', changePasswordHandler);
 app.put('/change-password', changePasswordHandler);
 
 // ==========================================
-// 5. API XÁC THỰC JWT TOKEN (GET /auth/me & GET /me & POST /auth/verify)
+// 5. API QUÊN MẬT KHẨU & ĐẶT LẠI MẬT KHẨU (PASSWORD RESETS)
+// ==========================================
+
+// 5.1 Luồng 1: Yêu cầu gửi Email đặt lại mật khẩu (POST /auth/forgot-password & POST /forgot-password)
+export const forgotPasswordHandler = async (req, res) => {
+  const { email } = req.body;
+  if (!email || typeof email !== 'string') {
+    return res.status(400).json({
+      success: false,
+      message: 'Vui lòng cung cấp địa chỉ email hợp lệ.'
+    });
+  }
+
+  const cleanEmail = email.trim().toLowerCase();
+  const standardMessage = 'Nếu email của bạn tồn tại trong hệ thống, chúng tôi đã gửi một liên kết đặt lại mật khẩu đến đó. Vui lòng kiểm tra hộp thư.';
+
+  let matchedUser = null;
+
+  // 1. Kiểm tra tài khoản trong PostgreSQL identity_db
+  try {
+    const userRes = await pool.query(
+      `SELECT id, email, full_name AS "fullName", is_active AS "isActive" FROM users WHERE LOWER(email) = $1`,
+      [cleanEmail]
+    );
+    if (userRes.rows.length > 0) {
+      matchedUser = userRes.rows[0];
+    }
+  } catch (err) {
+    console.warn('⚠️ [Identity Service Forgot Password] Tra cứu PostgreSQL thất bại, dùng RAM fallback:', err.message);
+  }
+
+  // Fallback in-memory
+  if (!matchedUser) {
+    matchedUser = users.find(u => u.email.toLowerCase() === cleanEmail);
+  }
+
+  // =========================================================================
+  // NGUYÊN TẮC BẢO MẬT:
+  // "Nếu email không tồn tại thì không sinh token, không lưu vào database, không gửi email"
+  // Luôn trả về thông báo chuẩn để ngăn chặn kẻ tấn công dò quét email (User Enumeration Attack)
+  // =========================================================================
+  if (!matchedUser || matchedUser.isActive === false) {
+    console.log(`ℹ️ [Identity Service Forgot Password] Email "${cleanEmail}" không tồn tại hoặc bị khóa -> Không sinh token, không lưu DB, không gửi email.`);
+    return res.json({
+      success: true,
+      message: standardMessage
+    });
+  }
+
+  // 2. Email tồn tại hợp lệ -> Sinh Reset Token ngẫu nhiên (32 bytes hex)
+  const rawToken = crypto.randomBytes(32).toString('hex');
+
+  // Băm chuỗi token bằng SHA-256 trước khi lưu vào DB (bảo mật tối đa, DB bị lộ cũng không dùng được token)
+  const tokenHash = hashTokenSha256(rawToken);
+
+  // Thời gian hết hạn = thời gian tạo + 10 phút
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+  // 3. Lưu vào PostgreSQL password_resets
+  try {
+    // Vô hiệu hóa các token cũ chưa sử dụng trước đó của user này
+    await pool.query(
+      `UPDATE password_resets SET is_used = TRUE WHERE user_id = $1 AND is_used = FALSE`,
+      [matchedUser.id]
+    );
+
+    await pool.query(
+      `INSERT INTO password_resets (id, user_id, token_hash, expires_at, is_used, created_at)
+       VALUES (gen_random_uuid(), $1, $2, $3, FALSE, NOW())`,
+      [matchedUser.id, tokenHash, expiresAt.toISOString()]
+    );
+
+    console.log(`🔑 [Identity Service] Đã lưu Reset Token (SHA-256) vào bảng password_resets cho user "${cleanEmail}" (Hết hạn: +10 phút lúc ${expiresAt.toLocaleTimeString('vi-VN')})`);
+  } catch (err) {
+    console.warn('⚠️ [Identity Service Forgot Password] Lưu PostgreSQL thất bại, lưu vào in-memory:', err.message);
+  }
+
+  // Đồng bộ cache RAM
+  passwordResets.unshift({
+    id: `pr_${Date.now()}`,
+    userId: matchedUser.id,
+    tokenHash,
+    expiresAt,
+    isUsed: false,
+    createdAt: new Date()
+  });
+
+  // 4. Giả lập gửi email (In link xác nhận đặt lại mật khẩu ra console và trả về cho client ở chế độ dev)
+  const clientBase = process.env.CLIENT_URL || 'http://localhost:5173';
+  const resetLink = `${clientBase}/auth?tab=reset&token=${rawToken}&email=${encodeURIComponent(cleanEmail)}`;
+  console.log(`📧 ============================================================`);
+  console.log(`📧 [MÔ PHỎNG GỬI EMAIL ĐẶT LẠI MẬT KHẨU VIETVOYAGE]`);
+  console.log(`📧 Người nhận: ${cleanEmail} (${matchedUser.fullName || 'Khách hàng'})`);
+  console.log(`📧 Liên kết đặt lại mật khẩu (hiệu lực 10 phút):`);
+  console.log(`📧 ${resetLink}`);
+  console.log(`📧 ============================================================`);
+
+  return res.json({
+    success: true,
+    message: standardMessage,
+    // Trả thêm resetToken & resetLink để môi trường dev / demo trải nghiệm liền mạch
+    resetToken: rawToken,
+    resetLink: resetLink,
+    expiresInMinutes: 10
+  });
+};
+
+app.post('/auth/forgot-password', forgotPasswordHandler);
+app.post('/forgot-password', forgotPasswordHandler);
+
+// 5.2 Kiểm tra tính hợp lệ của Reset Token (GET /auth/verify-reset-token & POST /auth/verify-reset-token)
+export const verifyResetTokenHandler = async (req, res) => {
+  const token = req.query.token || req.body.token;
+  if (!token) {
+    return res.status(400).json({ success: false, valid: false, message: 'Thiếu mã xác nhận đặt lại mật khẩu.' });
+  }
+
+  const tokenHash = hashTokenSha256(token);
+  let record = null;
+  let userEmail = null;
+
+  try {
+    const checkRes = await pool.query(
+      `SELECT pr.id, pr.user_id, pr.expires_at AS "expiresAt", pr.is_used AS "isUsed", u.email, u.full_name AS "fullName"
+       FROM password_resets pr
+       JOIN users u ON pr.user_id = u.id
+       WHERE pr.token_hash = $1`,
+      [tokenHash]
+    );
+    if (checkRes.rows.length > 0) {
+      record = checkRes.rows[0];
+      userEmail = record.email;
+    }
+  } catch (err) {
+    console.warn('⚠️ [Identity Service Verify Token] Query PostgreSQL thất bại:', err.message);
+  }
+
+  if (!record) {
+    const memPr = passwordResets.find(pr => pr.tokenHash === tokenHash);
+    if (memPr) {
+      record = memPr;
+      const u = users.find(x => x.id === memPr.userId);
+      userEmail = u ? u.email : '';
+    }
+  }
+
+  if (!record) {
+    return res.status(400).json({ success: false, valid: false, message: 'Liên kết đặt lại mật khẩu không tồn tại hoặc không hợp lệ.' });
+  }
+
+  if (record.isUsed) {
+    return res.status(400).json({ success: false, valid: false, message: 'Liên kết đặt lại mật khẩu này đã được sử dụng.' });
+  }
+
+  if (new Date(record.expiresAt) < new Date()) {
+    return res.status(400).json({ success: false, valid: false, message: 'Liên kết đặt lại mật khẩu đã hết hạn (quá 10 phút). Vui lòng yêu cầu lại.' });
+  }
+
+  return res.json({
+    success: true,
+    valid: true,
+    message: 'Mã xác nhận hợp lệ.',
+    email: userEmail
+  });
+};
+
+app.get('/auth/verify-reset-token', verifyResetTokenHandler);
+app.post('/auth/verify-reset-token', verifyResetTokenHandler);
+app.get('/verify-reset-token', verifyResetTokenHandler);
+app.post('/verify-reset-token', verifyResetTokenHandler);
+
+// 5.3 Luồng 2: Xác nhận đổi mật khẩu mới (POST /auth/reset-password & POST /reset-password)
+export const resetPasswordHandler = async (req, res) => {
+  const { token, newPassword, confirmPassword } = req.body;
+
+  if (!token || !newPassword) {
+    return res.status(400).json({
+      success: false,
+      message: 'Vui lòng cung cấp mã xác nhận (token) và mật khẩu mới.'
+    });
+  }
+
+  if (confirmPassword && newPassword !== confirmPassword) {
+    return res.status(400).json({
+      success: false,
+      message: 'Mật khẩu xác nhận không khớp.'
+    });
+  }
+
+  // Kiểm tra chính sách mật khẩu mạnh (Chữ cái hoa, thường, số, ký tự đặc biệt, ít nhất 6 ký tự)
+  const passCheck = validateStrongPassword(newPassword);
+  if (!passCheck.valid) {
+    return res.status(400).json({
+      success: false,
+      message: passCheck.message
+    });
+  }
+
+  // Băm token đầu vào bằng SHA-256 để so khớp với token_hash trong database
+  const tokenHash = hashTokenSha256(token);
+  let targetRecord = null;
+  let targetUser = null;
+
+  // 1. Kiểm tra trong PostgreSQL
+  try {
+    const prRes = await pool.query(
+      `SELECT pr.id, pr.user_id AS "userId", pr.token_hash AS "tokenHash", pr.expires_at AS "expiresAt", pr.is_used AS "isUsed",
+              u.id AS "uId", u.email, u.full_name AS "fullName"
+       FROM password_resets pr
+       JOIN users u ON pr.user_id = u.id
+       WHERE pr.token_hash = $1`,
+      [tokenHash]
+    );
+
+    if (prRes.rows.length > 0) {
+      targetRecord = prRes.rows[0];
+      targetUser = {
+        id: targetRecord.uId,
+        email: targetRecord.email,
+        fullName: targetRecord.fullName
+      };
+    }
+  } catch (err) {
+    console.warn('⚠️ [Identity Service Reset Password] Truy vấn PostgreSQL thất bại, dùng RAM fallback:', err.message);
+  }
+
+  // Fallback in-memory
+  if (!targetRecord) {
+    const memPr = passwordResets.find(pr => pr.tokenHash === tokenHash);
+    if (memPr) {
+      targetRecord = memPr;
+      targetUser = users.find(u => u.id === memPr.userId);
+    }
+  }
+
+  if (!targetRecord || !targetUser) {
+    return res.status(400).json({
+      success: false,
+      message: 'Liên kết đặt lại mật khẩu không hợp lệ hoặc không tồn tại.'
+    });
+  }
+
+  if (targetRecord.isUsed) {
+    return res.status(400).json({
+      success: false,
+      message: 'Liên kết đặt lại mật khẩu này đã được sử dụng. Vui lòng gửi yêu cầu mới.'
+    });
+  }
+
+  const now = new Date();
+  if (new Date(targetRecord.expiresAt) < now) {
+    return res.status(400).json({
+      success: false,
+      message: 'Liên kết đặt lại mật khẩu đã hết hạn (quá 10 phút). Vui lòng gửi lại yêu cầu mới.'
+    });
+  }
+
+  // 2. Băm mật khẩu mới bằng Bcrypt
+  const hashedPassword = await hashPassword(newPassword);
+
+  // 3. Cập nhật mật khẩu trong PostgreSQL và đánh dấu token is_used = TRUE
+  try {
+    await pool.query(
+      `UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2`,
+      [hashedPassword, targetUser.id]
+    );
+
+    await pool.query(
+      `UPDATE password_resets SET is_used = TRUE WHERE id = $1`,
+      [targetRecord.id]
+    );
+
+    console.log(`✅ [Identity Service] Đặt lại mật khẩu Bcrypt thành công cho user "${targetUser.email}" qua Reset Token!`);
+  } catch (err) {
+    console.warn('⚠️ [Identity Service Reset Password] Cập nhật PostgreSQL lỗi:', err.message);
+  }
+
+  // Đồng bộ cache RAM
+  targetRecord.isUsed = true;
+  const memUser = users.find(u => u.id === targetUser.id || (targetUser.uId && u.id === targetUser.uId));
+  if (memUser) {
+    memUser.password = hashedPassword;
+  }
+
+  return res.json({
+    success: true,
+    message: '🎉 Đặt lại mật khẩu thành công! Bạn có thể đăng nhập ngay với mật khẩu mới.'
+  });
+};
+
+app.post('/auth/reset-password', resetPasswordHandler);
+app.post('/reset-password', resetPasswordHandler);
+
+// ==========================================
+// 6. API XÁC THỰC JWT TOKEN (GET /auth/me & GET /me & POST /auth/verify)
 // ==========================================
 const getMeHandler = async (req, res) => {
   const authHeader = req.headers.authorization;

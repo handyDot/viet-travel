@@ -8,7 +8,25 @@ export default function AuthView({
   const [activeTab, setActiveTab] = useState(initialTab); // 'login' | 'register'
 
   useEffect(() => {
-    setActiveTab(initialTab);
+    try {
+      const searchParams = new URLSearchParams(window.location.search);
+      const tabParam = searchParams.get('tab');
+      const tokenParam = searchParams.get('token');
+      const emailParam = searchParams.get('email');
+
+      if (tokenParam || tabParam === 'reset') {
+        setActiveTab('reset');
+        if (tokenParam) setResetToken(tokenParam);
+        if (emailParam) setForgotEmail(emailParam);
+      } else if (tabParam === 'forgot') {
+        setActiveTab('forgot');
+        if (emailParam) setForgotEmail(emailParam);
+      } else {
+        setActiveTab(initialTab);
+      }
+    } catch {
+      setActiveTab(initialTab);
+    }
     setErrorMessage('');
     setSuccessMessage('');
   }, [initialTab]);
@@ -40,6 +58,28 @@ export default function AuthView({
     hasSpecial: /[^A-Za-z0-9]/.test(regPassword),
   };
   regStrength.allValid = regStrength.length && regStrength.hasUpper && regStrength.hasLower && regStrength.hasNumber && regStrength.hasSpecial;
+
+  // Forgot Password state
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotSuccessNotice, setForgotSuccessNotice] = useState('');
+  const [devResetToken, setDevResetToken] = useState('');
+
+  // Reset Password state
+  const [resetToken, setResetToken] = useState('');
+  const [resetNewPassword, setResetNewPassword] = useState('');
+  const [resetConfirmPassword, setResetConfirmPassword] = useState('');
+  const [showResetPassword, setShowResetPassword] = useState(false);
+  const [showResetConfirmPassword, setShowResetConfirmPassword] = useState(false);
+
+  // Đánh giá độ mạnh mật khẩu đặt lại mới:
+  const resetStrength = {
+    length: resetNewPassword.length >= 6,
+    hasUpper: /[A-Z]/.test(resetNewPassword),
+    hasLower: /[a-z]/.test(resetNewPassword),
+    hasNumber: /[0-9]/.test(resetNewPassword),
+    hasSpecial: /[^A-Za-z0-9]/.test(resetNewPassword),
+  };
+  resetStrength.allValid = resetStrength.length && resetStrength.hasUpper && resetStrength.hasLower && resetStrength.hasNumber && resetStrength.hasSpecial;
 
   // Loading & error
   const [isLoading, setIsLoading] = useState(false);
@@ -134,6 +174,104 @@ export default function AuthView({
       if (onLoginSuccess) {
         onLoginSuccess(data.user, data.token);
       }
+    } catch (err) {
+      setErrorMessage(err.message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Xử lý Yêu cầu Đặt lại mật khẩu (Gửi email)
+  const handleForgotPasswordSubmit = async (e) => {
+    e.preventDefault();
+    setErrorMessage('');
+    setSuccessMessage('');
+    setForgotSuccessNotice('');
+    setDevResetToken('');
+    setIsLoading(true);
+
+    try {
+      const res = await fetch('/api/v1/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: forgotEmail.trim() })
+      });
+
+      const data = await res.json();
+      const msg = data.message || 'Nếu email của bạn tồn tại trong hệ thống, chúng tôi đã gửi một liên kết đặt lại mật khẩu đến đó. Vui lòng kiểm tra hộp thư.';
+      setForgotSuccessNotice(msg);
+      setSuccessMessage(msg);
+
+      if (data.resetToken) {
+        setDevResetToken(data.resetToken);
+      }
+    } catch (err) {
+      setErrorMessage(err.message || 'Có lỗi xảy ra khi yêu cầu đặt lại mật khẩu.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Xử lý Xác nhận Đặt lại mật khẩu mới
+  const handleResetPasswordSubmit = async (e) => {
+    e.preventDefault();
+    setErrorMessage('');
+    setSuccessMessage('');
+
+    if (!resetToken.trim()) {
+      setErrorMessage('Mã xác nhận (token) không được để trống.');
+      return;
+    }
+
+    if (!resetStrength.allValid) {
+      if (!resetStrength.length) {
+        setErrorMessage('Mật khẩu mới phải có độ dài tối thiểu 6 ký tự.');
+      } else if (!resetStrength.hasUpper) {
+        setErrorMessage('Mật khẩu mới phải chứa ít nhất 1 chữ cái in hoa (A-Z).');
+      } else if (!resetStrength.hasLower) {
+        setErrorMessage('Mật khẩu mới phải chứa ít nhất 1 chữ cái thường (a-z).');
+      } else if (!resetStrength.hasNumber) {
+        setErrorMessage('Mật khẩu mới phải chứa ít nhất 1 chữ số (0-9).');
+      } else if (!resetStrength.hasSpecial) {
+        setErrorMessage('Mật khẩu mới phải chứa ít nhất 1 ký tự đặc biệt (!@#$%^&*...).');
+      }
+      return;
+    }
+
+    if (resetNewPassword !== resetConfirmPassword) {
+      setErrorMessage('Mật khẩu xác nhận không khớp.');
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      const res = await fetch('/api/v1/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          token: resetToken.trim(),
+          newPassword: resetNewPassword,
+          confirmPassword: resetConfirmPassword
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Đặt lại mật khẩu thất bại.');
+      }
+
+      setSuccessMessage('🎉 Đặt lại mật khẩu thành công! Đang chuyển hướng về màn hình đăng nhập...');
+      setTimeout(() => {
+        setLoginIdentifier(forgotEmail || loginIdentifier);
+        setLoginPassword('');
+        setActiveTab('login');
+        setForgotSuccessNotice('');
+        setDevResetToken('');
+        setResetToken('');
+        setResetNewPassword('');
+        setResetConfirmPassword('');
+      }, 1500);
     } catch (err) {
       setErrorMessage(err.message);
     } finally {
@@ -279,12 +417,16 @@ export default function AuthView({
               <div className="flex items-center justify-between mb-5">
                 <div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-                    {activeTab === 'login' ? 'Đăng nhập tài khoản' : 'Đăng ký tài khoản'}
+                    {activeTab === 'login' && 'Đăng nhập tài khoản'}
+                    {activeTab === 'register' && 'Đăng ký tài khoản'}
+                    {activeTab === 'forgot' && 'Khôi phục mật khẩu'}
+                    {activeTab === 'reset' && 'Đặt lại mật khẩu mới'}
                   </h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    {activeTab === 'login' 
-                      ? 'Nhập thông tin bên dưới để tiếp tục trải nghiệm cùng VietVoyage.' 
-                      : 'Gia nhập VoyageRewards ngay hôm nay và nhận ưu đãi giảm tới 50%.'}
+                    {activeTab === 'login' && 'Nhập thông tin bên dưới để tiếp tục trải nghiệm cùng VietVoyage.'}
+                    {activeTab === 'register' && 'Gia nhập VoyageRewards ngay hôm nay và nhận ưu đãi giảm tới 50%.'}
+                    {activeTab === 'forgot' && 'Nhập email liên kết với tài khoản để nhận liên kết khôi phục an toàn.'}
+                    {activeTab === 'reset' && 'Thiết lập mật khẩu mới có hiệu lực ngay lập tức (Bảo mật Bcrypt).'}
                   </p>
                 </div>
                 <div className="w-10 h-10 rounded-full bg-blue-50 text-brand-blue flex items-center justify-center">
@@ -372,9 +514,19 @@ export default function AuthView({
                     <label className="block text-xs font-bold text-slate-700" htmlFor="view-login-password">
                       Mật khẩu <span className="text-red-500">*</span>
                     </label>
-                    <a href="#" className="text-xs text-brand-blue hover:underline font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab('forgot');
+                        setErrorMessage('');
+                        setSuccessMessage('');
+                        setForgotSuccessNotice('');
+                        setForgotEmail(loginIdentifier && loginIdentifier.includes('@') ? loginIdentifier : '');
+                      }}
+                      className="text-xs text-brand-blue hover:text-brand-darkBlue hover:underline font-semibold cursor-pointer"
+                    >
                       Quên mật khẩu?
-                    </a>
+                    </button>
                   </div>
                   <div className="relative rounded-xl shadow-xs">
                     <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
@@ -730,6 +882,265 @@ export default function AuthView({
                       Đăng nhập ngay
                     </button>
                   </p>
+                </div>
+              </form>
+            )}
+
+            {/* ================= 3. FORM QUÊN MẬT KHẨU ================= */}
+            {activeTab === 'forgot' && (
+              <form onSubmit={handleForgotPasswordSubmit} className="space-y-4">
+                <div className="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200/70 text-xs text-slate-700 space-y-1.5">
+                  <p className="font-bold text-brand-blue flex items-center gap-2">
+                    <i className="fa-solid fa-circle-info text-sm"></i>
+                    Quy trình khôi phục tài khoản:
+                  </p>
+                  <p className="text-[11.5px] leading-relaxed text-slate-600">
+                    Vui lòng nhập địa chỉ email liên kết với tài khoản. Hệ thống sẽ tạo liên kết đặt lại mật khẩu an toàn có hiệu lực trong <strong>10 phút</strong>.
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="view-forgot-email">
+                    Địa chỉ Email tài khoản <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative rounded-xl shadow-xs">
+                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                      <i className="fa-solid fa-envelope text-xs"></i>
+                    </div>
+                    <input
+                      id="view-forgot-email"
+                      type="email"
+                      value={forgotEmail}
+                      onChange={(e) => setForgotEmail(e.target.value)}
+                      placeholder="tenban@email.com hoặc khachhang@gmail.com"
+                      required
+                      className="block w-full rounded-xl border border-slate-200 pl-10 pr-4 py-2.5 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                    />
+                  </div>
+                </div>
+
+                {/* Thông báo chuẩn hiển thị sau khi gửi */}
+                {forgotSuccessNotice && (
+                  <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs space-y-2 animate-in fade-in">
+                    <div className="flex items-start gap-2.5">
+                      <i className="fa-solid fa-circle-check text-emerald-600 shrink-0 text-base mt-0.5"></i>
+                      <div>
+                        <p className="font-bold text-emerald-900 mb-0.5">Yêu cầu đã được tiếp nhận</p>
+                        <p className="text-[11.5px] leading-relaxed text-emerald-800">
+                          {forgotSuccessNotice}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Phím tắt tiện lợi cho môi trường Demo / Testing */}
+                    {devResetToken && (
+                      <div className="mt-2 pt-2 border-t border-emerald-200/80 flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] text-emerald-700 font-medium">
+                          <i className="fa-solid fa-flask text-amber-500 mr-1"></i>
+                          (Demo) Đã tạo mã SHA-256
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setResetToken(devResetToken);
+                            setActiveTab('reset');
+                            setErrorMessage('');
+                            setSuccessMessage('');
+                          }}
+                          className="px-2.5 py-1 text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-2xs transition cursor-pointer"
+                        >
+                          Đến trang đổi mật khẩu ngay →
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="w-full py-3 px-6 rounded-xl bg-brand-blue hover:bg-brand-darkBlue text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+                >
+                  {isLoading ? (
+                    <>
+                      <i className="fa-solid fa-circle-notch fa-spin"></i>
+                      <span>Đang gửi yêu cầu...</span>
+                    </>
+                  ) : (
+                    <>
+                      <i className="fa-solid fa-paper-plane text-xs"></i>
+                      <span>Gửi liên kết đặt lại mật khẩu</span>
+                    </>
+                  )}
+                </button>
+
+                <div className="text-center pt-3 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => { setActiveTab('login'); setErrorMessage(''); setSuccessMessage(''); }}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-brand-blue transition cursor-pointer"
+                  >
+                    <i className="fa-solid fa-arrow-left text-[11px]"></i>
+                    <span>Quay lại Đăng nhập</span>
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* ================= 4. FORM XÁC NHẬN ĐỔI MẬT KHẨU MỚI ================= */}
+            {activeTab === 'reset' && (
+              <form onSubmit={handleResetPasswordSubmit} className="space-y-3.5">
+                <div className="p-3 rounded-xl bg-amber-50/80 border border-amber-200/80 text-xs text-amber-900 flex items-start gap-2.5">
+                  <i className="fa-solid fa-shield-halved text-amber-600 shrink-0 text-sm mt-0.5"></i>
+                  <p className="text-[11.5px] leading-relaxed">
+                    Thiết lập mật khẩu mới có hiệu lực ngay lập tức. Mật khẩu sẽ được mã hóa an toàn bằng <strong>Bcrypt</strong> trước khi lưu vào hệ thống.
+                  </p>
+                </div>
+
+                {/* Mã xác nhận Token */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="view-reset-token">
+                    Mã xác nhận (Reset Token) <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative rounded-xl shadow-xs">
+                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                      <i className="fa-solid fa-ticket text-xs"></i>
+                    </div>
+                    <input
+                      id="view-reset-token"
+                      type="text"
+                      value={resetToken}
+                      onChange={(e) => setResetToken(e.target.value)}
+                      placeholder="Dán mã token được cấp (hoặc nhấn từ email)"
+                      required
+                      className="block w-full rounded-xl border border-slate-200 pl-10 pr-4 py-2 text-xs sm:text-sm text-slate-800 font-mono focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                    />
+                  </div>
+                </div>
+
+                {/* Mật khẩu mới & Xác nhận mật khẩu mới */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="view-reset-new-password">
+                      Mật khẩu mới <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative rounded-xl shadow-xs">
+                      <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                        <i className="fa-solid fa-lock text-xs"></i>
+                      </div>
+                      <input
+                        id="view-reset-new-password"
+                        type={showResetPassword ? 'text' : 'password'}
+                        value={resetNewPassword}
+                        onChange={(e) => setResetNewPassword(e.target.value)}
+                        placeholder="Mật khẩu mạnh (A-Z, 0-9, @#...)"
+                        required
+                        className="block w-full rounded-xl border border-slate-200 pl-9 pr-9 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowResetPassword(!showResetPassword)}
+                        className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
+                        title={showResetPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                      >
+                        <i className={`fa-solid ${showResetPassword ? 'fa-eye-slash' : 'fa-eye'} text-xs`}></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="view-reset-confirm-password">
+                      Xác nhận mật khẩu mới <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative rounded-xl shadow-xs">
+                      <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                        <i className="fa-solid fa-lock text-xs"></i>
+                      </div>
+                      <input
+                        id="view-reset-confirm-password"
+                        type={showResetConfirmPassword ? 'text' : 'password'}
+                        value={resetConfirmPassword}
+                        onChange={(e) => setResetConfirmPassword(e.target.value)}
+                        placeholder="Nhập lại mật khẩu mới"
+                        required
+                        className="block w-full rounded-xl border border-slate-200 pl-9 pr-9 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowResetConfirmPassword(!showResetConfirmPassword)}
+                        className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
+                        title={showResetConfirmPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                      >
+                        <i className={`fa-solid ${showResetConfirmPassword ? 'fa-eye-slash' : 'fa-eye'} text-xs`}></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Thanh kiểm tra tiêu chuẩn mật khẩu an toàn */}
+                {resetNewPassword.length > 0 && (
+                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-[11px] space-y-1.5 animate-in fade-in">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-bold text-slate-700 flex items-center gap-1.5">
+                        <i className="fa-solid fa-shield-halved text-brand-blue"></i>
+                        Tiêu chuẩn mật khẩu an toàn (Bcrypt):
+                      </span>
+                      <span className={`font-bold ${resetStrength.allValid ? 'text-emerald-600' : 'text-amber-600'}`}>
+                        {resetStrength.allValid ? '✓ Đạt chuẩn an toàn' : 'Chưa đạt yêu cầu'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1 text-[10.5px]">
+                      <span className={`flex items-center gap-1.5 ${resetStrength.length ? 'text-emerald-600 font-semibold' : 'text-slate-400'}`}>
+                        <i className={`fa-solid ${resetStrength.length ? 'fa-circle-check text-emerald-500' : 'fa-circle-dot text-slate-300'} text-[10px]`}></i>
+                        Tối thiểu 6 ký tự
+                      </span>
+                      <span className={`flex items-center gap-1.5 ${resetStrength.hasUpper ? 'text-emerald-600 font-semibold' : 'text-slate-400'}`}>
+                        <i className={`fa-solid ${resetStrength.hasUpper ? 'fa-circle-check text-emerald-500' : 'fa-circle-dot text-slate-300'} text-[10px]`}></i>
+                        Chữ in hoa (A-Z)
+                      </span>
+                      <span className={`flex items-center gap-1.5 ${resetStrength.hasLower ? 'text-emerald-600 font-semibold' : 'text-slate-400'}`}>
+                        <i className={`fa-solid ${resetStrength.hasLower ? 'fa-circle-check text-emerald-500' : 'fa-circle-dot text-slate-300'} text-[10px]`}></i>
+                        Chữ thường (a-z)
+                      </span>
+                      <span className={`flex items-center gap-1.5 ${resetStrength.hasNumber ? 'text-emerald-600 font-semibold' : 'text-slate-400'}`}>
+                        <i className={`fa-solid ${resetStrength.hasNumber ? 'fa-circle-check text-emerald-500' : 'fa-circle-dot text-slate-300'} text-[10px]`}></i>
+                        Chữ số (0-9)
+                      </span>
+                      <span className={`flex items-center gap-1.5 ${resetStrength.hasSpecial ? 'text-emerald-600 font-semibold' : 'text-slate-400'} col-span-2 sm:col-span-1`}>
+                        <i className={`fa-solid ${resetStrength.hasSpecial ? 'fa-circle-check text-emerald-500' : 'fa-circle-dot text-slate-300'} text-[10px]`}></i>
+                        Ký tự đặc biệt (!@#...)
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="w-full py-3 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+                >
+                  {isLoading ? (
+                    <>
+                      <i className="fa-solid fa-circle-notch fa-spin"></i>
+                      <span>Đang mã hóa & cập nhật mật khẩu...</span>
+                    </>
+                  ) : (
+                    <>
+                      <i className="fa-solid fa-check text-xs"></i>
+                      <span>Xác nhận đổi mật khẩu mới</span>
+                    </>
+                  )}
+                </button>
+
+                <div className="text-center pt-3 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => { setActiveTab('login'); setErrorMessage(''); setSuccessMessage(''); }}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-brand-blue transition cursor-pointer"
+                  >
+                    <i className="fa-solid fa-arrow-left text-[11px]"></i>
+                    <span>Quay lại Đăng nhập</span>
+                  </button>
                 </div>
               </form>
             )}
