@@ -3,6 +3,10 @@ import jwt from 'jsonwebtoken';
 import pg from 'pg';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
+import dotenv from 'dotenv';
+import { sendPasswordResetEmail } from './mailer.js';
+
+dotenv.config();
 
 const { Pool } = pg;
 
@@ -52,7 +56,7 @@ export async function comparePassword(plainPassword, storedPassword) {
 // Helper băm Reset Token bằng thuật toán SHA-256 trước khi lưu vào DB
 export function hashTokenSha256(token) {
   if (!token) return '';
-  return crypto.createHash('sha256').update(String(token).trim()).digest('hex');
+  return crypto.createHash('sha256').update(String(token).trim().replace(/\s+/g, '')).digest('hex');
 }
 
 // Cấu hình PostgreSQL Connection Pool (Database identity_db)
@@ -608,10 +612,10 @@ export const forgotPasswordHandler = async (req, res) => {
     });
   }
 
-  // 2. Email tồn tại hợp lệ -> Sinh Reset Token ngẫu nhiên (32 bytes hex)
-  const rawToken = crypto.randomBytes(32).toString('hex');
+  // 2. Email tồn tại hợp lệ -> Sinh mã OTP 6 chữ số ngẫu nhiên an toàn (100000 -> 999999)
+  const rawToken = crypto.randomInt(100000, 1000000).toString();
 
-  // Băm chuỗi token bằng SHA-256 trước khi lưu vào DB (bảo mật tối đa, DB bị lộ cũng không dùng được token)
+  // Băm chuỗi mã OTP bằng SHA-256 trước khi lưu vào DB (bảo mật tối đa, DB bị lộ cũng không dùng được token)
   const tokenHash = hashTokenSha256(rawToken);
 
   // Thời gian hết hạn = thời gian tạo + 10 phút
@@ -631,7 +635,7 @@ export const forgotPasswordHandler = async (req, res) => {
       [matchedUser.id, tokenHash, expiresAt.toISOString()]
     );
 
-    console.log(`🔑 [Identity Service] Đã lưu Reset Token (SHA-256) vào bảng password_resets cho user "${cleanEmail}" (Hết hạn: +10 phút lúc ${expiresAt.toLocaleTimeString('vi-VN')})`);
+    console.log(`🔑 [Identity Service] Đã lưu Reset Token OTP (${rawToken}) (SHA-256) vào bảng password_resets cho user "${cleanEmail}" (Hết hạn: +10 phút lúc ${expiresAt.toLocaleTimeString('vi-VN')})`);
   } catch (err) {
     console.warn('⚠️ [Identity Service Forgot Password] Lưu PostgreSQL thất bại, lưu vào in-memory:', err.message);
   }
@@ -646,36 +650,48 @@ export const forgotPasswordHandler = async (req, res) => {
     createdAt: new Date()
   });
 
-  // 4. Giả lập gửi email (In link xác nhận đặt lại mật khẩu ra console và trả về cho client ở chế độ dev)
+  // 4. Gửi email xác nhận đặt lại mật khẩu thực tế qua Google APIs OAuth2 & Nodemailer
   const clientBase = process.env.CLIENT_URL || 'http://localhost:5173';
-  const resetLink = `${clientBase}/auth?tab=reset&token=${rawToken}&email=${encodeURIComponent(cleanEmail)}`;
-  console.log(`📧 ============================================================`);
-  console.log(`📧 [MÔ PHỎNG GỬI EMAIL ĐẶT LẠI MẬT KHẨU VIETVOYAGE]`);
-  console.log(`📧 Người nhận: ${cleanEmail} (${matchedUser.fullName || 'Khách hàng'})`);
-  console.log(`📧 Liên kết đặt lại mật khẩu (hiệu lực 10 phút):`);
-  console.log(`📧 ${resetLink}`);
-  console.log(`📧 ============================================================`);
+  const resetLink = `${clientBase}/reset-password?token=${rawToken}&email=${encodeURIComponent(cleanEmail)}`;
 
-  return res.json({
+  let mailResult = null;
+  try {
+    mailResult = await sendPasswordResetEmail({
+      toEmail: cleanEmail,
+      fullName: matchedUser.fullName,
+      resetLink,
+      token: rawToken
+    });
+  } catch (mailErr) {
+    console.error('❌ [Identity Service] Ngoại lệ khi gửi email đặt lại mật khẩu:', mailErr.message);
+  }
+
+  const responseData = {
     success: true,
     message: standardMessage,
-    // Trả thêm resetToken & resetLink để môi trường dev / demo trải nghiệm liền mạch
-    resetToken: rawToken,
-    resetLink: resetLink,
     expiresInMinutes: 10
-  });
+  };
+
+  // Giữ lại resetToken & resetLink cho môi trường dev / test / demo
+  if (process.env.NODE_ENV !== 'production' || !mailResult?.success) {
+    responseData.resetToken = rawToken;
+    responseData.resetLink = resetLink;
+  }
+
+  return res.json(responseData);
 };
 
 app.post('/auth/forgot-password', forgotPasswordHandler);
 app.post('/forgot-password', forgotPasswordHandler);
 
-// 5.2 Kiểm tra tính hợp lệ của Reset Token (GET /auth/verify-reset-token & POST /auth/verify-reset-token)
+// 5.2 Kiểm tra tính hợp lệ của Reset Token / OTP (GET /auth/verify-reset-token & POST /auth/verify-reset-token)
 export const verifyResetTokenHandler = async (req, res) => {
-  const token = req.query.token || req.body.token;
-  if (!token) {
-    return res.status(400).json({ success: false, valid: false, message: 'Thiếu mã xác nhận đặt lại mật khẩu.' });
+  const rawInput = req.query.token || req.body.token || req.query.otp || req.body.otp;
+  if (!rawInput) {
+    return res.status(400).json({ success: false, valid: false, message: 'Thiếu mã OTP xác thực đặt lại mật khẩu.' });
   }
 
+  const token = String(rawInput).trim().replace(/\s+/g, '');
   const tokenHash = hashTokenSha256(token);
   let record = null;
   let userEmail = null;
@@ -706,21 +722,21 @@ export const verifyResetTokenHandler = async (req, res) => {
   }
 
   if (!record) {
-    return res.status(400).json({ success: false, valid: false, message: 'Liên kết đặt lại mật khẩu không tồn tại hoặc không hợp lệ.' });
+    return res.status(400).json({ success: false, valid: false, message: 'Mã OTP không chính xác hoặc không tồn tại.' });
   }
 
   if (record.isUsed) {
-    return res.status(400).json({ success: false, valid: false, message: 'Liên kết đặt lại mật khẩu này đã được sử dụng.' });
+    return res.status(400).json({ success: false, valid: false, message: 'Mã OTP này đã được sử dụng. Vui lòng yêu cầu mã mới.' });
   }
 
   if (new Date(record.expiresAt) < new Date()) {
-    return res.status(400).json({ success: false, valid: false, message: 'Liên kết đặt lại mật khẩu đã hết hạn (quá 10 phút). Vui lòng yêu cầu lại.' });
+    return res.status(400).json({ success: false, valid: false, message: 'Mã OTP đã hết hạn (quá 10 phút). Vui lòng yêu cầu mã mới.' });
   }
 
   return res.json({
     success: true,
     valid: true,
-    message: 'Mã xác nhận hợp lệ.',
+    message: 'Mã OTP hợp lệ. Mời bạn nhập mật khẩu mới.',
     email: userEmail
   });
 };
@@ -732,14 +748,17 @@ app.post('/verify-reset-token', verifyResetTokenHandler);
 
 // 5.3 Luồng 2: Xác nhận đổi mật khẩu mới (POST /auth/reset-password & POST /reset-password)
 export const resetPasswordHandler = async (req, res) => {
-  const { token, newPassword, confirmPassword } = req.body;
+  const { token: inputToken, otp, newPassword, confirmPassword } = req.body;
+  const rawInput = inputToken || otp;
 
-  if (!token || !newPassword) {
+  if (!rawInput || !newPassword) {
     return res.status(400).json({
       success: false,
-      message: 'Vui lòng cung cấp mã xác nhận (token) và mật khẩu mới.'
+      message: 'Vui lòng cung cấp mã OTP xác nhận và mật khẩu mới.'
     });
   }
+
+  const token = String(rawInput).trim().replace(/\s+/g, '');
 
   if (confirmPassword && newPassword !== confirmPassword) {
     return res.status(400).json({

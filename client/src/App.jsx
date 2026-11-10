@@ -473,7 +473,13 @@ export default function App() {
     if (location.pathname.startsWith("/tours")) return "TOURS";
     if (location.pathname.startsWith("/combos")) return "COMBOS";
     if (location.pathname.startsWith("/account")) return "ACCOUNT";
-    if (location.pathname.startsWith("/auth")) return "AUTH";
+    if (
+      location.pathname.startsWith("/auth") ||
+      location.pathname.startsWith("/login") ||
+      location.pathname.startsWith("/register") ||
+      location.pathname.startsWith("/forgot-password") ||
+      location.pathname.startsWith("/reset-password")
+    ) return "AUTH";
     return "HOME";
   };
 
@@ -709,7 +715,7 @@ export default function App() {
           }
         />
 
-        {/* 5. TRANG ĐĂNG NHẬP / ĐĂNG KÝ TOÀN MÀN HÌNH (/auth hoặc /login) */}
+        {/* 5. PHÂN HỆ XÁC THỰC, ĐĂNG NHẬP, ĐĂNG KÝ, QUÊN MẬT KHẨU & ĐẶT LẠI MẬT KHẨU */}
         <Route
           path="/auth"
           element={
@@ -726,8 +732,70 @@ export default function App() {
             </>
           }
         />
-        <Route path="/login" element={<Navigate to="/auth" replace />} />
-        <Route path="/register" element={<Navigate to="/auth" replace />} />
+        <Route
+          path="/login"
+          element={
+            <>
+              {renderCustomerHeader()}
+              <main className="flex-1 bg-surface">
+                <AuthView
+                  initialTab="login"
+                  onLoginSuccess={handleLoginSuccess}
+                  onBackToHome={handleNavigateHome}
+                />
+              </main>
+              <MainFooter />
+            </>
+          }
+        />
+        <Route
+          path="/register"
+          element={
+            <>
+              {renderCustomerHeader()}
+              <main className="flex-1 bg-surface">
+                <AuthView
+                  initialTab="register"
+                  onLoginSuccess={handleLoginSuccess}
+                  onBackToHome={handleNavigateHome}
+                />
+              </main>
+              <MainFooter />
+            </>
+          }
+        />
+        <Route
+          path="/forgot-password"
+          element={
+            <>
+              {renderCustomerHeader()}
+              <main className="flex-1 bg-surface">
+                <AuthView
+                  initialTab="forgot"
+                  onLoginSuccess={handleLoginSuccess}
+                  onBackToHome={handleNavigateHome}
+                />
+              </main>
+              <MainFooter />
+            </>
+          }
+        />
+        <Route
+          path="/reset-password"
+          element={
+            <>
+              {renderCustomerHeader()}
+              <main className="flex-1 bg-surface">
+                <AuthView
+                  initialTab="reset"
+                  onLoginSuccess={handleLoginSuccess}
+                  onBackToHome={handleNavigateHome}
+                />
+              </main>
+              <MainFooter />
+            </>
+          }
+        />
 
         {/* 6. PHÂN HỆ ĐỐI TÁC / NHÀ CUNG CẤP (/provider) */}
         <Route
