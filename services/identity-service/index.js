@@ -816,14 +816,14 @@ export const resetPasswordHandler = async (req, res) => {
   if (!targetRecord || !targetUser) {
     return res.status(400).json({
       success: false,
-      message: 'Liên kết đặt lại mật khẩu không hợp lệ hoặc không tồn tại.'
+      message: 'Mã OTP đặt lại mật khẩu không hợp lệ hoặc không tồn tại.'
     });
   }
 
   if (targetRecord.isUsed) {
     return res.status(400).json({
       success: false,
-      message: 'Liên kết đặt lại mật khẩu này đã được sử dụng. Vui lòng gửi yêu cầu mới.'
+      message: 'Mã OTP này đã được sử dụng. Vui lòng gửi yêu cầu mới.'
     });
   }
 
@@ -831,7 +831,7 @@ export const resetPasswordHandler = async (req, res) => {
   if (new Date(targetRecord.expiresAt) < now) {
     return res.status(400).json({
       success: false,
-      message: 'Liên kết đặt lại mật khẩu đã hết hạn (quá 10 phút). Vui lòng gửi lại yêu cầu mới.'
+      message: 'Mã OTP đã hết hạn (quá 10 phút). Vui lòng gửi lại yêu cầu mới.'
     });
   }
 
