@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import PasswordStrengthBar, { calcPasswordStrength } from "./PasswordStrengthBar";
+import { triggerGoogleLogin } from "./googleAuth";
 
 export default function AuthView({
   onLoginSuccess,
@@ -15,23 +16,9 @@ export default function AuthView({
     try {
       const searchParams = new URLSearchParams(location.search);
       const tabParam = searchParams.get("tab");
-      const tokenParam = searchParams.get("token");
       const emailParam = searchParams.get("email");
 
       if (
-        tokenParam ||
-        tabParam === "reset" ||
-        location.pathname.includes("/reset-password") ||
-        initialTab === "reset"
-      ) {
-        setActiveTab("forgot");
-        setForgotStep("new_password");
-        if (tokenParam) {
-          setResetToken(tokenParam);
-          setOtpInput(tokenParam);
-        }
-        if (emailParam) setForgotEmail(emailParam);
-      } else if (
         tabParam === "forgot" ||
         location.pathname.includes("/forgot-password") ||
         initialTab === "forgot"
@@ -108,48 +95,6 @@ export default function AuthView({
   const [showResetPassword, setShowResetPassword] = useState(false);
   const [showResetConfirmPassword, setShowResetConfirmPassword] =
     useState(false);
-  const [tokenStatus, setTokenStatus] = useState(null); // 'checking' | 'valid' | 'invalid' | null
-  const [tokenInfoMessage, setTokenInfoMessage] = useState("");
-
-  // Tự động kiểm tra tính hợp lệ của token khi chuyển sang tab reset và có token
-  useEffect(() => {
-    if (activeTab === "reset" && resetToken.trim()) {
-      let isMounted = true;
-      setTokenStatus("checking");
-
-      fetch(
-        `/api/v1/auth/verify-reset-token?token=${encodeURIComponent(resetToken.trim())}`,
-      )
-        .then((res) => res.json())
-        .then((data) => {
-          if (!isMounted) return;
-          if (data.valid) {
-            setTokenStatus("valid");
-            setTokenInfoMessage(
-              data.message ||
-                "Mã xác nhận hợp lệ. Bạn có thể tiến hành thiết lập mật khẩu mới bên dưới.",
-            );
-            if (data.email) setForgotEmail(data.email);
-          } else {
-            setTokenStatus("invalid");
-            setTokenInfoMessage(
-              data.message || "Mã xác nhận không hợp lệ hoặc đã hết hạn.",
-            );
-          }
-        })
-        .catch(() => {
-          if (!isMounted) return;
-          setTokenStatus(null);
-        });
-
-      return () => {
-        isMounted = false;
-      };
-    } else {
-      setTokenStatus(null);
-      setTokenInfoMessage("");
-    }
-  }, [activeTab, resetToken]);
 
   // Đánh giá độ mạnh mật khẩu đặt lại mới qua thanh điểm 0-4:
   const resetStrength = calcPasswordStrength(resetNewPassword);
@@ -158,6 +103,26 @@ export default function AuthView({
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+
+  // Xử lý Đăng nhập nhanh bằng Google
+  const handleGoogleLogin = () => {
+    setErrorMessage("");
+    setSuccessMessage("");
+    triggerGoogleLogin({
+      onStart: () => setIsLoading(true),
+      onSuccess: (data) => {
+        setIsLoading(false);
+        setSuccessMessage("🎉 Đăng nhập bằng Google thành công! Đang chuyển hướng...");
+        if (onLoginSuccess) {
+          onLoginSuccess(data.user, data.token);
+        }
+      },
+      onError: (err) => {
+        setIsLoading(false);
+        setErrorMessage(typeof err === "string" ? err : "Đăng nhập Google thất bại.");
+      },
+    });
+  };
 
   // Xử lý Đăng Nhập qua Identity Service
   const handleLoginSubmit = async (e) => {
@@ -578,7 +543,6 @@ export default function AuthView({
                         : forgotStep === "otp"
                           ? "Xác thực mã OTP"
                           : "Thiết lập mật khẩu mới")}
-                    {activeTab === "reset" && "Đặt lại mật khẩu mới"}
                   </h2>
                   <p className="text-xs text-slate-500 mt-1">
                     {activeTab === "login" &&
@@ -591,8 +555,6 @@ export default function AuthView({
                         : forgotStep === "otp"
                           ? `Nhập mã OTP 6 chữ số vừa được gửi đến ${forgotEmail || "email của bạn"}.`
                           : "Thiết lập mật khẩu mới có hiệu lực ngay lập tức (Bảo mật Bcrypt).")}
-                    {activeTab === "reset" &&
-                      "Thiết lập mật khẩu mới có hiệu lực ngay lập tức (Bảo mật Bcrypt)."}
                   </p>
                 </div>
                 <div className="w-10 h-10 rounded-full bg-blue-50 text-brand-blue flex items-center justify-center">
@@ -745,7 +707,10 @@ export default function AuthView({
                 <div className="grid grid-cols-3 gap-2.5">
                   <button
                     type="button"
-                    className="flex items-center justify-center gap-2 py-2 px-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-xs font-semibold text-slate-700 shadow-2xs"
+                    onClick={handleGoogleLogin}
+                    disabled={isLoading}
+                    className="flex items-center justify-center gap-2 py-2 px-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer active:scale-95 disabled:opacity-60"
+                    title="Đăng nhập nhanh với tài khoản Google"
                   >
                     <svg className="w-4 h-4" viewBox="0 0 24 24">
                       <path
@@ -770,7 +735,9 @@ export default function AuthView({
 
                   <button
                     type="button"
-                    className="flex items-center justify-center gap-2 py-2 px-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-xs font-semibold text-slate-700 shadow-2xs"
+                    className="flex items-center justify-center gap-2 py-2 px-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer active:scale-95"
+                    title="Đăng nhập qua Facebook (sắp ra mắt)"
+                    onClick={() => alert("Tính năng đăng nhập bằng Facebook đang được phát triển.")}
                   >
                     <i className="fa-brands fa-facebook text-[#1877F2] text-sm"></i>
                     <span>Facebook</span>
@@ -778,7 +745,9 @@ export default function AuthView({
 
                   <button
                     type="button"
-                    className="flex items-center justify-center gap-2 py-2 px-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-xs font-semibold text-slate-700 shadow-2xs"
+                    className="flex items-center justify-center gap-2 py-2 px-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer active:scale-95"
+                    title="Đăng nhập qua Apple ID (sắp ra mắt)"
+                    onClick={() => alert("Tính năng đăng nhập bằng Apple ID đang được phát triển.")}
                   >
                     <i className="fa-brands fa-apple text-slate-900 text-sm"></i>
                     <span>Apple</span>
@@ -1065,7 +1034,7 @@ export default function AuthView({
             )}
 
             {/* ================= 3. QUY TRÌNH KHÔI PHỤC MẬT KHẨU QUA MÃ OTP ================= */}
-            {(activeTab === "forgot" || activeTab === "reset") && (
+            {activeTab === "forgot" && (
               <div className="space-y-4">
                 {/* Thanh tiến trình 3 bước trực quan */}
                 <div className="flex items-center justify-between mb-5 px-1">

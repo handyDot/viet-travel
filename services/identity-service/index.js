@@ -4,6 +4,7 @@ import pg from 'pg';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import dotenv from 'dotenv';
+import { OAuth2Client } from 'google-auth-library';
 import { sendPasswordResetEmail } from './mailer.js';
 
 dotenv.config();
@@ -13,7 +14,7 @@ const { Pool } = pg;
 const app = express();
 app.use(express.json());
 
-export const JWT_SECRET = process.env.JWT_SECRET || 'vietvoyage_super_secret_jwt_key_2026';
+export const JWT_SECRET = process.env.JWT_SECRET;
 const SALT_ROUNDS = 10;
 
 // Helper kiểm tra độ mạnh của mật khẩu (Chữ hoa, thường, số, ký tự đặc biệt, ít nhất 6 ký tự)
@@ -70,7 +71,9 @@ export const pool = new Pool({
   idleTimeoutMillis: 10000
 });
 
-// Kiểm tra kết nối PostgreSQL khi khởi động và tự động kiểm tra/khởi tạo bảng password_resets
+const googleClient = new OAuth2Client(process.env.CLIENT_ID);
+
+// Kiểm tra kết nối PostgreSQL khi khởi động và tự động kiểm tra/khởi tạo bảng password_resets & các trường Google OAuth
 pool.query('SELECT 1')
   .then(() => {
     console.log('🐘 [Identity Service] Kết nối thành công tới PostgreSQL (identity_db)! Sẵn sàng lưu Users vào database.');
@@ -85,10 +88,14 @@ pool.query('SELECT 1')
       );
       CREATE INDEX IF NOT EXISTS idx_password_resets_token_hash ON password_resets(token_hash);
       CREATE INDEX IF NOT EXISTS idx_password_resets_user_id ON password_resets(user_id);
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS google_id VARCHAR(255);
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT;
+      ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
+      CREATE INDEX IF NOT EXISTS idx_users_google_id ON users(google_id);
     `);
   })
   .then(() => {
-    console.log('🛡️ [Identity Service] Bảng password_resets sẵn sàng trong identity_db.');
+    console.log('🛡️ [Identity Service] Bảng password_resets & cấu trúc Google OAuth sẵn sàng trong identity_db.');
   })
   .catch((err) => {
     console.warn(`⚠️ [Identity Service] Chưa thể kết nối PostgreSQL (${err.message}). Hệ thống sẽ tự động dùng in-memory fallback.`);
@@ -272,6 +279,192 @@ const loginHandler = async (req, res) => {
 
 app.post('/auth/login', loginHandler);
 app.post('/login', loginHandler);
+
+// ==========================================
+// 1.2 API ĐĂNG NHẬP GOOGLE OAUTH (POST /auth/google & POST /google)
+// ==========================================
+export const googleLoginHandler = async (req, res) => {
+  try {
+    const rawToken = req.body.idToken || req.body.credential || req.body.token;
+    const accessToken = req.body.accessToken;
+
+    if (!rawToken && !accessToken) {
+      return res.status(400).json({
+        success: false,
+        message: 'Thiếu mã xác thực Google (idToken hoặc accessToken).'
+      });
+    }
+
+    const clientId = process.env.CLIENT_ID;
+    let payload = null;
+
+    if (rawToken) {
+      // 1. Xác thực qua ID Token (JWT) từ Google Identity Services
+      try {
+        const ticket = await googleClient.verifyIdToken({
+          idToken: rawToken,
+          audience: clientId,
+        });
+        payload = ticket.getPayload();
+      } catch (verifyErr) {
+        console.error('❌ [Identity Service Google Login] Xác thực Google ID Token thất bại:', verifyErr.message);
+        return res.status(401).json({
+          success: false,
+          message: 'Mã xác thực Google ID Token không hợp lệ hoặc đã hết hạn.'
+        });
+      }
+    } else if (accessToken) {
+      // 2. Xác thực qua Access Token từ OAuth2 Token Client
+      try {
+        const userinfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        if (!userinfoRes.ok) {
+          throw new Error(`Google API trả về HTTP ${userinfoRes.status}`);
+        }
+        payload = await userinfoRes.json();
+      } catch (fetchErr) {
+        console.error('❌ [Identity Service Google Login] Xác thực Google Access Token thất bại:', fetchErr.message);
+        return res.status(401).json({
+          success: false,
+          message: 'Mã xác thực Google Access Token không hợp lệ: ' + fetchErr.message
+        });
+      }
+    }
+
+    if (!payload || !payload.email) {
+      return res.status(400).json({
+        success: false,
+        message: 'Không lấy được thông tin email từ tài khoản Google.'
+      });
+    }
+
+    const googleId = payload.sub;
+    const cleanEmail = payload.email.toLowerCase().trim();
+    const fullName = payload.name ? payload.name.trim() : cleanEmail.split('@')[0];
+    const avatarUrl = payload.picture || '';
+
+    let userRecord = null;
+
+    // 3. Tra cứu trong PostgreSQL theo google_id HOẶC email
+    try {
+      const userRes = await pool.query(
+        `SELECT u.id, u.full_name AS "fullName", u.email, u.phone, u.avatar_url AS "avatarUrl", 
+                u.google_id AS "googleId", u.is_active AS "isActive", r.code AS role
+         FROM users u
+         LEFT JOIN user_roles ur ON u.id = ur.user_id
+         LEFT JOIN roles r ON ur.role_id = r.id
+         WHERE u.google_id = $1 OR LOWER(u.email) = $2`,
+        [googleId, cleanEmail]
+      );
+
+      if (userRes.rows.length > 0) {
+        userRecord = userRes.rows[0];
+
+        // Nếu user đã có nhưng chưa liên kết google_id hoặc avatar_url, tự động cập nhật
+        if (!userRecord.googleId || !userRecord.avatarUrl) {
+          await pool.query(
+            `UPDATE users 
+             SET google_id = COALESCE(google_id, $1), 
+                 avatar_url = COALESCE(avatar_url, $2), 
+                 updated_at = NOW() 
+             WHERE id = $3`,
+            [googleId, avatarUrl, userRecord.id]
+          );
+          userRecord.googleId = userRecord.googleId || googleId;
+          userRecord.avatarUrl = userRecord.avatarUrl || avatarUrl;
+        }
+
+        if (!userRecord.isActive) {
+          return res.status(403).json({
+            success: false,
+            message: 'Tài khoản đã bị tạm khóa. Vui lòng liên hệ bộ phận hỗ trợ.'
+          });
+        }
+      } else {
+        // 4. Nếu chưa tồn tại -> Tự động đăng ký người dùng mới (Auto-provisioning)
+        const newUserId = crypto.randomUUID();
+
+        await pool.query(
+          `INSERT INTO users (id, full_name, email, google_id, avatar_url, is_active, created_at, updated_at)
+           VALUES ($1, $2, $3, $4, $5, true, NOW(), NOW())`,
+          [newUserId, fullName, cleanEmail, googleId, avatarUrl]
+        );
+
+        // Gán Role mặc định: CONSUMER
+        let roleId = 2; // Default CONSUMER
+        const roleRes = await pool.query('SELECT id FROM roles WHERE code = $1', ['CONSUMER']);
+        if (roleRes.rows.length > 0) {
+          roleId = roleRes.rows[0].id;
+        }
+        await pool.query(
+          `INSERT INTO user_roles (user_id, role_id, assigned_at) VALUES ($1, $2, NOW()) ON CONFLICT (user_id, role_id) DO NOTHING`,
+          [newUserId, roleId]
+        );
+
+        userRecord = {
+          id: newUserId,
+          fullName,
+          email: cleanEmail,
+          role: 'CONSUMER',
+          phone: '',
+          avatarUrl,
+          googleId,
+          isActive: true
+        };
+
+        console.log(`🎉 [Identity Service Google Login] Đã tự động tạo tài khoản mới cho "${cleanEmail}" (ID: ${newUserId})!`);
+      }
+    } catch (dbErr) {
+      console.warn('⚠️ [Identity Service Google Login] DB query thất bại, fallback in-memory:', dbErr.message);
+      let memUser = users.find(u => (u.googleId === googleId || u.email.toLowerCase() === cleanEmail));
+      if (!memUser) {
+        memUser = {
+          id: crypto.randomUUID(),
+          fullName,
+          email: cleanEmail,
+          role: 'CONSUMER',
+          phone: '',
+          avatarUrl,
+          googleId,
+          isActive: true
+        };
+        users.unshift(memUser);
+      }
+      userRecord = memUser;
+    }
+
+    // 5. Cấp JWT Token hệ thống VietVoyage
+    const userPayload = {
+      id: userRecord.id,
+      fullName: userRecord.fullName,
+      email: userRecord.email,
+      role: userRecord.role || 'CONSUMER',
+      phone: userRecord.phone || '',
+      avatarUrl: userRecord.avatarUrl || avatarUrl
+    };
+
+    const token = generateToken(userPayload);
+
+    console.log(`✅ [Identity Service Google Login] Đăng nhập Google thành công cho "${cleanEmail}" (${userPayload.role})!`);
+
+    return res.json({
+      success: true,
+      message: 'Đăng nhập bằng Google thành công!',
+      token,
+      user: userPayload
+    });
+  } catch (err) {
+    console.error('❌ [Identity Service Google Login Error]:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Lỗi máy chủ khi xử lý đăng nhập Google: ' + err.message
+    });
+  }
+};
+
+app.post('/auth/google', googleLoginHandler);
+app.post('/google', googleLoginHandler);
 
 // ==========================================
 // 2. API ĐĂNG KÝ (POST /auth/register & POST /register) -> LƯU VÀO POSTGRESQL DATABASE
@@ -650,16 +843,12 @@ export const forgotPasswordHandler = async (req, res) => {
     createdAt: new Date()
   });
 
-  // 4. Gửi email xác nhận đặt lại mật khẩu thực tế qua Google APIs OAuth2 & Nodemailer
-  const clientBase = process.env.CLIENT_URL || 'http://localhost:5173';
-  const resetLink = `${clientBase}/reset-password?token=${rawToken}&email=${encodeURIComponent(cleanEmail)}`;
-
+  // 4. Gửi email chứa mã OTP xác thực qua Google APIs OAuth2 & Nodemailer
   let mailResult = null;
   try {
     mailResult = await sendPasswordResetEmail({
       toEmail: cleanEmail,
       fullName: matchedUser.fullName,
-      resetLink,
       token: rawToken
     });
   } catch (mailErr) {
@@ -672,10 +861,9 @@ export const forgotPasswordHandler = async (req, res) => {
     expiresInMinutes: 10
   };
 
-  // Giữ lại resetToken & resetLink cho môi trường dev / test / demo
+  // Giữ lại resetToken cho môi trường dev / test / demo
   if (process.env.NODE_ENV !== 'production' || !mailResult?.success) {
     responseData.resetToken = rawToken;
-    responseData.resetLink = resetLink;
   }
 
   return res.json(responseData);

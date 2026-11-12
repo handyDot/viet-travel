@@ -66,13 +66,13 @@ export async function createTransporter() {
 }
 
 /**
- * Gửi email đặt lại mật khẩu với giao diện HTML thương hiệu VietVoyage
+ * Gửi email đặt lại mật khẩu với giao diện HTML thương hiệu VietVoyage (chỉ chứa mã OTP)
  */
-export async function sendPasswordResetEmail({ toEmail, fullName, resetLink, token }) {
+export async function sendPasswordResetEmail({ toEmail, fullName, token }) {
   const displayName = fullName || toEmail.split('@')[0];
   const emailUser = process.env.EMAIL_USER;
 
-  console.log(`📧 [Mailer] Bắt đầu chuẩn bị gửi email đặt lại mật khẩu tới "${toEmail}"...`);
+  console.log(`📧 [Mailer] Bắt đầu chuẩn bị gửi email chứa mã OTP đặt lại mật khẩu tới "${toEmail}"...`);
 
   const htmlContent = `
     <!DOCTYPE html>
@@ -80,7 +80,7 @@ export async function sendPasswordResetEmail({ toEmail, fullName, resetLink, tok
     <head>
       <meta charset="UTF-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <title>Đặt lại mật khẩu VietVoyage</title>
+      <title>Mã OTP đặt lại mật khẩu VietVoyage</title>
       <style>
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7fb; margin: 0; padding: 0; color: #1e293b; }
         .wrapper { max-width: 600px; margin: 30px auto; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.06); border: 1px solid #e2e8f0; }
@@ -90,10 +90,6 @@ export async function sendPasswordResetEmail({ toEmail, fullName, resetLink, tok
         .badge { display: inline-block; padding: 4px 12px; background: rgba(255,255,255,0.15); border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #fef08a; margin-bottom: 10px; }
         .content { padding: 32px 30px; line-height: 1.6; font-size: 14px; }
         .greeting { font-size: 16px; font-weight: 700; color: #0f172a; margin-bottom: 12px; }
-        .btn-wrapper { text-align: center; margin: 30px 0; }
-        .btn-reset { display: inline-block; background: #005baa; color: #ffffff !important; padding: 14px 32px; font-size: 14px; font-weight: 700; text-decoration: none; border-radius: 10px; box-shadow: 0 4px 12px rgba(0, 91, 170, 0.3); transition: all 0.2s ease; }
-        .notice-box { background-color: #fffbeb; border-left: 4px solid #f59e0b; padding: 14px 16px; border-radius: 8px; margin: 24px 0; font-size: 13px; color: #92400e; }
-        .code-box { background-color: #f1f5f9; padding: 12px; border-radius: 8px; font-family: monospace; font-size: 12px; word-break: break-all; color: #334155; margin-top: 10px; }
         .footer { background-color: #f8fafc; padding: 24px 30px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; }
         .footer a { color: #005baa; text-decoration: none; }
       </style>
@@ -118,24 +114,6 @@ export async function sendPasswordResetEmail({ toEmail, fullName, resetLink, tok
             </div>
             <p style="font-size: 12px; color: #64748b; margin-top: 8px;">(Mã có hiệu lực trong vòng 10 phút)</p>
           </div>
-
-          <p style="text-align: center; font-size: 12px; color: #94a3b8; margin: 16px 0 8px;">— HOẶC BẤM NÚT DƯỚI ĐỂ VÀO THẲNG FORM ĐỔI MẬT KHẨU —</p>
-
-          <div class="btn-wrapper" style="margin: 16px 0 24px;">
-            <a href="${resetLink}" target="_blank" class="btn-reset">Đặt Lại Mật Khẩu Nhanh</a>
-          </div>
-
-          <div class="notice-box">
-            ⏱️ <strong>Lưu ý quan trọng:</strong>
-            <ul style="margin: 6px 0 0; padding-left: 18px;">
-              <li>Mã OTP và liên kết này chỉ có hiệu lực trong vòng <strong>10 phút</strong>.</li>
-              <li>Chỉ có thể sử dụng <strong>1 lần duy nhất</strong>.</li>
-              <li>Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email và mật khẩu của bạn vẫn an toàn tuyệt đối.</li>
-            </ul>
-          </div>
-
-          <p style="font-size: 13px; color: #64748b; margin-top: 24px;">Nếu nút bấm trên không hoạt động, bạn có thể sao chép và dán liên kết sau vào trình duyệt web:</p>
-          <div class="code-box">${resetLink}</div>
         </div>
 
         <div class="footer">
@@ -156,12 +134,6 @@ MÃ XÁC THỰC OTP (6 CHỮ SỐ) CỦA BẠN LÀ:
 >>> ${token} <<<
 
 Vui lòng nhập mã OTP trên vào giao diện ứng dụng để thiết lập mật khẩu mới (hiệu lực 10 phút).
-Hoặc bạn có thể truy cập nhanh qua đường dẫn:
-${resetLink}
-
-Lưu ý:
-- Mã OTP và liên kết chỉ có hiệu lực trong 10 phút và sử dụng 1 lần duy nhất.
-- Nếu bạn không yêu cầu, vui lòng bỏ qua email này.
 
 Trân trọng,
 Đội ngũ bảo mật VietVoyage Platform
@@ -170,25 +142,25 @@ Trân trọng,
   try {
     const transporter = await createTransporter();
     if (!transporter) {
-      console.warn(`⚠️ [Mailer] Không thể tạo Transporter. Tiếp tục mô phỏng hiển thị link:`);
-      console.log(`📧 [Mô phỏng] ${resetLink}`);
-      return { success: false, simulated: true, resetLink };
+      console.warn(`⚠️ [Mailer] Không thể tạo Transporter. Tiếp tục mô phỏng hiển thị OTP:`);
+      console.log(`🔑 [OTP Code Mô phỏng] ${token}`);
+      return { success: false, simulated: true, token };
     }
 
     const info = await transporter.sendMail({
       from: `"VietVoyage Security" <${emailUser}>`,
       to: toEmail,
-      subject: '🔒 [VietVoyage] Yêu cầu đặt lại mật khẩu tài khoản (Hiệu lực 10 phút)',
+      subject: '🔒 [VietVoyage] Mã OTP đặt lại mật khẩu (Hiệu lực 10 phút)',
       text: textContent,
       html: htmlContent
     });
 
     console.log(`✅ [Mailer] ĐÃ GỬI EMAIL THÀNH CÔNG tới "${toEmail}"! (MessageID: ${info.messageId})`);
-    return { success: true, messageId: info.messageId, resetLink };
+    return { success: true, messageId: info.messageId, token };
   } catch (err) {
     console.error(`❌ [Mailer] Gửi email qua Gmail OAuth2 thất bại:`, err.message);
-    console.log(`📧 [Mô phỏng Fallback] ${resetLink}`);
-    return { success: false, error: err.message, resetLink };
+    console.log(`🔑 [OTP Code Fallback] ${token}`);
+    return { success: false, error: err.message, token };
   }
 }
 

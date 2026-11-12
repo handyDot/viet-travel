@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import PasswordStrengthBar, { calcPasswordStrength } from "./PasswordStrengthBar";
+import { triggerGoogleLogin } from "./googleAuth";
 
 export default function AuthModal({
   isOpen,
@@ -80,6 +81,29 @@ export default function AuthModal({
   const [successMessage, setSuccessMessage] = useState("");
 
   if (!isOpen) return null;
+
+  // Xử lý Đăng nhập nhanh bằng Google
+  const handleGoogleLogin = () => {
+    setErrorMessage("");
+    setSuccessMessage("");
+    triggerGoogleLogin({
+      onStart: () => setIsLoading(true),
+      onSuccess: (data) => {
+        setIsLoading(false);
+        setSuccessMessage("🎉 Đăng nhập Google thành công! Đang chuyển hướng...");
+        if (onLoginSuccess) {
+          onLoginSuccess(data.user, data.token);
+        }
+        setTimeout(() => {
+          onClose();
+        }, 800);
+      },
+      onError: (err) => {
+        setIsLoading(false);
+        setErrorMessage(typeof err === "string" ? err : "Đăng nhập Google thất bại.");
+      },
+    });
+  };
 
   // Xử lý Đăng Nhập qua Identity Service
   const handleLoginSubmit = async (e) => {
@@ -504,7 +528,6 @@ export default function AuthModal({
                         : forgotStep === "otp"
                           ? "Xác thực mã OTP"
                           : "Thiết lập mật khẩu mới")}
-                    {activeTab === "reset" && "Đặt lại mật khẩu mới"}
                   </h2>
                   <p className="text-xs text-slate-500 mt-1">
                     {activeTab === "login" &&
@@ -517,8 +540,6 @@ export default function AuthModal({
                         : forgotStep === "otp"
                           ? `Nhập mã OTP 6 chữ số vừa được gửi đến ${forgotEmail || "email của bạn"}.`
                           : "Thiết lập mật khẩu mới có hiệu lực ngay lập tức (Bảo mật Bcrypt).")}
-                    {activeTab === "reset" &&
-                      "Thiết lập mật khẩu mới có hiệu lực ngay lập tức (Bảo mật Bcrypt)."}
                   </p>
                 </div>
                 <div className="w-10 h-10 rounded-full bg-blue-50 text-brand-blue flex items-center justify-center">
@@ -669,7 +690,10 @@ export default function AuthModal({
                   <div className="grid grid-cols-3 gap-2.5">
                     <button
                       type="button"
-                      className="flex items-center justify-center gap-2 py-2 px-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-xs font-semibold text-slate-700 shadow-2xs"
+                      onClick={handleGoogleLogin}
+                      disabled={isLoading}
+                      className="flex items-center justify-center gap-2 py-2 px-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer active:scale-95 disabled:opacity-60"
+                      title="Đăng nhập nhanh với tài khoản Google"
                     >
                       <svg className="w-4 h-4" viewBox="0 0 24 24">
                         <path
@@ -694,7 +718,8 @@ export default function AuthModal({
 
                     <button
                       type="button"
-                      className="flex items-center justify-center gap-2 py-2 px-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-xs font-semibold text-slate-700 shadow-2xs"
+                      className="flex items-center justify-center gap-2 py-2 px-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer opacity-70"
+                      title="Tính năng Facebook đang bảo trì"
                     >
                       <i className="fa-brands fa-facebook text-[#1877F2] text-sm"></i>
                       <span>Facebook</span>
@@ -702,7 +727,8 @@ export default function AuthModal({
 
                     <button
                       type="button"
-                      className="flex items-center justify-center gap-2 py-2 px-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-xs font-semibold text-slate-700 shadow-2xs"
+                      className="flex items-center justify-center gap-2 py-2 px-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer opacity-70"
+                      title="Tính năng Apple đang bảo trì"
                     >
                       <i className="fa-brands fa-apple text-slate-900 text-sm"></i>
                       <span>Apple</span>
@@ -990,7 +1016,7 @@ export default function AuthModal({
               )}
 
               {/* ================= 3. QUY TRÌNH KHÔI PHỤC MẬT KHẨU QUA MÃ OTP ================= */}
-              {(activeTab === "forgot" || activeTab === "reset") && (
+              {activeTab === "forgot" && (
                 <div className="space-y-4">
                   {/* Thanh tiến trình 3 bước trực quan */}
                   <div className="flex items-center justify-between mb-4 px-1">

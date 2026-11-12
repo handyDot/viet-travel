@@ -782,19 +782,7 @@ export default function App() {
         />
         <Route
           path="/reset-password"
-          element={
-            <>
-              {renderCustomerHeader()}
-              <main className="flex-1 bg-surface">
-                <AuthView
-                  initialTab="reset"
-                  onLoginSuccess={handleLoginSuccess}
-                  onBackToHome={handleNavigateHome}
-                />
-              </main>
-              <MainFooter />
-            </>
-          }
+          element={<Navigate to="/auth?tab=forgot" replace />}
         />
 
         {/* 6. PHÂN HỆ ĐỐI TÁC / NHÀ CUNG CẤP (/provider) */}
