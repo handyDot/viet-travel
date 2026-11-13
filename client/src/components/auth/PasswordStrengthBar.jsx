@@ -108,21 +108,21 @@ export const PasswordStrengthBar = ({ password, strength }) => {
   const s = strength || calcPasswordStrength(password);
 
   return (
-    <div className="space-y-1.5 py-1 animate-in fade-in duration-200">
+    <div className="space-y-1 py-0.5 animate-in fade-in duration-200">
       {/* Tiêu đề & Nhãn trạng thái */}
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex items-center justify-between text-[11px]">
         <span className="text-slate-600 font-medium flex items-center gap-1.5">
-          <i className="fa-solid fa-shield-halved text-brand-blue text-[11px]"></i>
+          <i className="fa-solid fa-shield-halved text-brand-blue text-[10px]"></i>
           Độ mạnh mật khẩu:
         </span>
-        <span className={`font-bold text-xs ${s.textColor} flex items-center gap-1`}>
-          {s.score === 4 && <i className="fa-solid fa-circle-check text-emerald-500 text-xs"></i>}
+        <span className={`font-bold text-[11px] ${s.textColor} flex items-center gap-1`}>
+          {s.score === 4 && <i className="fa-solid fa-circle-check text-emerald-500 text-[11px]"></i>}
           {s.label}
         </span>
       </div>
 
       {/* Thanh ngang tự đổi màu & độ rộng theo số điểm */}
-      <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/60">
+      <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/60">
         <div
           className={`h-full rounded-full transition-all duration-300 ease-out ${s.bgColor}`}
           style={{ width: s.width }}
@@ -131,11 +131,11 @@ export const PasswordStrengthBar = ({ password, strength }) => {
 
       {/* Gợi ý nếu chưa đạt chuẩn */}
       {s.score < 4 ? (
-        <p className="text-[11px] text-slate-500 italic">
-          Gợi ý: Tối thiểu 6 ký tự gồm chữ hoa (A-Z), thường (a-z), số (0-9) và ký tự đặc biệt (!@#...).
+        <p className="text-[10.5px] text-slate-400 italic leading-none">
+          Tối thiểu 6 ký tự gồm chữ hoa (A-Z), thường (a-z), số (0-9) và ký tự đặc biệt (!@#...).
         </p>
       ) : (
-        <p className="text-[11px] text-emerald-600 font-medium">
+        <p className="text-[10.5px] text-emerald-600 font-medium leading-none">
           ✓ Mật khẩu an toàn, đạt chuẩn mã hóa Bcrypt.
         </p>
       )}

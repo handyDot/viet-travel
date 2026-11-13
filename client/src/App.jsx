@@ -423,13 +423,51 @@ export default function App() {
     }
   };
 
-  // Auth Handlers
-  const handleOpenAuth = (tab = "login", asFullView = false) => {
+  // Nhận diện các đường dẫn Authentication của React Router
+  const isAuthRoute =
+    location.pathname === "/login" ||
+    location.pathname === "/register" ||
+    location.pathname === "/forgot-password" ||
+    location.pathname === "/auth" ||
+    location.pathname === "/reset-password";
+
+  const getAuthTabFromPath = () => {
+    if (location.pathname === "/register") return "register";
+    if (
+      location.pathname === "/forgot-password" ||
+      location.pathname === "/reset-password"
+    )
+      return "forgot";
+    return "login";
+  };
+
+  // Xác định vị trí nền (background location) để giữ nguyên giao diện trang web khi mở Modal
+  const state = location.state;
+  const backgroundLocation =
+    state?.backgroundLocation || (isAuthRoute ? { pathname: "/" } : null);
+  const isAuthModalOpen = isAuthRoute || showAuthModal;
+
+  // Điều hướng Auth: Luôn nối với React Router để URL hiển thị đúng /login, /register, /forgot-password
+  const handleOpenAuth = (tab = "login") => {
     setAuthInitialTab(tab);
-    if (asFullView) {
-      navigate("/auth");
-    } else {
-      setShowAuthModal(true);
+    const targetPath =
+      tab === "register"
+        ? "/register"
+        : tab === "forgot"
+          ? "/forgot-password"
+          : "/login";
+    navigate(targetPath, { state: { backgroundLocation: location } });
+  };
+
+  // Đóng Modal Auth: Trả lại URL về trang nền trước đó (hoặc về "/")
+  const handleCloseAuth = () => {
+    setShowAuthModal(false);
+    if (isAuthRoute) {
+      if (location.state?.backgroundLocation) {
+        navigate(-1);
+      } else {
+        navigate("/", { replace: true });
+      }
     }
   };
 
@@ -446,11 +484,18 @@ export default function App() {
     setShowAuthModal(false);
 
     if (user.role === "ADMIN") {
-      navigate("/admin");
+      navigate("/admin", { replace: true });
     } else if (user.role === "PROVIDER") {
-      navigate("/provider");
+      navigate("/provider", { replace: true });
     } else {
-      navigate("/");
+      if (
+        location.state?.backgroundLocation &&
+        location.state.backgroundLocation.pathname !== "/"
+      ) {
+        navigate(-1);
+      } else {
+        navigate("/", { replace: true });
+      }
     }
   };
 
@@ -468,18 +513,12 @@ export default function App() {
 
   // Tính toán currentPath cho MainHeader dựa vào pathname của React Router
   const getHeaderCurrentPath = () => {
-    if (location.pathname.startsWith("/flights")) return "FLIGHTS";
-    if (location.pathname.startsWith("/hotels")) return "HOTELS";
-    if (location.pathname.startsWith("/tours")) return "TOURS";
-    if (location.pathname.startsWith("/combos")) return "COMBOS";
-    if (location.pathname.startsWith("/account")) return "ACCOUNT";
-    if (
-      location.pathname.startsWith("/auth") ||
-      location.pathname.startsWith("/login") ||
-      location.pathname.startsWith("/register") ||
-      location.pathname.startsWith("/forgot-password") ||
-      location.pathname.startsWith("/reset-password")
-    ) return "AUTH";
+    const activePath = backgroundLocation?.pathname || location.pathname;
+    if (activePath.startsWith("/flights")) return "FLIGHTS";
+    if (activePath.startsWith("/hotels")) return "HOTELS";
+    if (activePath.startsWith("/tours")) return "TOURS";
+    if (activePath.startsWith("/combos")) return "COMBOS";
+    if (activePath.startsWith("/account")) return "ACCOUNT";
     return "HOME";
   };
 
@@ -495,7 +534,7 @@ export default function App() {
       onSelectCity={setSelectedCity}
       onOpenRoleSwitcher={() => setShowRoleSwitcherModal(true)}
       currentUser={currentUser}
-      onOpenAuth={(tab) => handleOpenAuth(tab, false)}
+      onOpenAuth={(tab) => handleOpenAuth(tab)}
       onLogout={handleLogout}
       onNavigateHome={handleNavigateHome}
       onOpenAccount={handleOpenAccount}
@@ -519,7 +558,7 @@ export default function App() {
       {/* =========================================================================
           REACT ROUTER CONFIGURATION: ĐIỀU HƯỚNG THEO ĐƯỜNG DẪN URL
           ========================================================================= */}
-      <Routes>
+      <Routes location={backgroundLocation || location}>
         {/* 1. TRANG CHỦ KHÁCH HÀNG (HOME VIEW) */}
         <Route
           path="/"
@@ -715,75 +754,12 @@ export default function App() {
           }
         />
 
-        {/* 5. PHÂN HỆ XÁC THỰC, ĐĂNG NHẬP, ĐĂNG KÝ, QUÊN MẬT KHẨU & ĐẶT LẠI MẬT KHẨU */}
-        <Route
-          path="/auth"
-          element={
-            <>
-              {renderCustomerHeader()}
-              <main className="flex-1 bg-surface">
-                <AuthView
-                  initialTab={authInitialTab}
-                  onLoginSuccess={handleLoginSuccess}
-                  onBackToHome={handleNavigateHome}
-                />
-              </main>
-              <MainFooter />
-            </>
-          }
-        />
-        <Route
-          path="/login"
-          element={
-            <>
-              {renderCustomerHeader()}
-              <main className="flex-1 bg-surface">
-                <AuthView
-                  initialTab="login"
-                  onLoginSuccess={handleLoginSuccess}
-                  onBackToHome={handleNavigateHome}
-                />
-              </main>
-              <MainFooter />
-            </>
-          }
-        />
-        <Route
-          path="/register"
-          element={
-            <>
-              {renderCustomerHeader()}
-              <main className="flex-1 bg-surface">
-                <AuthView
-                  initialTab="register"
-                  onLoginSuccess={handleLoginSuccess}
-                  onBackToHome={handleNavigateHome}
-                />
-              </main>
-              <MainFooter />
-            </>
-          }
-        />
-        <Route
-          path="/forgot-password"
-          element={
-            <>
-              {renderCustomerHeader()}
-              <main className="flex-1 bg-surface">
-                <AuthView
-                  initialTab="forgot"
-                  onLoginSuccess={handleLoginSuccess}
-                  onBackToHome={handleNavigateHome}
-                />
-              </main>
-              <MainFooter />
-            </>
-          }
-        />
-        <Route
-          path="/reset-password"
-          element={<Navigate to="/auth?tab=forgot" replace />}
-        />
+        {/* 5. PHÂN HỆ XÁC THỰC: ĐÃ ĐỒNG BỘ HOÀN TOÀN SANG POPUP MODAL NỐI REACT ROUTER */}
+        <Route path="/auth" element={<Navigate to="/" replace />} />
+        <Route path="/login" element={<Navigate to="/" replace />} />
+        <Route path="/register" element={<Navigate to="/" replace />} />
+        <Route path="/forgot-password" element={<Navigate to="/" replace />} />
+        <Route path="/reset-password" element={<Navigate to="/" replace />} />
 
         {/* 6. PHÂN HỆ ĐỐI TÁC / NHÀ CUNG CẤP (/provider) */}
         <Route
@@ -898,11 +874,11 @@ export default function App() {
         onOrderUpdated={fetchBookingCount}
       />
 
-      {/* Modal Đăng Nhập & Đăng Ký Tài Khoản (Identity Service) */}
+      {/* Modal Đăng Nhập & Đăng Ký Tài Khoản (Identity Service) - Đồng bộ 100% với React Router */}
       <AuthModal
-        isOpen={showAuthModal}
-        onClose={() => setShowAuthModal(false)}
-        initialTab={authInitialTab}
+        isOpen={isAuthModalOpen}
+        onClose={handleCloseAuth}
+        initialTab={isAuthRoute ? getAuthTabFromPath() : authInitialTab}
         onLoginSuccess={handleLoginSuccess}
       />
     </div>

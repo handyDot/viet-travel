@@ -57,6 +57,7 @@ export default function AuthView({
   const [showRegPassword, setShowRegPassword] = useState(false);
   const [showRegConfirmPassword, setShowRegConfirmPassword] = useState(false);
   const [regReferral, setRegReferral] = useState("");
+  const [showReferralInput, setShowReferralInput] = useState(false);
   const [regRole, setRegRole] = useState("CONSUMER");
   const [agreeTerms, setAgreeTerms] = useState(true);
 
@@ -389,189 +390,68 @@ export default function AuthView({
 
 
   return (
-    <div className="flex-1 flex flex-col justify-center py-6 sm:py-10 px-4 sm:px-6 lg:px-8">
-      {/* Nút quay lại trang chủ nếu ở chế độ xem riêng */}
-      {onBackToHome && (
-        <div className="max-w-7xl mx-auto w-full mb-4">
-          <button
-            onClick={onBackToHome}
-            className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-bold text-brand-blue hover:text-brand-darkBlue bg-white rounded-lg border border-slate-200 shadow-2xs transition"
-          >
-            <i className="fa-solid fa-arrow-left"></i>
-            <span>Về Trang chủ</span>
-          </button>
-        </div>
-      )}
+    <div className="relative w-full flex-1 min-h-[calc(100vh-140px)] flex items-center justify-center py-6 sm:py-10 px-4 sm:px-6 overflow-hidden">
+      {/* ================= ẢNH NỀN PHONG CẢNH MỜ NGHỆ THUẬT (BLURRED TRAVEL BACKDROP) ================= */}
+      <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+        <img
+          src="https://lh3.googleusercontent.com/aida-public/AB6AXuAT9wg0XlSRSeHcSMgqZy6r5vvauzmzpaVGiuMpTP71_oF2qZox4LyU6BQppXK49k6JzBRoajpcp8T-koG1bW5KHLk5uHwT7XaU04fj1vWkrZn8RrcDVuip78MMLPXAMUjFaYwOe78wFBykcQljQVrhZiSah6f551IVgp8X7EsErLuV702q1Rv__SoJYipOV_21pQ0wGPwjXKMNSrnYDA6kBwue9NkvMfVunVzHuDo"
+          alt="Hạ Long Bay Sunset Backdrop"
+          className="w-full h-full object-cover object-center filter blur-md scale-105 brightness-[0.75] contrast-[1.05]"
+        />
+        {/* Lớp overlay chuyển sắc dịu mắt giúp Card chính nổi bật */}
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-brand-darkBlue/50 to-slate-900/60 mix-blend-multiply"></div>
+        <div className="absolute inset-0 bg-slate-950/25 backdrop-blur-[2px]"></div>
+      </div>
 
-      <div className="w-full max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-        {/* ================= CỘT TRÁI: ĐẶC QUYỀN HỘI VIÊN & HÌNH ẢNH TRUYỀN CẢM HỨNG ================= */}
-        <section className="lg:col-span-5 hidden lg:flex flex-col justify-between rounded-2xl overflow-hidden relative shadow-lg bg-brand-blue min-h-[660px]">
-          {/* Ảnh nền Vịnh Hạ Long */}
-          <div className="absolute inset-0 z-0">
-            <img
-              src="https://lh3.googleusercontent.com/aida-public/AB6AXuAT9wg0XlSRSeHcSMgqZy6r5vvauzmzpaVGiuMpTP71_oF2qZox4LyU6BQppXK49k6JzBRoajpcp8T-koG1bW5KHLk5uHwT7XaU04fj1vWkrZn8RrcDVuip78MMLPXAMUjFaYwOe78wFBykcQljQVrhZiSah6f551IVgp8X7EsErLuV702q1Rv__SoJYipOV_21pQ0wGPwjXKMNSrnYDA6kBwue9NkvMfVunVzHuDo"
-              alt="Hạ Long Bay Sunset"
-              className="w-full h-full object-cover object-center filter brightness-[0.72]"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-brand-darkBlue/60 to-brand-blue/40 mix-blend-multiply"></div>
-          </div>
-
-          {/* Nội dung bên trên */}
-          <div className="relative z-10 p-8 xl:p-10 text-white flex flex-col gap-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white w-max">
-              <i className="fa-solid fa-award text-amber-400 text-sm"></i>
-              <span className="text-xs font-bold tracking-wider uppercase text-amber-300">
-                Hội viên VoyageRewards
-              </span>
-            </div>
-
-            <div className="space-y-3">
-              <h1 className="text-3xl xl:text-4xl font-black text-white tracking-tight leading-tight">
-                Chào mừng bạn đến với{" "}
-                <span className="text-amber-300">VietVoyage</span>
-              </h1>
-              <p className="text-sm text-blue-100/90 leading-relaxed max-w-md">
-                Hành trình vạn dặm khởi đầu tại đây. Đăng nhập để mở khóa hàng
-                ngàn chuyến đi chất lượng cao và đặc quyền thành viên cao cấp.
-              </p>
-            </div>
-
-            {/* Checklist 4 đặc quyền thành viên */}
-            <div className="mt-4 space-y-4 pt-4 border-t border-white/15">
-              <div className="flex items-start gap-3.5">
-                <div className="w-8 h-8 rounded-lg bg-white/15 backdrop-blur-md flex items-center justify-center shrink-0 text-amber-300">
-                  <i className="fa-solid fa-plane-departure text-sm"></i>
+      {/* ================= KHỐI FORM TRUNG TÂM TẬP TRUNG TỐI ĐA TRẢI NGHIỆM ================= */}
+      <div className="relative z-10 w-full max-w-xl mx-auto my-auto animate-in fade-in zoom-in-95 duration-200">
+        <div className="bg-white/95 backdrop-blur-xl rounded-2xl sm:rounded-3xl shadow-2xl p-5 sm:p-7 border border-white/60 transition-all">
+          {/* Header Form */}
+          <div className="mb-3.5 sm:mb-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 text-brand-blue text-[11px] font-bold uppercase tracking-wider mb-1">
+                  <i className="fa-solid fa-compass text-xs"></i>
+                  <span>VietVoyage Portal</span>
                 </div>
-                <div>
-                  <h2 className="text-sm font-bold text-white">
-                    Tích lũy dặm bay & đêm phòng
-                  </h2>
-                  <p className="text-xs text-blue-100/80">
-                    Quy đổi vé máy bay 0Đ cùng hơn 1.000 điểm đối tác toàn cầu.
-                  </p>
-                </div>
+                <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                  {activeTab === "login" && "Đăng nhập tài khoản"}
+                  {activeTab === "register" && "Đăng ký tài khoản"}
+                  {activeTab === "forgot" &&
+                    (forgotStep === "email"
+                      ? "Khôi phục mật khẩu"
+                      : forgotStep === "otp"
+                        ? "Xác thực mã OTP"
+                        : "Thiết lập mật khẩu mới")}
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {activeTab === "login" &&
+                    "Nhập thông tin bên dưới để tiếp tục trải nghiệm cùng VietVoyage."}
+                  {activeTab === "register" &&
+                    "Gia nhập VoyageRewards ngay hôm nay và nhận ưu đãi giảm tới 50%."}
+                  {activeTab === "forgot" &&
+                    (forgotStep === "email"
+                      ? "Nhập email liên kết với tài khoản để nhận mã OTP bảo mật."
+                      : forgotStep === "otp"
+                        ? `Nhập mã OTP 6 chữ số vừa được gửi đến ${forgotEmail || "email của bạn"}.`
+                        : "Thiết lập mật khẩu mới có hiệu lực ngay lập tức (Bảo mật Bcrypt).")}
+                </p>
               </div>
-
-              <div className="flex items-start gap-3.5">
-                <div className="w-8 h-8 rounded-lg bg-white/15 backdrop-blur-md flex items-center justify-center shrink-0 text-amber-300">
-                  <i className="fa-solid fa-percent text-sm"></i>
-                </div>
-                <div>
-                  <h2 className="text-sm font-bold text-white">
-                    Ưu đãi độc quyền Flash Sale tới 50%
-                  </h2>
-                  <p className="text-xs text-blue-100/80">
-                    Nhận thông báo sớm các chương trình kích cầu du lịch mỗi
-                    tuần.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3.5">
-                <div className="w-8 h-8 rounded-lg bg-white/15 backdrop-blur-md flex items-center justify-center shrink-0 text-amber-300">
-                  <i className="fa-solid fa-clock-rotate-left text-sm"></i>
-                </div>
-                <div>
-                  <h2 className="text-sm font-bold text-white">
-                    Giữ chỗ máy bay & tour miễn phí 24h
-                  </h2>
-                  <p className="text-xs text-blue-100/80">
-                    Khóa giá tour tốt không sợ tăng giá trước khi hoàn tất thanh
-                    toán.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3.5">
-                <div className="w-8 h-8 rounded-lg bg-white/15 backdrop-blur-md flex items-center justify-center shrink-0 text-amber-300">
-                  <i className="fa-solid fa-headset text-sm"></i>
-                </div>
-                <div>
-                  <h2 className="text-sm font-bold text-white">
-                    Hỗ trợ ưu tiên chuyên biệt 24/7
-                  </h2>
-                  <p className="text-xs text-blue-100/80">
-                    Đội ngũ chuyên viên tư vấn lịch trình nhanh chóng qua
-                    hotline riêng.
-                  </p>
-                </div>
+              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-blue to-brand-darkBlue text-white flex items-center justify-center shrink-0 shadow-md">
+                <i className="fa-solid fa-shield-halved text-base"></i>
               </div>
             </div>
           </div>
-
-          {/* Card đánh giá khách hàng bên dưới */}
-          <div className="relative z-10 p-6 m-6 rounded-xl bg-slate-950/60 backdrop-blur-md border border-white/15 text-white">
-            <div className="flex items-center gap-1 mb-2 text-amber-400">
-              <i className="fa-solid fa-star text-xs"></i>
-              <i className="fa-solid fa-star text-xs"></i>
-              <i className="fa-solid fa-star text-xs"></i>
-              <i className="fa-solid fa-star text-xs"></i>
-              <i className="fa-solid fa-star text-xs"></i>
-              <span className="ml-2 text-xs text-slate-200 font-bold">
-                5.0 / 5.0 (Hơn 120.000 đánh giá)
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-slate-100 italic">
-              "Hệ thống đặt vé máy bay và giữ chỗ cực kỳ mượt mà, dịch vụ hỗ trợ
-              của VietVoyage chuyên nghiệp vượt mong đợi trong chuyến công tác
-              vừa qua."
-            </p>
-            <div className="mt-3 flex items-center justify-between text-xs">
-              <span className="font-bold text-white">
-                Trần Hải Đăng — Hội viên Bạch Kim
-              </span>
-              <span className="text-emerald-400 font-medium flex items-center gap-1">
-                <i className="fa-solid fa-circle-check"></i> Đã xác thực
-              </span>
-            </div>
-          </div>
-        </section>
-
-        {/* ================= CỘT PHẢI: FORM ĐĂNG NHẬP / TẠO TÀI KHOẢN INTERACTIVE ================= */}
-        <section className="lg:col-span-7 flex flex-col justify-center">
-          <div className="bg-white rounded-2xl shadow-xl p-6 sm:p-10 border border-slate-200/80 transition-all">
-            {/* Header Form */}
-            <div className="mb-6">
-              <div className="flex items-center justify-between mb-5">
-                <div>
-                  <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-                    {activeTab === "login" && "Đăng nhập tài khoản"}
-                    {activeTab === "register" && "Đăng ký tài khoản"}
-                    {activeTab === "forgot" &&
-                      (forgotStep === "email"
-                        ? "Khôi phục mật khẩu"
-                        : forgotStep === "otp"
-                          ? "Xác thực mã OTP"
-                          : "Thiết lập mật khẩu mới")}
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-1">
-                    {activeTab === "login" &&
-                      "Nhập thông tin bên dưới để tiếp tục trải nghiệm cùng VietVoyage."}
-                    {activeTab === "register" &&
-                      "Gia nhập VoyageRewards ngay hôm nay và nhận ưu đãi giảm tới 50%."}
-                    {activeTab === "forgot" &&
-                      (forgotStep === "email"
-                        ? "Nhập email liên kết với tài khoản để nhận mã OTP bảo mật."
-                        : forgotStep === "otp"
-                          ? `Nhập mã OTP 6 chữ số vừa được gửi đến ${forgotEmail || "email của bạn"}.`
-                          : "Thiết lập mật khẩu mới có hiệu lực ngay lập tức (Bảo mật Bcrypt).")}
-                  </p>
-                </div>
-                <div className="w-10 h-10 rounded-full bg-blue-50 text-brand-blue flex items-center justify-center">
-                  <i className="fa-solid fa-shield-halved text-lg"></i>
-                </div>
-              </div>
-            </div>
 
             {/* Thông báo Alert */}
             {errorMessage && (
-              <div className="mb-4 p-3.5 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2.5 animate-in fade-in">
+              <div className="mb-3 p-2.5 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2 animate-in fade-in">
                 <i className="fa-solid fa-circle-exclamation shrink-0 text-sm"></i>
                 <span>{errorMessage}</span>
               </div>
             )}
             {successMessage && (
-              <div className="mb-4 p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs flex items-center gap-2.5 animate-in fade-in">
+              <div className="mb-3 p-2.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs flex items-center gap-2 animate-in fade-in">
                 <i className="fa-solid fa-circle-check shrink-0 text-sm"></i>
                 <span>{successMessage}</span>
               </div>
@@ -580,7 +460,7 @@ export default function AuthView({
 
             {/* ================= 1. FORM ĐĂNG NHẬP ================= */}
             {activeTab === "login" && (
-              <form onSubmit={handleLoginSubmit} className="space-y-4">
+              <form onSubmit={handleLoginSubmit} className="space-y-3">
                 {/* Số điện thoại hoặc Email */}
                 <div>
                   <label
@@ -601,7 +481,7 @@ export default function AuthView({
                       onChange={(e) => setLoginIdentifier(e.target.value)}
                       placeholder="0912345678 hoặc traveler@vietvoyage.vn"
                       required
-                      className="block w-full rounded-xl border border-slate-200 pl-10 pr-4 py-2.5 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                      className="block w-full rounded-xl border border-slate-200 pl-10 pr-4 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                     />
                   </div>
                 </div>
@@ -618,6 +498,7 @@ export default function AuthView({
                     <button
                       type="button"
                       onClick={() => {
+                        navigate("/forgot-password");
                         setActiveTab("forgot");
                         setErrorMessage("");
                         setSuccessMessage("");
@@ -644,12 +525,12 @@ export default function AuthView({
                       onChange={(e) => setLoginPassword(e.target.value)}
                       placeholder="Nhập mật khẩu của bạn"
                       required
-                      className="block w-full rounded-xl border border-slate-200 pl-10 pr-10 py-2.5 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                      className="block w-full rounded-xl border border-slate-200 pl-10 pr-10 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                     />
                     <button
                       type="button"
                       onClick={() => setShowLoginPassword(!showLoginPassword)}
-                      className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600"
+                      className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 cursor-pointer"
                       title={
                         showLoginPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"
                       }
@@ -662,8 +543,8 @@ export default function AuthView({
                 </div>
 
                 {/* Duy trì đăng nhập */}
-                <div className="flex items-center justify-between pt-1">
-                  <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-600">
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-600 select-none">
                     <input
                       type="checkbox"
                       checked={rememberMe}
@@ -678,7 +559,7 @@ export default function AuthView({
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full py-3 px-6 rounded-xl bg-brand-blue hover:bg-brand-darkBlue text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60"
+                  className="w-full py-2.5 px-6 rounded-xl bg-brand-blue hover:bg-brand-darkBlue text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
                 >
                   {isLoading ? (
                     <>
@@ -694,7 +575,7 @@ export default function AuthView({
                 </button>
 
                 {/* Social Divider */}
-                <div className="relative flex items-center justify-center my-4">
+                <div className="relative flex items-center justify-center my-3">
                   <div className="absolute inset-0 flex items-center">
                     <div className="w-full border-t border-slate-200"></div>
                   </div>
@@ -709,10 +590,10 @@ export default function AuthView({
                     type="button"
                     onClick={handleGoogleLogin}
                     disabled={isLoading}
-                    className="flex items-center justify-center gap-2 py-2 px-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer active:scale-95 disabled:opacity-60"
+                    className="flex items-center justify-center gap-2 py-1.5 px-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer active:scale-95 disabled:opacity-60"
                     title="Đăng nhập nhanh với tài khoản Google"
                   >
-                    <svg className="w-4 h-4" viewBox="0 0 24 24">
+                    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                       <path
                         d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"
                         fill="#4285F4"
@@ -735,7 +616,7 @@ export default function AuthView({
 
                   <button
                     type="button"
-                    className="flex items-center justify-center gap-2 py-2 px-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer active:scale-95"
+                    className="flex items-center justify-center gap-2 py-1.5 px-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer active:scale-95"
                     title="Đăng nhập qua Facebook (sắp ra mắt)"
                     onClick={() => alert("Tính năng đăng nhập bằng Facebook đang được phát triển.")}
                   >
@@ -745,7 +626,7 @@ export default function AuthView({
 
                   <button
                     type="button"
-                    className="flex items-center justify-center gap-2 py-2 px-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer active:scale-95"
+                    className="flex items-center justify-center gap-2 py-1.5 px-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer active:scale-95"
                     title="Đăng nhập qua Apple ID (sắp ra mắt)"
                     onClick={() => alert("Tính năng đăng nhập bằng Apple ID đang được phát triển.")}
                   >
@@ -755,16 +636,17 @@ export default function AuthView({
                 </div>
 
                 {/* Thông báo nếu chưa có tài khoản thì đăng ký */}
-                <div className="text-center pt-4 border-t border-slate-100 mt-5">
+                <div className="text-center pt-2.5 border-t border-slate-100 mt-3">
                   <p className="text-xs text-slate-600">
                     Chưa có tài khoản?{" "}
                     <button
                       type="button"
                       onClick={() => {
+                        navigate("/register");
                         setActiveTab("register");
                         setErrorMessage("");
                       }}
-                      className="font-bold text-brand-blue hover:text-brand-darkBlue hover:underline transition-colors ml-1"
+                      className="font-bold text-brand-blue hover:text-brand-darkBlue hover:underline transition-colors ml-1 cursor-pointer"
                     >
                       Đăng ký ngay
                     </button>
@@ -775,34 +657,32 @@ export default function AuthView({
 
             {/* ================= 2. FORM ĐĂNG KÝ ================= */}
             {activeTab === "register" && (
-              <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
-                {/* Họ và tên */}
-                <div>
-                  <label
-                    className="block text-xs font-bold text-slate-700 mb-1"
-                    htmlFor="view-reg-name"
-                  >
-                    Họ và tên (như trên CCCD/Hộ chiếu){" "}
-                    <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative rounded-xl shadow-xs">
-                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-                      <i className="fa-solid fa-id-card text-xs"></i>
+              <form onSubmit={handleRegisterSubmit} className="space-y-2.5 sm:space-y-3">
+                {/* Hàng 1: Họ và tên & Số điện thoại */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+                  <div>
+                    <label
+                      className="block text-xs font-bold text-slate-700 mb-1"
+                      htmlFor="view-reg-name"
+                    >
+                      Họ và tên (CCCD/Hộ chiếu) <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative rounded-xl shadow-xs">
+                      <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                        <i className="fa-solid fa-id-card text-xs"></i>
+                      </div>
+                      <input
+                        id="view-reg-name"
+                        type="text"
+                        value={regFullName}
+                        onChange={(e) => setRegFullName(e.target.value)}
+                        placeholder="NGUYEN VAN A"
+                        required
+                        className="block w-full rounded-xl border border-slate-200 pl-9 pr-3 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 uppercase focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                      />
                     </div>
-                    <input
-                      id="view-reg-name"
-                      type="text"
-                      value={regFullName}
-                      onChange={(e) => setRegFullName(e.target.value)}
-                      placeholder="NGUYEN VAN A"
-                      required
-                      className="block w-full rounded-xl border border-slate-200 pl-10 pr-4 py-2.5 text-xs sm:text-sm text-slate-800 uppercase focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
-                    />
                   </div>
-                </div>
 
-                {/* SĐT & Email */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label
                       className="block text-xs font-bold text-slate-700 mb-1"
@@ -821,11 +701,14 @@ export default function AuthView({
                         onChange={(e) => setRegPhone(e.target.value)}
                         placeholder="09xx xxx xxx"
                         required
-                        className="block w-full rounded-xl border border-slate-200 pl-9 pr-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                        className="block w-full rounded-xl border border-slate-200 pl-9 pr-3 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                       />
                     </div>
                   </div>
+                </div>
 
+                {/* Hàng 2: Email & Loại tài khoản */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                   <div>
                     <label
                       className="block text-xs font-bold text-slate-700 mb-1"
@@ -844,14 +727,28 @@ export default function AuthView({
                         onChange={(e) => setRegEmail(e.target.value)}
                         placeholder="tenban@email.com"
                         required
-                        className="block w-full rounded-xl border border-slate-200 pl-9 pr-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                        className="block w-full rounded-xl border border-slate-200 pl-9 pr-3 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                       />
                     </div>
                   </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Loại tài khoản
+                    </label>
+                    <select
+                      value={regRole}
+                      onChange={(e) => setRegRole(e.target.value)}
+                      className="block w-full rounded-xl border border-slate-200 px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50 cursor-pointer"
+                    >
+                      <option value="CONSUMER">👤 Khách hàng du lịch</option>
+                      <option value="PROVIDER">🏢 Đối tác / Chủ cơ sở lưu trú</option>
+                    </select>
+                  </div>
                 </div>
 
-                {/* Mật khẩu & Nhập lại */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Hàng 3: Mật khẩu & Xác nhận mật khẩu */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                   <div>
                     <label
                       className="block text-xs font-bold text-slate-700 mb-1"
@@ -868,21 +765,17 @@ export default function AuthView({
                         type={showRegPassword ? "text" : "password"}
                         value={regPassword}
                         onChange={(e) => setRegPassword(e.target.value)}
-                        placeholder="Mật khẩu mạnh (A-Z, a-z, 0-9, @#...)"
+                        placeholder="Mật khẩu mạnh (A-Z, 0-9...)"
                         required
-                        className="block w-full rounded-xl border border-slate-200 pl-9 pr-9 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                        className="block w-full rounded-xl border border-slate-200 pl-9 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                       />
                       <button
                         type="button"
                         onClick={() => setShowRegPassword(!showRegPassword)}
-                        className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 focus:outline-none"
-                        title={
-                          showRegPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"
-                        }
+                        className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
+                        title={showRegPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                       >
-                        <i
-                          className={`fa-solid ${showRegPassword ? "fa-eye-slash" : "fa-eye"} text-xs`}
-                        ></i>
+                        <i className={`fa-solid ${showRegPassword ? "fa-eye-slash" : "fa-eye"} text-xs`}></i>
                       </button>
                     </div>
                   </div>
@@ -905,23 +798,15 @@ export default function AuthView({
                         onChange={(e) => setRegConfirmPassword(e.target.value)}
                         placeholder="Nhập lại mật khẩu"
                         required
-                        className="block w-full rounded-xl border border-slate-200 pl-9 pr-9 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                        className="block w-full rounded-xl border border-slate-200 pl-9 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                       />
                       <button
                         type="button"
-                        onClick={() =>
-                          setShowRegConfirmPassword(!showRegConfirmPassword)
-                        }
-                        className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 focus:outline-none"
-                        title={
-                          showRegConfirmPassword
-                            ? "Ẩn mật khẩu"
-                            : "Hiện mật khẩu"
-                        }
+                        onClick={() => setShowRegConfirmPassword(!showRegConfirmPassword)}
+                        className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
+                        title={showRegConfirmPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                       >
-                        <i
-                          className={`fa-solid ${showRegConfirmPassword ? "fa-eye-slash" : "fa-eye"} text-xs`}
-                        ></i>
+                        <i className={`fa-solid ${showRegConfirmPassword ? "fa-eye-slash" : "fa-eye"} text-xs`}></i>
                       </button>
                     </div>
                   </div>
@@ -930,45 +815,9 @@ export default function AuthView({
                 {/* Thanh dự báo độ mạnh mật khẩu (Score 0-4) */}
                 <PasswordStrengthBar password={regPassword} strength={regStrength} />
 
-                {/* Loại tài khoản (Role) & Mã giới thiệu */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Loại tài khoản
-                    </label>
-                    <select
-                      value={regRole}
-                      onChange={(e) => setRegRole(e.target.value)}
-                      className="block w-full rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
-                    >
-                      <option value="CONSUMER">👤 Khách hàng du lịch</option>
-                      <option value="PROVIDER">
-                        🏢 Đối tác / Chủ cơ sở lưu trú
-                      </option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label
-                      className="block text-xs font-bold text-slate-700 mb-1"
-                      htmlFor="view-reg-referral"
-                    >
-                      Mã giới thiệu (Nếu có)
-                    </label>
-                    <input
-                      id="view-reg-referral"
-                      type="text"
-                      value={regReferral}
-                      onChange={(e) => setRegReferral(e.target.value)}
-                      placeholder="VD: VOYAGE2026"
-                      className="block w-full rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm text-slate-800 uppercase focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
-                    />
-                  </div>
-                </div>
-
-                {/* Checkbox điều khoản */}
-                <div className="pt-1">
-                  <label className="flex items-start gap-2 cursor-pointer">
+                {/* Hàng 4: Điều khoản & Toggle mã giới thiệu */}
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <label className="flex items-start gap-1.5 cursor-pointer select-none">
                     <input
                       type="checkbox"
                       checked={agreeTerms}
@@ -976,30 +825,50 @@ export default function AuthView({
                       className="mt-0.5 rounded border-slate-300 text-brand-blue focus:ring-brand-blue"
                     />
                     <span className="text-[11px] text-slate-600 leading-snug">
-                      Tôi đồng ý với các{" "}
-                      <a
-                        href="#"
-                        className="text-brand-blue font-semibold hover:underline"
-                      >
-                        Điều khoản sử dụng
+                      Tôi đồng ý với{" "}
+                      <a href="#" className="text-brand-blue font-semibold hover:underline">
+                        Điều khoản
                       </a>{" "}
-                      và{" "}
-                      <a
-                        href="#"
-                        className="text-brand-blue font-semibold hover:underline"
-                      >
-                        Chính sách bảo mật thông tin
-                      </a>{" "}
-                      của VietVoyage.
+                      &{" "}
+                      <a href="#" className="text-brand-blue font-semibold hover:underline">
+                        Chính sách bảo mật
+                      </a>
                     </span>
                   </label>
+
+                  {!showReferralInput && !regReferral ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowReferralInput(true)}
+                      className="text-[11px] text-brand-blue hover:text-brand-darkBlue font-semibold whitespace-nowrap hover:underline cursor-pointer"
+                    >
+                      + Mã giới thiệu?
+                    </button>
+                  ) : null}
                 </div>
+
+                {/* Khung nhập mã giới thiệu nếu người dùng click hoặc đã nhập */}
+                {(showReferralInput || regReferral) && (
+                  <div className="relative rounded-xl shadow-xs animate-in fade-in">
+                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                      <i className="fa-solid fa-gift text-xs"></i>
+                    </div>
+                    <input
+                      id="view-reg-referral"
+                      type="text"
+                      value={regReferral}
+                      onChange={(e) => setRegReferral(e.target.value)}
+                      placeholder="Mã giới thiệu (VD: VOYAGE2026)"
+                      className="block w-full rounded-xl border border-dashed border-slate-300 pl-8 pr-3 py-1.5 text-xs text-slate-800 uppercase focus:border-brand-blue focus:ring-1 focus:ring-brand-blue/20 bg-slate-50/50"
+                    />
+                  </div>
+                )}
 
                 {/* Submit button */}
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full py-3 px-6 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-900 font-black text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60"
+                  className="w-full py-2.5 px-6 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-900 font-black text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
                 >
                   {isLoading ? (
                     <>
@@ -1015,16 +884,17 @@ export default function AuthView({
                 </button>
 
                 {/* Thông báo nếu đã có tài khoản thì đăng nhập */}
-                <div className="text-center pt-4 border-t border-slate-100 mt-5">
+                <div className="text-center pt-2 border-t border-slate-100 mt-2">
                   <p className="text-xs text-slate-600">
                     Đã có tài khoản?{" "}
                     <button
                       type="button"
                       onClick={() => {
+                        navigate("/login");
                         setActiveTab("login");
                         setErrorMessage("");
                       }}
-                      className="font-bold text-brand-blue hover:text-brand-darkBlue hover:underline transition-colors ml-1"
+                      className="font-bold text-brand-blue hover:text-brand-darkBlue hover:underline transition-colors ml-1 cursor-pointer"
                     >
                       Đăng nhập ngay
                     </button>
@@ -1035,9 +905,9 @@ export default function AuthView({
 
             {/* ================= 3. QUY TRÌNH KHÔI PHỤC MẬT KHẨU QUA MÃ OTP ================= */}
             {activeTab === "forgot" && (
-              <div className="space-y-4">
+              <div className="space-y-3 sm:space-y-3.5">
                 {/* Thanh tiến trình 3 bước trực quan */}
-                <div className="flex items-center justify-between mb-5 px-1">
+                <div className="flex items-center justify-between mb-3.5 px-1">
                   <div
                     className={`flex items-center gap-1.5 text-xs font-bold ${forgotStep === "email" ? "text-brand-blue" : "text-emerald-600"}`}
                   >
@@ -1080,9 +950,9 @@ export default function AuthView({
                 {forgotStep === "email" && (
                   <form
                     onSubmit={handleForgotPasswordSubmit}
-                    className="space-y-4"
+                    className="space-y-3"
                   >
-                    <div className="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200/70 text-xs text-slate-700 space-y-1.5">
+                    <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200/70 text-xs text-slate-700 space-y-1">
                       <p className="font-bold text-brand-blue flex items-center gap-2">
                         <i className="fa-solid fa-envelope-circle-check text-sm"></i>
                         Xác thực tài khoản qua OTP:
@@ -1111,9 +981,8 @@ export default function AuthView({
                           type="email"
                           value={forgotEmail}
                           onChange={(e) => setForgotEmail(e.target.value)}
-                          // placeholder="tenban@email.com hoặc khachhang@gmail.com"
                           required
-                          className="block w-full rounded-xl border border-slate-200 pl-10 pr-4 py-2.5 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                          className="block w-full rounded-xl border border-slate-200 pl-10 pr-4 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                         />
                       </div>
                     </div>
@@ -1121,7 +990,7 @@ export default function AuthView({
                     <button
                       type="submit"
                       disabled={isLoading}
-                      className="w-full py-3 px-6 rounded-xl bg-brand-blue hover:bg-brand-darkBlue text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+                      className="w-full py-2.5 px-6 rounded-xl bg-brand-blue hover:bg-brand-darkBlue text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
                     >
                       {isLoading ? (
                         <>
@@ -1136,10 +1005,11 @@ export default function AuthView({
                       )}
                     </button>
 
-                    <div className="text-center pt-3 border-t border-slate-100">
+                    <div className="text-center pt-2.5 border-t border-slate-100">
                       <button
                         type="button"
                         onClick={() => {
+                          navigate("/login");
                           setActiveTab("login");
                           setErrorMessage("");
                           setSuccessMessage("");
@@ -1157,9 +1027,9 @@ export default function AuthView({
                 {forgotStep === "otp" && (
                   <form
                     onSubmit={handleVerifyOtpSubmit}
-                    className="space-y-4 animate-in fade-in"
+                    className="space-y-3 animate-in fade-in"
                   >
-                    <div className="p-3.5 rounded-xl bg-blue-50/80 border border-blue-200/80 text-xs text-slate-700">
+                    <div className="p-3 rounded-xl bg-blue-50/80 border border-blue-200/80 text-xs text-slate-700">
                       <div className="flex items-start gap-2.5">
                         <i className="fa-solid fa-envelope-open-text text-brand-blue shrink-0 text-base mt-0.5"></i>
                         <div>
@@ -1180,7 +1050,7 @@ export default function AuthView({
 
                     {/* Ô nhập mã OTP */}
                     <div>
-                      <div className="flex items-center justify-between mb-1.5">
+                      <div className="flex items-center justify-between mb-1">
                         <label
                           className="block text-xs font-bold text-slate-700"
                           htmlFor="view-otp-input"
@@ -1209,7 +1079,7 @@ export default function AuthView({
                           }
                           placeholder="------"
                           required
-                          className="block w-full text-center tracking-[0.4em] font-mono text-2xl font-black py-3 rounded-xl border border-slate-300 focus:border-brand-blue focus:ring-4 focus:ring-brand-blue/15 bg-white text-slate-900 placeholder:text-slate-300 transition"
+                          className="block w-full text-center tracking-[0.4em] font-mono text-xl sm:text-2xl font-black py-2.5 rounded-xl border border-slate-300 focus:border-brand-blue focus:ring-4 focus:ring-brand-blue/15 bg-white text-slate-900 placeholder:text-slate-300 transition"
                         />
                       </div>
                     </div>
@@ -1235,7 +1105,7 @@ export default function AuthView({
                     <button
                       type="submit"
                       disabled={isLoading || otpInput.trim().length < 4}
-                      className="w-full py-3 px-6 rounded-xl bg-brand-blue hover:bg-brand-darkBlue text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-50 cursor-pointer"
+                      className="w-full py-2.5 px-6 rounded-xl bg-brand-blue hover:bg-brand-darkBlue text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-50 cursor-pointer"
                     >
                       {isLoading ? (
                         <>
@@ -1250,7 +1120,7 @@ export default function AuthView({
                       )}
                     </button>
 
-                    <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
+                    <div className="flex items-center justify-between pt-2.5 border-t border-slate-100 text-xs">
                       <button
                         type="button"
                         onClick={() => {
@@ -1280,9 +1150,9 @@ export default function AuthView({
                 {forgotStep === "new_password" && (
                   <form
                     onSubmit={handleResetPasswordSubmit}
-                    className="space-y-3.5 animate-in fade-in"
+                    className="space-y-3 animate-in fade-in"
                   >
-                    <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between gap-2">
+                    <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <i className="fa-solid fa-circle-check text-emerald-600 text-sm"></i>
                         <span>
@@ -1296,7 +1166,7 @@ export default function AuthView({
                     </div>
 
                     {/* Mật khẩu mới & Xác nhận mật khẩu mới */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                       <div>
                         <label
                           className="block text-xs font-bold text-slate-700 mb-1"
@@ -1315,17 +1185,17 @@ export default function AuthView({
                             onChange={(e) =>
                               setResetNewPassword(e.target.value)
                             }
-                            placeholder="Mật khẩu mạnh (A-Z, 0-9, @#...)"
+                            placeholder="Mật khẩu mạnh (A-Z, 0-9...)"
                             required
                             autoFocus
-                            className="block w-full rounded-xl border border-slate-200 pl-9 pr-9 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                            className="block w-full rounded-xl border border-slate-200 pl-9 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                           />
                           <button
                             type="button"
                             onClick={() =>
                               setShowResetPassword(!showResetPassword)
                             }
-                            className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
+                            className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
                             title={
                               showResetPassword
                                 ? "Ẩn mật khẩu"
@@ -1362,7 +1232,7 @@ export default function AuthView({
                             }
                             placeholder="Nhập lại mật khẩu mới"
                             required
-                            className="block w-full rounded-xl border border-slate-200 pl-9 pr-9 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                            className="block w-full rounded-xl border border-slate-200 pl-9 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                           />
                           <button
                             type="button"
@@ -1371,7 +1241,7 @@ export default function AuthView({
                                 !showResetConfirmPassword,
                               )
                             }
-                            className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
+                            className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
                             title={
                               showResetConfirmPassword
                                 ? "Ẩn mật khẩu"
@@ -1392,7 +1262,7 @@ export default function AuthView({
                     <button
                       type="submit"
                       disabled={isLoading}
-                      className="w-full py-3 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+                      className="w-full py-2.5 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
                     >
                       {isLoading ? (
                         <>
@@ -1407,10 +1277,11 @@ export default function AuthView({
                       )}
                     </button>
 
-                    <div className="text-center pt-3 border-t border-slate-100">
+                    <div className="text-center pt-2.5 border-t border-slate-100">
                       <button
                         type="button"
                         onClick={() => {
+                          navigate("/login");
                           setActiveTab("login");
                           setErrorMessage("");
                           setSuccessMessage("");
@@ -1427,8 +1298,8 @@ export default function AuthView({
             )}
 
             {/* Bảo mật & Chứng chỉ an toàn */}
-            <div className="mt-6 pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-slate-500 text-[11px]">
-              <div className="flex items-center gap-2">
+            <div className="mt-3.5 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-slate-500 text-[10.5px]">
+              <div className="flex items-center gap-1.5">
                 <i className="fa-solid fa-lock text-emerald-600 text-xs"></i>
                 <span>Mã hóa SSL 256-bit & PCI-DSS bảo mật quốc tế</span>
               </div>
@@ -1438,8 +1309,7 @@ export default function AuthView({
               </div>
             </div>
           </div>
-        </section>
+        </div>
       </div>
-    </div>
   );
 }
