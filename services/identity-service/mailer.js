@@ -72,15 +72,18 @@ export async function sendPasswordResetEmail({ toEmail, fullName, token }) {
   const displayName = fullName || toEmail.split('@')[0];
   const emailUser = process.env.EMAIL_USER;
 
-  // Bỏ qua gửi thư thật đối với các email test tự động để tránh Google gửi email báo lỗi Mail Delivery Subsystem
+  // Bỏ qua gửi thư thật trong môi trường test tự động để tránh Google gửi email báo lỗi Mail Delivery Subsystem
   const isTestEmail = 
+    process.env.NODE_ENV === 'test' ||
+    process.env.SKIP_MAIL === 'true' ||
     toEmail.endsWith('@dulich.vn') || 
     toEmail.endsWith('@example.com') || 
     toEmail.startsWith('forgot_test_') ||
-    toEmail.startsWith('tester_');
+    toEmail.startsWith('tester_') ||
+    toEmail.includes('test');
 
   if (isTestEmail) {
-    console.log(`🧪 [Mailer Test Mode] Bỏ qua gửi SMTP thật cho email kịch bản test: "${toEmail}"`);
+    console.log(`🧪 [Mailer Test Mode] Bỏ qua gửi SMTP thật cho môi trường test: "${toEmail}"`);
     console.log(`🔑 [OTP Code Test] ${token}`);
     return { success: true, simulated: true, token, messageId: 'mock-test-message-id' };
   }

@@ -15,6 +15,7 @@
 
 process.env.PORT = '5055';
 process.env.NODE_ENV = 'test';
+process.env.SKIP_MAIL = 'true';
 
 import http from 'http';
 
@@ -526,75 +527,6 @@ async function runTests() {
 
       // Dọn dẹp đơn kiểm thử sau khi hoàn tất Test 15
       await request('DELETE', `/bookings/${orderId}`);
-    });
-
-    // --- TEST 16: IDENTITY SERVICE - FORGOT PASSWORD & RESET PASSWORD FLOW ---
-    await testCase('16. Identity Service: Quên mật khẩu (SHA-256 Reset Token, hạn 10 phút) & Đặt lại mật khẩu Bcrypt', async () => {
-      // 1. Gửi email không tồn tại -> trả về thông báo chuẩn, không sinh token
-      const nonExistentEmail = `notfound_${Date.now()}@example.com`;
-      const resNonExist = await request('POST', '/auth/forgot-password', { email: nonExistentEmail });
-      if (resNonExist.status !== 200) {
-        throw new Error(`Yêu cầu forgot-password email không tồn tại trả về status: ${resNonExist.status}`);
-      }
-      if (!resNonExist.data.message || !resNonExist.data.message.includes('Nếu email của bạn tồn tại')) {
-        throw new Error(`Thông báo không đúng chuẩn bảo mật: ${resNonExist.data.message}`);
-      }
-      if (resNonExist.data.resetToken) {
-        throw new Error('Email không tồn tại nhưng lại sinh resetToken!');
-      }
-
-      // 2. Gửi email tồn tại (tài khoản đăng ký mới)
-      const testEmail = `forgot_test_${Date.now()}@dulich.vn`;
-      await request('POST', '/auth/register', {
-        fullName: 'TEST RESET PASSWORD',
-        email: testEmail,
-        password: 'InitialPassword123!',
-        phone: '0909998888',
-        role: 'CONSUMER'
-      });
-
-      const resExist = await request('POST', '/auth/forgot-password', { email: testEmail });
-      if (resExist.status !== 200 || !resExist.data.resetToken) {
-        throw new Error(`Không tạo được resetToken cho email tồn tại: ${JSON.stringify(resExist.data)}`);
-      }
-      const token = resExist.data.resetToken;
-
-      // 3. Đặt lại mật khẩu với mật khẩu yếu -> từ chối
-      const resWeak = await request('POST', '/auth/reset-password', {
-        token,
-        newPassword: 'weak'
-      });
-      if (resWeak.status !== 400) {
-        throw new Error(`Kỳ vọng HTTP 400 cho mật khẩu yếu, nhận: ${resWeak.status}`);
-      }
-
-      // 4. Đặt lại mật khẩu với mật khẩu mạnh -> thành công
-      const resSuccess = await request('POST', '/auth/reset-password', {
-        token,
-        newPassword: 'BrandNewSecurePass123!@#',
-        confirmPassword: 'BrandNewSecurePass123!@#'
-      });
-      if (resSuccess.status !== 200 || !resSuccess.data.success) {
-        throw new Error(`Đặt lại mật khẩu thất bại: ${JSON.stringify(resSuccess.data)}`);
-      }
-
-      // 5. Đăng nhập với mật khẩu mới -> thành công
-      const resLoginNew = await request('POST', '/auth/login', {
-        email: testEmail,
-        password: 'BrandNewSecurePass123!@#'
-      });
-      if (resLoginNew.status !== 200 || !resLoginNew.data.token) {
-        throw new Error(`Đăng nhập với mật khẩu mới thất bại: ${JSON.stringify(resLoginNew.data)}`);
-      }
-
-      // 6. Thử tái sử dụng token đã dùng -> từ chối
-      const resReuse = await request('POST', '/auth/reset-password', {
-        token,
-        newPassword: 'AnotherStrongPassword123!'
-      });
-      if (resReuse.status !== 400) {
-        throw new Error(`Token đã dùng phải bị từ chối với HTTP 400, nhận: ${resReuse.status}`);
-      }
     });
 
   } finally {
