@@ -342,7 +342,7 @@ export default function AccountView({
               <span>Đăng xuất tài khoản</span>
             </button>
             <p className="text-[11px] text-center text-slate-400 mt-2">
-              Phiên bảo mật JWT HMAC-SHA256
+              Phiên đăng nhập an toàn & bảo mật
             </p>
           </div>
         </aside>
@@ -442,7 +442,7 @@ export default function AccountView({
                       />
                     </div>
                     <span className="text-[10px] text-emerald-600 font-semibold mt-1 inline-flex items-center gap-1">
-                      <i className="fa-solid fa-circle-check"></i> Email đã được xác thực trong PostgreSQL
+                      <i className="fa-solid fa-circle-check"></i> Email đã được xác thực chính chủ
                     </span>
                   </div>
 
@@ -474,8 +474,10 @@ export default function AccountView({
                     <span className="font-mono text-slate-800 font-bold">{currentUser?.id || 'usr_xxx'}</span>
                   </div>
                   <div className="flex justify-between items-center py-1 border-b border-slate-200/50">
-                    <span className="text-slate-400 font-semibold">Hệ thống lưu trữ:</span>
-                    <span className="font-bold text-brand-blue">PostgreSQL 16 (identity_db • bảng users)</span>
+                    <span className="text-slate-400 font-semibold">Trạng thái tài khoản:</span>
+                    <span className="font-bold text-emerald-600 flex items-center gap-1">
+                      <i className="fa-solid fa-circle-check text-xs"></i> Đang hoạt động
+                    </span>
                   </div>
                   <div className="flex justify-between items-center py-1">
                     <span className="text-slate-400 font-semibold">Vai trò phân quyền:</span>
@@ -493,7 +495,7 @@ export default function AccountView({
                     {isUpdatingProfile ? (
                       <>
                         <i className="fa-solid fa-circle-notch animate-spin"></i>
-                        <span>Đang lưu vào PostgreSQL...</span>
+                        <span>Đang lưu thay đổi...</span>
                       </>
                     ) : (
                       <>
@@ -553,7 +555,7 @@ export default function AccountView({
               {isLoadingBookings ? (
                 <div className="py-20 text-center">
                   <div className="inline-block w-8 h-8 border-4 border-brand-blue border-t-transparent rounded-full animate-spin mb-3"></div>
-                  <p className="text-xs text-slate-400 font-semibold">Đang truy vấn đơn hàng từ Booking Service (PostgreSQL)...</p>
+                  <p className="text-xs text-slate-400 font-semibold">Đang tải danh sách đơn hàng...</p>
                 </div>
               ) : filteredBookings.length === 0 ? (
                 <div className="py-16 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200">

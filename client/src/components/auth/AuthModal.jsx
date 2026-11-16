@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import PasswordStrengthBar, { calcPasswordStrength } from "./PasswordStrengthBar";
+import PasswordStrengthBar, {
+  calcPasswordStrength,
+} from "./PasswordStrengthBar";
 import { triggerGoogleLogin } from "./googleAuth";
 
 export default function AuthModal({
@@ -16,18 +18,29 @@ export default function AuthModal({
   useEffect(() => {
     if (location.pathname === "/register") {
       setActiveTab("register");
+      setResetSuccessNotice("");
     } else if (location.pathname === "/forgot-password") {
       setActiveTab("forgot");
+      setResetSuccessNotice("");
     } else if (location.pathname === "/login") {
       setActiveTab("login");
     } else if (initialTab) {
       setActiveTab(initialTab);
     }
-    setForgotStep("email");
+    if (forgotStep !== "success") {
+      setForgotStep("email");
+    }
     setOtpInput("");
     setErrorMessage("");
     setSuccessMessage("");
   }, [location.pathname, initialTab, isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setResetSuccessNotice("");
+      setForgotStep("email");
+    }
+  }, [isOpen]);
 
   // Hỗ trợ phím Escape để đóng nhanh Modal
   useEffect(() => {
@@ -55,8 +68,6 @@ export default function AuthModal({
   const [regConfirmPassword, setRegConfirmPassword] = useState("");
   const [showRegPassword, setShowRegPassword] = useState(false);
   const [showRegConfirmPassword, setShowRegConfirmPassword] = useState(false);
-  const [regReferral, setRegReferral] = useState("");
-  const [showReferralInput, setShowReferralInput] = useState(false);
   const [regRole, setRegRole] = useState("CONSUMER");
   const [agreeTerms, setAgreeTerms] = useState(true);
 
@@ -64,12 +75,14 @@ export default function AuthModal({
   const regStrength = calcPasswordStrength(regPassword);
 
   // Forgot Password & OTP state
-  const [forgotStep, setForgotStep] = useState("email"); // 'email' | 'otp' | 'new_password'
+  const [forgotStep, setForgotStep] = useState("email"); // 'email' | 'otp' | 'new_password' | 'success'
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotSuccessNotice, setForgotSuccessNotice] = useState("");
   const [devResetToken, setDevResetToken] = useState("");
   const [otpInput, setOtpInput] = useState("");
   const [otpTimer, setOtpTimer] = useState(600); // 10 phút (600s)
+  const [resetSuccessNotice, setResetSuccessNotice] = useState("");
+  const [redirectCountdown, setRedirectCountdown] = useState(3);
 
   // Đếm ngược thời gian hết hạn OTP (10 phút)
   useEffect(() => {
@@ -81,6 +94,23 @@ export default function AuthModal({
     }
     return () => clearInterval(interval);
   }, [activeTab, forgotStep, otpTimer]);
+
+  // Đếm ngược tự động chuyển về trang Đăng nhập sau khi đổi mật khẩu thành công
+  useEffect(() => {
+    let timer = null;
+    if (activeTab === "forgot" && forgotStep === "success") {
+      if (redirectCountdown > 0) {
+        timer = setTimeout(() => {
+          setRedirectCountdown((prev) => prev - 1);
+        }, 1000);
+      } else {
+        handleGoToLoginAfterReset();
+      }
+    }
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
+  }, [activeTab, forgotStep, redirectCountdown]);
 
   const formatOtpTimer = (seconds) => {
     const mins = Math.floor(seconds / 60);
@@ -114,7 +144,9 @@ export default function AuthModal({
       onStart: () => setIsLoading(true),
       onSuccess: (data) => {
         setIsLoading(false);
-        setSuccessMessage("🎉 Đăng nhập Google thành công! Đang chuyển hướng...");
+        setSuccessMessage(
+          "🎉 Đăng nhập Google thành công! Đang chuyển hướng...",
+        );
         if (onLoginSuccess) {
           onLoginSuccess(data.user, data.token);
         }
@@ -124,7 +156,9 @@ export default function AuthModal({
       },
       onError: (err) => {
         setIsLoading(false);
-        setErrorMessage(typeof err === "string" ? err : "Đăng nhập Google thất bại.");
+        setErrorMessage(
+          typeof err === "string" ? err : "Đăng nhập Google thất bại.",
+        );
       },
     });
   };
@@ -210,7 +244,7 @@ export default function AuthModal({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          fullName: regFullName.trim().toUpperCase(),
+          fullName: regFullName.trim(),
           email: regEmail.trim(),
           phone: regPhone.trim(),
           password: regPassword,
@@ -223,9 +257,7 @@ export default function AuthModal({
         throw new Error(data.message || "Đăng ký tài khoản thất bại.");
       }
 
-      setSuccessMessage(
-        "🎉 Đăng ký tài khoản thành công! Tự động đăng nhập...",
-      );
+      setSuccessMessage("Đăng ký tài khoản thành công! Tự động đăng nhập...");
       if (onLoginSuccess) {
         onLoginSuccess(data.user, data.token);
       }
@@ -311,7 +343,7 @@ export default function AuthModal({
       setResetToken(cleanOtp);
       setForgotStep("new_password");
       setSuccessMessage(
-        "✓ Xác thực OTP thành công! Mời bạn thiết lập mật khẩu mới bên dưới.",
+        "Xác thực OTP thành công! Mời bạn thiết lập mật khẩu mới bên dưới.",
       );
     } catch (err) {
       setErrorMessage(err.message);
@@ -376,27 +408,37 @@ export default function AuthModal({
         throw new Error(data.message || "Đặt lại mật khẩu thất bại.");
       }
 
-      setSuccessMessage(
-        "🎉 Đặt lại mật khẩu thành công! Đang chuyển hướng về màn hình đăng nhập...",
-      );
-      setTimeout(() => {
-        setLoginIdentifier(forgotEmail || loginIdentifier);
-        setLoginPassword("");
-        navigate("/login", { replace: true, state: location.state });
-        setActiveTab("login");
-        setForgotStep("email");
-        setOtpInput("");
-        setForgotSuccessNotice("");
-        setDevResetToken("");
-        setResetToken("");
-        setResetNewPassword("");
-        setResetConfirmPassword("");
-      }, 1500);
+      // Kích hoạt bước thông báo hoàn tất thành công (Step 4)
+      setForgotStep("success");
+      setRedirectCountdown(3);
+      setSuccessMessage("");
+      setErrorMessage("");
     } catch (err) {
       setErrorMessage(err.message);
     } finally {
       setIsLoading(false);
     }
+  };
+
+  // Điều hướng chuyển về màn hình đăng nhập sau khi hoàn tất đổi mật khẩu
+  const handleGoToLoginAfterReset = () => {
+    const targetEmail = forgotEmail || loginIdentifier;
+    setLoginIdentifier(targetEmail);
+    setLoginPassword("");
+    setResetSuccessNotice(
+      `Mật khẩu mới của tài khoản ${targetEmail ? `"${targetEmail}"` : ""} đã được cập nhật thành công. Vui lòng đăng nhập với mật khẩu mới.`,
+    );
+    navigate("/login", { replace: true, state: location.state });
+    setActiveTab("login");
+    setForgotStep("email");
+    setOtpInput("");
+    setForgotSuccessNotice("");
+    setDevResetToken("");
+    setResetToken("");
+    setResetNewPassword("");
+    setResetConfirmPassword("");
+    setErrorMessage("");
+    setSuccessMessage("");
   };
 
   return (
@@ -420,40 +462,30 @@ export default function AuthModal({
 
         <div className="p-5 sm:p-7">
           {/* Header Form */}
-          <div className="mb-3.5 sm:mb-4 pr-8">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 text-brand-blue text-[11px] font-bold uppercase tracking-wider mb-1">
-                  <i className="fa-solid fa-compass text-xs"></i>
-                  <span>VietVoyage Portal</span>
-                </div>
-                <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                  {activeTab === "login" && "Đăng nhập tài khoản"}
-                  {activeTab === "register" && "Đăng ký tài khoản"}
-                  {activeTab === "forgot" &&
-                    (forgotStep === "email"
-                      ? "Khôi phục mật khẩu"
-                      : forgotStep === "otp"
-                        ? "Xác thực mã OTP"
-                        : "Thiết lập mật khẩu mới")}
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  {activeTab === "login" &&
-                    "Nhập thông tin bên dưới để tiếp tục trải nghiệm cùng VietVoyage."}
-                  {activeTab === "register" &&
-                    "Gia nhập VoyageRewards ngay hôm nay và nhận ưu đãi giảm tới 50%."}
-                  {activeTab === "forgot" &&
-                    (forgotStep === "email"
-                      ? "Nhập email liên kết với tài khoản để nhận mã OTP bảo mật."
-                      : forgotStep === "otp"
-                        ? `Nhập mã OTP 6 chữ số vừa được gửi đến ${forgotEmail || "email của bạn"}.`
-                        : "Thiết lập mật khẩu mới có hiệu lực ngay lập tức (Bảo mật Bcrypt).")}
-                </p>
-              </div>
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-blue to-brand-darkBlue text-white flex items-center justify-center shrink-0 shadow-md">
-                <i className="fa-solid fa-shield-halved text-base"></i>
-              </div>
-            </div>
+          <div className="mb-4 sm:mb-5 pr-10">
+            <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+              {activeTab === "login" && "Đăng nhập tài khoản"}
+              {activeTab === "register" && "Đăng ký tài khoản"}
+              {activeTab === "forgot" &&
+                (forgotStep === "email"
+                  ? "Khôi phục mật khẩu"
+                  : forgotStep === "otp"
+                    ? "Xác thực mã OTP"
+                    : forgotStep === "success"
+                      ? "Hoàn tất đặt lại mật khẩu"
+                      : "Thiết lập mật khẩu mới")}
+            </h2>
+            {activeTab === "forgot" && (
+              <p className="text-xs text-slate-500 mt-1">
+                {forgotStep === "email"
+                  ? "Nhập email liên kết với tài khoản để nhận mã OTP bảo mật."
+                  : forgotStep === "otp"
+                    ? `Nhập mã OTP 6 chữ số vừa được gửi đến ${forgotEmail || "email của bạn"}.`
+                    : forgotStep === "success"
+                      ? "Mật khẩu của bạn đã được thay đổi thành công và bảo mật an toàn!"
+                      : "Thiết lập mật khẩu mới có hiệu lực ngay lập tức để bảo vệ tài khoản của bạn."}
+              </p>
+            )}
           </div>
           {/* Thông báo Alert */}
           {errorMessage && (
@@ -472,27 +504,45 @@ export default function AuthModal({
           {/* ================= 1. FORM ĐĂNG NHẬP ================= */}
           {activeTab === "login" && (
             <form onSubmit={handleLoginSubmit} className="space-y-3">
+              {/* Banner thông báo Đặt lại mật khẩu thành công */}
+              {resetSuccessNotice && (
+                <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-start gap-2.5 animate-in fade-in">
+                  <i className="fa-solid fa-circle-check text-emerald-600 mt-0.5 text-base shrink-0"></i>
+                  <div className="space-y-0.5 flex-1">
+                    <p className="font-bold text-emerald-900 flex items-center justify-between">
+                      <span>🎉 Đặt lại mật khẩu thành công!</span>
+                      <button
+                        type="button"
+                        onClick={() => setResetSuccessNotice("")}
+                        className="text-slate-400 hover:text-slate-600 text-xs cursor-pointer p-0.5"
+                        title="Đóng thông báo"
+                      >
+                        <i className="fa-solid fa-xmark"></i>
+                      </button>
+                    </p>
+                    <p className="text-[11.5px] leading-relaxed text-emerald-700">
+                      {resetSuccessNotice}
+                    </p>
+                  </div>
+                </div>
+              )}
+
               {/* Số điện thoại hoặc Email */}
               <div>
                 <label
                   className="block text-xs font-bold text-slate-700 mb-1"
                   htmlFor="modal-login-identifier"
                 >
-                  Số điện thoại hoặc Email{" "}
-                  <span className="text-red-500">*</span>
+                  Số điện thoại hoặc Email
                 </label>
                 <div className="relative rounded-xl shadow-xs">
-                  <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-                    <i className="fa-solid fa-at text-xs"></i>
-                  </div>
                   <input
                     id="modal-login-identifier"
                     type="text"
                     value={loginIdentifier}
                     onChange={(e) => setLoginIdentifier(e.target.value)}
-                    placeholder="0912345678 hoặc traveler@vietvoyage.vn"
                     required
-                    className="block w-full rounded-xl border border-slate-200 pl-10 pr-4 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                    className="block w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                   />
                 </div>
               </div>
@@ -504,12 +554,15 @@ export default function AuthModal({
                     className="block text-xs font-bold text-slate-700"
                     htmlFor="modal-login-password"
                   >
-                    Mật khẩu <span className="text-red-500">*</span>
+                    Mật khẩu
                   </label>
                   <button
                     type="button"
                     onClick={() => {
-                      navigate("/forgot-password", { replace: true, state: location.state });
+                      navigate("/forgot-password", {
+                        replace: true,
+                        state: location.state,
+                      });
                       setActiveTab("forgot");
                       setErrorMessage("");
                       setSuccessMessage("");
@@ -526,25 +579,19 @@ export default function AuthModal({
                   </button>
                 </div>
                 <div className="relative rounded-xl shadow-xs">
-                  <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-                    <i className="fa-solid fa-lock text-xs"></i>
-                  </div>
                   <input
                     id="modal-login-password"
                     type={showLoginPassword ? "text" : "password"}
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
-                    placeholder="Nhập mật khẩu của bạn"
                     required
-                    className="block w-full rounded-xl border border-slate-200 pl-10 pr-10 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                    className="block w-full rounded-xl border border-slate-200 pl-3.5 pr-10 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                   />
                   <button
                     type="button"
                     onClick={() => setShowLoginPassword(!showLoginPassword)}
                     className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 cursor-pointer"
-                    title={
-                      showLoginPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"
-                    }
+                    title={showLoginPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                   >
                     <i
                       className={`fa-solid ${showLoginPassword ? "fa-eye-slash" : "fa-eye"} text-xs`}
@@ -575,7 +622,7 @@ export default function AuthModal({
                 {isLoading ? (
                   <>
                     <i className="fa-solid fa-circle-notch fa-spin"></i>
-                    <span>Đang xác thực qua Identity Service...</span>
+                    <span>Đang đăng nhập...</span>
                   </>
                 ) : (
                   <>
@@ -629,7 +676,11 @@ export default function AuthModal({
                   type="button"
                   className="flex items-center justify-center gap-2 py-1.5 px-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer active:scale-95"
                   title="Đăng nhập qua Facebook (sắp ra mắt)"
-                  onClick={() => alert("Tính năng đăng nhập bằng Facebook đang được phát triển.")}
+                  onClick={() =>
+                    setErrorMessage(
+                      "Phương thức đăng nhập qua Facebook sẽ sớm được hỗ trợ. Vui lòng đăng nhập bằng Google hoặc Email/SĐT.",
+                    )
+                  }
                 >
                   <i className="fa-brands fa-facebook text-[#1877F2] text-sm"></i>
                   <span>Facebook</span>
@@ -639,7 +690,11 @@ export default function AuthModal({
                   type="button"
                   className="flex items-center justify-center gap-2 py-1.5 px-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer active:scale-95"
                   title="Đăng nhập qua Apple ID (sắp ra mắt)"
-                  onClick={() => alert("Tính năng đăng nhập bằng Apple ID đang được phát triển.")}
+                  onClick={() =>
+                    setErrorMessage(
+                      "Phương thức đăng nhập qua Apple ID sẽ sớm được hỗ trợ. Vui lòng đăng nhập bằng Google hoặc Email/SĐT.",
+                    )
+                  }
                 >
                   <i className="fa-brands fa-apple text-slate-900 text-sm"></i>
                   <span>Apple</span>
@@ -653,7 +708,10 @@ export default function AuthModal({
                   <button
                     type="button"
                     onClick={() => {
-                      navigate("/register", { replace: true, state: location.state });
+                      navigate("/register", {
+                        replace: true,
+                        state: location.state,
+                      });
                       setActiveTab("register");
                       setErrorMessage("");
                     }}
@@ -668,7 +726,10 @@ export default function AuthModal({
 
           {/* ================= 2. FORM ĐĂNG KÝ ================= */}
           {activeTab === "register" && (
-            <form onSubmit={handleRegisterSubmit} className="space-y-2.5 sm:space-y-3">
+            <form
+              onSubmit={handleRegisterSubmit}
+              className="space-y-2.5 sm:space-y-3"
+            >
               {/* Hàng 1: Họ và tên & Số điện thoại */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                 <div>
@@ -676,20 +737,16 @@ export default function AuthModal({
                     className="block text-xs font-bold text-slate-700 mb-1"
                     htmlFor="modal-reg-name"
                   >
-                    Họ và tên (CCCD/Hộ chiếu) <span className="text-red-500">*</span>
+                    Họ và tên (CCCD/Hộ chiếu)
                   </label>
                   <div className="relative rounded-xl shadow-xs">
-                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
-                      <i className="fa-solid fa-id-card text-xs"></i>
-                    </div>
                     <input
                       id="modal-reg-name"
                       type="text"
                       value={regFullName}
                       onChange={(e) => setRegFullName(e.target.value)}
-                      placeholder="NGUYEN VAN A"
                       required
-                      className="block w-full rounded-xl border border-slate-200 pl-9 pr-3 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 uppercase focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                      className="block w-full rounded-xl border border-slate-200 px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                     />
                   </div>
                 </div>
@@ -699,20 +756,16 @@ export default function AuthModal({
                     className="block text-xs font-bold text-slate-700 mb-1"
                     htmlFor="modal-reg-phone"
                   >
-                    Số điện thoại <span className="text-red-500">*</span>
+                    Số điện thoại
                   </label>
                   <div className="relative rounded-xl shadow-xs">
-                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
-                      <i className="fa-solid fa-phone text-xs"></i>
-                    </div>
                     <input
                       id="modal-reg-phone"
                       type="tel"
                       value={regPhone}
                       onChange={(e) => setRegPhone(e.target.value)}
-                      placeholder="09xx xxx xxx"
                       required
-                      className="block w-full rounded-xl border border-slate-200 pl-9 pr-3 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                      className="block w-full rounded-xl border border-slate-200 px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                     />
                   </div>
                 </div>
@@ -725,20 +778,16 @@ export default function AuthModal({
                     className="block text-xs font-bold text-slate-700 mb-1"
                     htmlFor="modal-reg-email"
                   >
-                    Địa chỉ Email <span className="text-red-500">*</span>
+                    Địa chỉ Email
                   </label>
                   <div className="relative rounded-xl shadow-xs">
-                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
-                      <i className="fa-solid fa-envelope text-xs"></i>
-                    </div>
                     <input
                       id="modal-reg-email"
                       type="email"
                       value={regEmail}
                       onChange={(e) => setRegEmail(e.target.value)}
-                      placeholder="tenban@email.com"
                       required
-                      className="block w-full rounded-xl border border-slate-200 pl-9 pr-3 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                      className="block w-full rounded-xl border border-slate-200 px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                     />
                   </div>
                 </div>
@@ -750,10 +799,12 @@ export default function AuthModal({
                   <select
                     value={regRole}
                     onChange={(e) => setRegRole(e.target.value)}
-                    className="block w-full rounded-xl border border-slate-200 px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50 cursor-pointer"
+                    className="block w-full rounded-xl border border-slate-200 px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50 cursor-pointer"
                   >
-                    <option value="CONSUMER">👤 Khách hàng du lịch</option>
-                    <option value="PROVIDER">🏢 Đối tác / Chủ cơ sở lưu trú</option>
+                    <option value="CONSUMER">Khách hàng du lịch</option>
+                    <option value="PROVIDER">
+                      Đối tác / Chủ cơ sở lưu trú
+                    </option>
                   </select>
                 </div>
               </div>
@@ -765,20 +816,16 @@ export default function AuthModal({
                     className="block text-xs font-bold text-slate-700 mb-1"
                     htmlFor="modal-reg-password"
                   >
-                    Mật khẩu <span className="text-red-500">*</span>
+                    Mật khẩu
                   </label>
                   <div className="relative rounded-xl shadow-xs">
-                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
-                      <i className="fa-solid fa-lock text-xs"></i>
-                    </div>
                     <input
                       id="modal-reg-password"
                       type={showRegPassword ? "text" : "password"}
                       value={regPassword}
                       onChange={(e) => setRegPassword(e.target.value)}
-                      placeholder="Mật khẩu mạnh (A-Z, 0-9...)"
                       required
-                      className="block w-full rounded-xl border border-slate-200 pl-9 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                      className="block w-full rounded-xl border border-slate-200 pl-3.5 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                     />
                     <button
                       type="button"
@@ -786,7 +833,9 @@ export default function AuthModal({
                       className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
                       title={showRegPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                     >
-                      <i className={`fa-solid ${showRegPassword ? "fa-eye-slash" : "fa-eye"} text-xs`}></i>
+                      <i
+                        className={`fa-solid ${showRegPassword ? "fa-eye-slash" : "fa-eye"} text-xs`}
+                      ></i>
                     </button>
                   </div>
                 </div>
@@ -796,37 +845,42 @@ export default function AuthModal({
                     className="block text-xs font-bold text-slate-700 mb-1"
                     htmlFor="modal-reg-password-confirm"
                   >
-                    Xác nhận mật khẩu <span className="text-red-500">*</span>
+                    Xác nhận mật khẩu
                   </label>
                   <div className="relative rounded-xl shadow-xs">
-                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
-                      <i className="fa-solid fa-lock text-xs"></i>
-                    </div>
                     <input
                       id="modal-reg-password-confirm"
                       type={showRegConfirmPassword ? "text" : "password"}
                       value={regConfirmPassword}
                       onChange={(e) => setRegConfirmPassword(e.target.value)}
-                      placeholder="Nhập lại mật khẩu"
                       required
-                      className="block w-full rounded-xl border border-slate-200 pl-9 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                      className="block w-full rounded-xl border border-slate-200 pl-3.5 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                     />
                     <button
                       type="button"
-                      onClick={() => setShowRegConfirmPassword(!showRegConfirmPassword)}
+                      onClick={() =>
+                        setShowRegConfirmPassword(!showRegConfirmPassword)
+                      }
                       className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
-                      title={showRegConfirmPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                      title={
+                        showRegConfirmPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"
+                      }
                     >
-                      <i className={`fa-solid ${showRegConfirmPassword ? "fa-eye-slash" : "fa-eye"} text-xs`}></i>
+                      <i
+                        className={`fa-solid ${showRegConfirmPassword ? "fa-eye-slash" : "fa-eye"} text-xs`}
+                      ></i>
                     </button>
                   </div>
                 </div>
               </div>
 
               {/* Thanh dự báo độ mạnh mật khẩu (Score 0-4) */}
-              <PasswordStrengthBar password={regPassword} strength={regStrength} />
+              <PasswordStrengthBar
+                password={regPassword}
+                strength={regStrength}
+              />
 
-              {/* Hàng 4: Điều khoản & Toggle mã giới thiệu */}
+              {/* Hàng 4: Điều khoản */}
               <div className="flex items-center justify-between gap-2 pt-0.5">
                 <label className="flex items-start gap-1.5 cursor-pointer select-none">
                   <input
@@ -837,43 +891,22 @@ export default function AuthModal({
                   />
                   <span className="text-[11px] text-slate-600 leading-snug">
                     Tôi đồng ý với{" "}
-                    <a href="#" className="text-brand-blue font-semibold hover:underline">
+                    <a
+                      href="#"
+                      className="text-brand-blue font-semibold hover:underline"
+                    >
                       Điều khoản
                     </a>{" "}
                     &{" "}
-                    <a href="#" className="text-brand-blue font-semibold hover:underline">
+                    <a
+                      href="#"
+                      className="text-brand-blue font-semibold hover:underline"
+                    >
                       Chính sách bảo mật
                     </a>
                   </span>
                 </label>
-
-                {!showReferralInput && !regReferral ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowReferralInput(true)}
-                    className="text-[11px] text-brand-blue hover:text-brand-darkBlue font-semibold whitespace-nowrap hover:underline cursor-pointer"
-                  >
-                    + Mã giới thiệu?
-                  </button>
-                ) : null}
               </div>
-
-              {/* Khung nhập mã giới thiệu nếu người dùng click hoặc đã nhập */}
-              {(showReferralInput || regReferral) && (
-                <div className="relative rounded-xl shadow-xs animate-in fade-in">
-                  <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
-                    <i className="fa-solid fa-gift text-xs"></i>
-                  </div>
-                  <input
-                    id="modal-reg-referral"
-                    type="text"
-                    value={regReferral}
-                    onChange={(e) => setRegReferral(e.target.value)}
-                    placeholder="Mã giới thiệu (VD: VOYAGE2026)"
-                    className="block w-full rounded-xl border border-dashed border-slate-300 pl-8 pr-3 py-1.5 text-xs text-slate-800 uppercase focus:border-brand-blue focus:ring-1 focus:ring-brand-blue/20 bg-slate-50/50"
-                  />
-                </div>
-              )}
 
               {/* Submit button */}
               <button
@@ -887,10 +920,7 @@ export default function AuthModal({
                     <span>Đang tạo tài khoản...</span>
                   </>
                 ) : (
-                  <>
-                    <span>Tạo tài khoản VietVoyage</span>
-                    <i className="fa-solid fa-user-check text-xs"></i>
-                  </>
+                  <span>Tạo tài khoản VietVoyage</span>
                 )}
               </button>
 
@@ -901,7 +931,10 @@ export default function AuthModal({
                   <button
                     type="button"
                     onClick={() => {
-                      navigate("/login", { replace: true, state: location.state });
+                      navigate("/login", {
+                        replace: true,
+                        state: location.state,
+                      });
                       setActiveTab("login");
                       setErrorMessage("");
                     }}
@@ -933,25 +966,27 @@ export default function AuthModal({
                   className={`flex-1 h-0.5 mx-2 transition-all ${forgotStep !== "email" ? "bg-emerald-400" : "bg-slate-200"}`}
                 ></div>
                 <div
-                  className={`flex items-center gap-1.5 text-xs font-bold ${forgotStep === "otp" ? "text-brand-blue" : forgotStep === "new_password" ? "text-emerald-600" : "text-slate-400"}`}
+                  className={`flex items-center gap-1.5 text-xs font-bold ${forgotStep === "otp" ? "text-brand-blue" : forgotStep === "new_password" || forgotStep === "success" ? "text-emerald-600" : "text-slate-400"}`}
                 >
                   <span
-                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[10.5px] font-black ${forgotStep === "otp" ? "bg-brand-blue text-white shadow-xs" : forgotStep === "new_password" ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-400"}`}
+                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[10.5px] font-black ${forgotStep === "otp" ? "bg-brand-blue text-white shadow-xs" : forgotStep === "new_password" || forgotStep === "success" ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-400"}`}
                   >
-                    {forgotStep === "new_password" ? "✓" : "2"}
+                    {forgotStep === "new_password" || forgotStep === "success"
+                      ? "✓"
+                      : "2"}
                   </span>
                   <span>2. Nhập mã OTP</span>
                 </div>
                 <div
-                  className={`flex-1 h-0.5 mx-2 transition-all ${forgotStep === "new_password" ? "bg-emerald-400" : "bg-slate-200"}`}
+                  className={`flex-1 h-0.5 mx-2 transition-all ${forgotStep === "new_password" || forgotStep === "success" ? "bg-emerald-400" : "bg-slate-200"}`}
                 ></div>
                 <div
-                  className={`flex items-center gap-1.5 text-xs font-bold ${forgotStep === "new_password" ? "text-brand-blue" : "text-slate-400"}`}
+                  className={`flex items-center gap-1.5 text-xs font-bold ${forgotStep === "new_password" ? "text-brand-blue" : forgotStep === "success" ? "text-emerald-600" : "text-slate-400"}`}
                 >
                   <span
-                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[10.5px] font-black ${forgotStep === "new_password" ? "bg-brand-blue text-white shadow-xs" : "bg-slate-100 text-slate-400"}`}
+                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[10.5px] font-black ${forgotStep === "success" ? "bg-emerald-100 text-emerald-700" : forgotStep === "new_password" ? "bg-brand-blue text-white shadow-xs" : "bg-slate-100 text-slate-400"}`}
                   >
-                    3
+                    {forgotStep === "success" ? "✓" : "3"}
                   </span>
                   <span>3. Đổi mật khẩu</span>
                 </div>
@@ -969,9 +1004,9 @@ export default function AuthModal({
                       Xác thực tài khoản qua OTP:
                     </p>
                     <p className="text-[11.5px] leading-relaxed text-slate-600">
-                      Nhập địa chỉ email tài khoản của bạn. Hệ thống sẽ gửi
-                      một <strong>mã OTP gồm 6 chữ số</strong> về hòm thư để
-                      xác minh.
+                      Nhập địa chỉ email tài khoản của bạn. Hệ thống sẽ gửi một{" "}
+                      <strong>mã OTP gồm 6 chữ số</strong> về hòm thư để xác
+                      minh.
                     </p>
                   </div>
 
@@ -980,20 +1015,16 @@ export default function AuthModal({
                       className="block text-xs font-bold text-slate-700 mb-1"
                       htmlFor="modal-forgot-email"
                     >
-                      Địa chỉ Email tài khoản{" "}
-                      <span className="text-red-500">*</span>
+                      Địa chỉ Email tài khoản
                     </label>
                     <div className="relative rounded-xl shadow-xs">
-                      <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-                        <i className="fa-solid fa-envelope text-xs"></i>
-                      </div>
                       <input
                         id="modal-forgot-email"
                         type="email"
                         value={forgotEmail}
                         onChange={(e) => setForgotEmail(e.target.value)}
                         required
-                        className="block w-full rounded-xl border border-slate-200 pl-10 pr-4 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                        className="block w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                       />
                     </div>
                   </div>
@@ -1020,7 +1051,10 @@ export default function AuthModal({
                     <button
                       type="button"
                       onClick={() => {
-                        navigate("/login", { replace: true, state: location.state });
+                        navigate("/login", {
+                          replace: true,
+                          state: location.state,
+                        });
                         setActiveTab("login");
                         setErrorMessage("");
                         setSuccessMessage("");
@@ -1048,8 +1082,7 @@ export default function AuthModal({
                           Kiểm tra hộp thư của bạn
                         </p>
                         <p className="text-[11.5px] leading-relaxed text-slate-600">
-                          Chúng tôi đã gửi mã xác thực OTP 6 chữ số đến địa
-                          chỉ:{" "}
+                          Chúng tôi đã gửi mã xác thực OTP 6 chữ số đến địa chỉ:{" "}
                           <strong className="text-brand-blue">
                             {forgotEmail}
                           </strong>
@@ -1066,8 +1099,7 @@ export default function AuthModal({
                         className="block text-xs font-bold text-slate-700"
                         htmlFor="modal-otp-input"
                       >
-                        Nhập mã xác thực OTP (6 chữ số){" "}
-                        <span className="text-red-500">*</span>
+                        Nhập mã xác thực OTP (6 chữ số)
                       </label>
                       <span
                         className={`text-[11.5px] font-bold ${otpTimer > 60 ? "text-brand-blue" : "text-rose-600 animate-pulse"}`}
@@ -1088,30 +1120,11 @@ export default function AuthModal({
                             e.target.value.replace(/\D/g, "").slice(0, 6),
                           )
                         }
-                        placeholder="------"
                         required
-                        className="block w-full text-center tracking-[0.4em] font-mono text-xl sm:text-2xl font-black py-2.5 rounded-xl border border-slate-300 focus:border-brand-blue focus:ring-4 focus:ring-brand-blue/15 bg-white text-slate-900 placeholder:text-slate-300 transition"
+                        className="block w-full text-center tracking-[0.4em] font-mono text-xl sm:text-2xl font-black py-2.5 rounded-xl border border-slate-300 focus:border-brand-blue focus:ring-4 focus:ring-brand-blue/15 bg-white text-slate-900 transition"
                       />
                     </div>
                   </div>
-
-                  {/* Phím tắt tiện lợi cho môi trường Demo */}
-                  {devResetToken && (
-                    <div className="p-2 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-between gap-2 text-xs">
-                      <span className="text-amber-800 text-[11px] font-medium">
-                        <i className="fa-solid fa-flask text-amber-600 mr-1"></i>
-                        Mã OTP thử nghiệm:{" "}
-                        <strong className="font-mono">{devResetToken}</strong>
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setOtpInput(devResetToken)}
-                        className="px-2 py-0.5 bg-amber-600 hover:bg-amber-700 text-white rounded text-[10.5px] font-bold transition cursor-pointer"
-                      >
-                        Điền nhanh
-                      </button>
-                    </div>
-                  )}
 
                   <button
                     type="submit"
@@ -1163,16 +1176,10 @@ export default function AuthModal({
                   onSubmit={handleResetPasswordSubmit}
                   className="space-y-3 animate-in fade-in"
                 >
-                  <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <i className="fa-solid fa-circle-check text-emerald-600 text-sm"></i>
-                      <span>
-                        Đã xác minh OTP hợp lệ cho{" "}
-                        <strong>{forgotEmail}</strong>
-                      </span>
-                    </div>
-                    <span className="text-[10.5px] px-2 py-0.5 bg-emerald-200/70 text-emerald-800 rounded font-bold font-mono">
-                      OTP: {resetToken || otpInput}
+                  <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center gap-2">
+                    <i className="fa-solid fa-circle-check text-emerald-600 text-sm shrink-0"></i>
+                    <span>
+                      Đã xác thực thành công tài khoản <strong>{forgotEmail}</strong>. Vui lòng thiết lập mật khẩu mới.
                     </span>
                   </div>
 
@@ -1183,23 +1190,17 @@ export default function AuthModal({
                         className="block text-xs font-bold text-slate-700 mb-1"
                         htmlFor="modal-reset-new-password"
                       >
-                        Mật khẩu mới <span className="text-red-500">*</span>
+                        Mật khẩu mới
                       </label>
                       <div className="relative rounded-xl shadow-xs">
-                        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
-                          <i className="fa-solid fa-lock text-xs"></i>
-                        </div>
                         <input
                           id="modal-reset-new-password"
                           type={showResetPassword ? "text" : "password"}
                           value={resetNewPassword}
-                          onChange={(e) =>
-                            setResetNewPassword(e.target.value)
-                          }
-                          placeholder="Mật khẩu mạnh (A-Z, 0-9...)"
+                          onChange={(e) => setResetNewPassword(e.target.value)}
                           required
                           autoFocus
-                          className="block w-full rounded-xl border border-slate-200 pl-9 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                          className="block w-full rounded-xl border border-slate-200 pl-3.5 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                         />
                         <button
                           type="button"
@@ -1208,9 +1209,7 @@ export default function AuthModal({
                           }
                           className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
                           title={
-                            showResetPassword
-                              ? "Ẩn mật khẩu"
-                              : "Hiện mật khẩu"
+                            showResetPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"
                           }
                         >
                           <i
@@ -1225,25 +1224,18 @@ export default function AuthModal({
                         className="block text-xs font-bold text-slate-700 mb-1"
                         htmlFor="modal-reset-confirm-password"
                       >
-                        Xác nhận mật khẩu mới{" "}
-                        <span className="text-red-500">*</span>
+                        Xác nhận mật khẩu mới
                       </label>
                       <div className="relative rounded-xl shadow-xs">
-                        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
-                          <i className="fa-solid fa-lock text-xs"></i>
-                        </div>
                         <input
                           id="modal-reset-confirm-password"
-                          type={
-                            showResetConfirmPassword ? "text" : "password"
-                          }
+                          type={showResetConfirmPassword ? "text" : "password"}
                           value={resetConfirmPassword}
                           onChange={(e) =>
                             setResetConfirmPassword(e.target.value)
                           }
-                          placeholder="Nhập lại mật khẩu mới"
                           required
-                          className="block w-full rounded-xl border border-slate-200 pl-9 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                          className="block w-full rounded-xl border border-slate-200 pl-3.5 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                         />
                         <button
                           type="button"
@@ -1268,7 +1260,10 @@ export default function AuthModal({
                   </div>
 
                   {/* Thanh dự báo độ mạnh mật khẩu (Score 0-4) */}
-                  <PasswordStrengthBar password={resetNewPassword} strength={resetStrength} />
+                  <PasswordStrengthBar
+                    password={resetNewPassword}
+                    strength={resetStrength}
+                  />
 
                   <button
                     type="submit"
@@ -1278,7 +1273,7 @@ export default function AuthModal({
                     {isLoading ? (
                       <>
                         <i className="fa-solid fa-circle-notch fa-spin"></i>
-                        <span>Đang mã hóa & cập nhật mật khẩu...</span>
+                        <span>Đang cập nhật mật khẩu...</span>
                       </>
                     ) : (
                       <>
@@ -1292,7 +1287,10 @@ export default function AuthModal({
                     <button
                       type="button"
                       onClick={() => {
-                        navigate("/login", { replace: true, state: location.state });
+                        navigate("/login", {
+                          replace: true,
+                          state: location.state,
+                        });
                         setActiveTab("login");
                         setErrorMessage("");
                         setSuccessMessage("");
@@ -1305,6 +1303,63 @@ export default function AuthModal({
                   </div>
                 </form>
               )}
+
+              {/* --- BƯỚC 4: THÔNG BÁO ĐẶT LẠI MẬT KHẨU THÀNH CÔNG --- */}
+              {forgotStep === "success" && (
+                <div className="py-4 text-center space-y-4 animate-in zoom-in-95 duration-200">
+                  <div className="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shadow-inner ring-4 ring-emerald-50">
+                    <i className="fa-solid fa-circle-check text-3xl animate-bounce"></i>
+                  </div>
+                  <div className="space-y-1.5">
+                    <h3 className="text-lg sm:text-xl font-black text-slate-900">
+                      Đặt lại mật khẩu thành công!
+                    </h3>
+                    <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
+                      Mật khẩu của tài khoản{" "}
+                      <strong className="text-slate-900 font-bold">
+                        {forgotEmail}
+                      </strong>{" "}
+                      đã được cập nhật thành công và mã hóa an toàn trên hệ
+                      thống.
+                    </p>
+                  </div>
+
+                  <div className="p-3 rounded-2xl bg-emerald-50/90 border border-emerald-200/90 text-xs text-emerald-800 text-left flex items-start gap-2.5 max-w-md mx-auto">
+                    <i className="fa-solid fa-shield-halved text-emerald-600 mt-0.5 text-base shrink-0"></i>
+                    <div className="text-[11.5px] leading-relaxed">
+                      <p className="font-bold text-emerald-900 mb-0.5">
+                        Tài khoản đã sẵn sàng hoạt động
+                      </p>
+                      <p>
+                        Tất cả các phiên làm việc cũ đã được bảo vệ. Bây giờ bạn
+                        có thể sử dụng mật khẩu mới để đăng nhập ngay lập tức.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="pt-2 max-w-md mx-auto space-y-2.5">
+                    <button
+                      type="button"
+                      onClick={handleGoToLoginAfterReset}
+                      className="w-full py-2.5 px-6 rounded-xl bg-brand-blue hover:bg-brand-darkBlue text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] cursor-pointer"
+                    >
+                      <i className="fa-solid fa-right-to-bracket text-xs"></i>
+                      <span>Đăng nhập ngay</span>
+                    </button>
+
+                    <p className="text-[11.5px] text-slate-500 flex items-center justify-center gap-1.5">
+                      <i className="fa-solid fa-clock-rotate-left text-xs text-slate-400"></i>
+                      <span>
+                        Tự động chuyển về màn hình đăng nhập sau{" "}
+                        <strong className="text-brand-blue font-bold">
+                          {redirectCountdown}s
+                        </strong>
+                        ...
+                      </span>
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -1312,7 +1367,7 @@ export default function AuthModal({
           <div className="mt-3.5 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-slate-500 text-[10.5px]">
             <div className="flex items-center gap-1.5">
               <i className="fa-solid fa-lock text-emerald-600 text-xs"></i>
-              <span>Mã hóa SSL 256-bit & PCI-DSS bảo mật quốc tế</span>
+              <span>Bảo mật thông tin tài khoản an toàn tuyệt đối</span>
             </div>
             <div className="flex items-center gap-1.5 font-bold text-brand-blue">
               <i className="fa-solid fa-shield-heart text-xs"></i>

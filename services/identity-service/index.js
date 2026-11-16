@@ -231,7 +231,7 @@ const loginHandler = async (req, res) => {
 
       return res.json({
         success: true,
-        message: 'Đăng nhập thành công (đã xác thực từ PostgreSQL)',
+        message: 'Đăng nhập thành công!',
         token,
         user
       });
@@ -295,7 +295,11 @@ export const googleLoginHandler = async (req, res) => {
       });
     }
 
-    const clientId = process.env.CLIENT_ID;
+    const allowedAudiences = [
+      process.env.CLIENT_ID,
+      '109756441272-sode7mn1t5rhl6oona6b9apl3beoit6o.apps.googleusercontent.com',
+      '785724872857-0t5k9hccjk4esksk4t4jugt5i2gqn7aa.apps.googleusercontent.com'
+    ].filter(Boolean);
     let payload = null;
 
     if (rawToken) {
@@ -303,7 +307,7 @@ export const googleLoginHandler = async (req, res) => {
       try {
         const ticket = await googleClient.verifyIdToken({
           idToken: rawToken,
-          audience: clientId,
+          audience: allowedAudiences,
         });
         payload = ticket.getPayload();
       } catch (verifyErr) {
@@ -543,7 +547,7 @@ const registerHandler = async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: 'Đăng ký tài khoản thành công và đã lưu vào cơ sở dữ liệu PostgreSQL (Mật khẩu bảo mật Bcrypt)!',
+      message: 'Đăng ký tài khoản thành công!',
       token,
       user: {
         id: newUser.id,
@@ -580,7 +584,7 @@ const registerHandler = async (req, res) => {
 
       return res.status(201).json({
         success: true,
-        message: 'Đăng ký tài khoản thành công (in-memory mode, Bcrypt)',
+        message: 'Đăng ký tài khoản thành công!',
         token,
         user: {
           id: newUser.id,
@@ -646,7 +650,7 @@ const updateProfileHandler = async (req, res) => {
 
       return res.json({
         success: true,
-        message: 'Cập nhật thông tin tài khoản thành công vào PostgreSQL!',
+        message: 'Cập nhật thông tin tài khoản thành công!',
         user: updatedUser
       });
     }
@@ -727,7 +731,7 @@ const changePasswordHandler = async (req, res) => {
 
       return res.json({
         success: true,
-        message: 'Đổi mật khẩu thành công! Mật khẩu mới đã được mã hóa Bcrypt và cập nhật trong database.'
+        message: 'Đổi mật khẩu thành công!'
       });
     }
   } catch (err) {
@@ -745,7 +749,7 @@ const changePasswordHandler = async (req, res) => {
     memU.password = newPasswordHash;
     return res.json({
       success: true,
-      message: 'Đổi mật khẩu thành công! (Mật khẩu đã mã hóa Bcrypt)'
+      message: 'Đổi mật khẩu thành công!'
     });
   }
 
@@ -1085,7 +1089,7 @@ const getMeHandler = async (req, res) => {
       if (dbRes.rows.length > 0) {
         return res.json({
           success: true,
-          message: 'Xác thực JWT token hợp lệ từ PostgreSQL',
+          message: 'Xác thực thông tin tài khoản thành công',
           user: dbRes.rows[0]
         });
       }
