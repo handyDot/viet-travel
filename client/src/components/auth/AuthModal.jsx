@@ -69,7 +69,7 @@ export default function AuthModal({
   const [regConfirmPassword, setRegConfirmPassword] = useState("");
   const [showRegPassword, setShowRegPassword] = useState(false);
   const [showRegConfirmPassword, setShowRegConfirmPassword] = useState(false);
-  const [regProvince, setRegProvince] = useState("Tỉnh An Giang");
+  const [regProvince, setRegProvince] = useState("");
   const [regDistrict, setRegDistrict] = useState("");
   const regRole = "CONSUMER";
   const [agreeTerms, setAgreeTerms] = useState(true);
@@ -556,6 +556,7 @@ export default function AuthModal({
                     value={loginIdentifier}
                     onChange={(e) => setLoginIdentifier(e.target.value)}
                     required
+                    placeholder="Nhập số điện thoại hoặc email"
                     className="block w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                   />
                 </div>
@@ -599,6 +600,7 @@ export default function AuthModal({
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
                     required
+                    placeholder="Nhập mật khẩu"
                     className="block w-full rounded-xl border border-slate-200 pl-3.5 pr-10 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                   />
                   <button
@@ -760,6 +762,7 @@ export default function AuthModal({
                       value={regFullName}
                       onChange={(e) => setRegFullName(e.target.value)}
                       required
+                      placeholder="Nguyễn Văn A"
                       className="block w-full rounded-xl border border-slate-200 px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                     />
                   </div>
@@ -779,6 +782,7 @@ export default function AuthModal({
                       value={regPhone}
                       onChange={(e) => setRegPhone(e.target.value)}
                       required
+                      placeholder="09xx xxx xxx"
                       className="block w-full rounded-xl border border-slate-200 px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                     />
                   </div>
@@ -800,6 +804,7 @@ export default function AuthModal({
                     value={regEmail}
                     onChange={(e) => setRegEmail(e.target.value)}
                     required
+                    placeholder="tenban@email.com"
                     className="block w-full rounded-xl border border-slate-200 px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                   />
                 </div>
@@ -819,8 +824,13 @@ export default function AuthModal({
                       id="modal-reg-province"
                       value={regProvince}
                       onChange={handleProvinceChange}
-                      className="block w-full rounded-xl border border-slate-200 px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm text-brand-blue font-semibold focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50 cursor-pointer"
+                      className={`block w-full rounded-xl border border-slate-200 px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm ${
+                        regProvince ? "text-brand-blue font-semibold" : "text-slate-500 font-normal"
+                      } focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50 cursor-pointer`}
                     >
+                      <option value="" className="text-slate-400">
+                        Chọn Tỉnh / Thành
+                      </option>
                       {PROVINCES.map((prov) => (
                         <option
                           key={prov}
@@ -883,6 +893,7 @@ export default function AuthModal({
                       value={regPassword}
                       onChange={(e) => setRegPassword(e.target.value)}
                       required
+                      placeholder="Nhập mật khẩu"
                       className="block w-full rounded-xl border border-slate-200 pl-3.5 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                     />
                     <button
@@ -912,6 +923,7 @@ export default function AuthModal({
                       value={regConfirmPassword}
                       onChange={(e) => setRegConfirmPassword(e.target.value)}
                       required
+                      placeholder="Nhập lại mật khẩu"
                       className="block w-full rounded-xl border border-slate-200 pl-3.5 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                     />
                     <button
@@ -1082,6 +1094,7 @@ export default function AuthModal({
                         value={forgotEmail}
                         onChange={(e) => setForgotEmail(e.target.value)}
                         required
+                        placeholder="tenban@email.com"
                         className="block w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                       />
                     </div>
@@ -1179,6 +1192,7 @@ export default function AuthModal({
                           )
                         }
                         required
+                        placeholder="000000"
                         className="block w-full text-center tracking-[0.4em] font-mono text-xl sm:text-2xl font-black py-2.5 rounded-xl border border-slate-300 focus:border-brand-blue focus:ring-4 focus:ring-brand-blue/15 bg-white text-slate-900 transition"
                       />
                     </div>
@@ -1258,6 +1272,7 @@ export default function AuthModal({
                           onChange={(e) => setResetNewPassword(e.target.value)}
                           required
                           autoFocus
+                          placeholder="Nhập mật khẩu mới"
                           className="block w-full rounded-xl border border-slate-200 pl-3.5 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                         />
                         <button
@@ -1293,6 +1308,7 @@ export default function AuthModal({
                             setResetConfirmPassword(e.target.value)
                           }
                           required
+                          placeholder="Nhập lại mật khẩu mới"
                           className="block w-full rounded-xl border border-slate-200 pl-3.5 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
                         />
                         <button

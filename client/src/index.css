@@ -11,10 +11,7 @@
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   }
 
-  /* ==========================================================================
-     PHONG CÁCH THANH CUỘN TOÀN DỰ ÁN (MỀM MẠI, TINH TẾ, HIỆN ĐẠI)
-     Áp dụng cho toàn bộ trang web và tất cả các container có scrollbar
-     ========================================================================== */
+
 
   /* 1. Kích thước thanh cuộn mảnh mai */
   ::-webkit-scrollbar {

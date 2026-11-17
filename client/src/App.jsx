@@ -13,7 +13,6 @@ import { MainHeader, MainFooter } from "./components/layout";
 // 2. Authentication & Account Management Components
 import {
   AuthModal,
-  AuthView,
   AccountView,
   RoleSwitcherModal,
 } from "./components/auth";
