@@ -157,8 +157,6 @@ export default function App() {
   useEffect(() => {
     if (location.pathname.startsWith("/admin")) {
       setCurrentRole("ADMIN");
-    } else if (location.pathname.startsWith("/provider")) {
-      setCurrentRole("PROVIDER");
     } else {
       setCurrentRole("CONSUMER");
     }
@@ -761,23 +759,8 @@ export default function App() {
         <Route path="/forgot-password" element={<Navigate to="/" replace />} />
         <Route path="/reset-password" element={<Navigate to="/" replace />} />
 
-        {/* 6. PHÂN HỆ ĐỐI TÁC / NHÀ CUNG CẤP (/provider) */}
-        <Route
-          path="/provider"
-          element={
-            <>
-              <ProviderHeader
-                onOpenRoleSwitcher={() => setShowRoleSwitcherModal(true)}
-                hotelCount={4}
-                restaurantCount={2}
-              />
-              <main className="flex-1">
-                <ProviderPortal />
-              </main>
-              <MainFooter />
-            </>
-          }
-        />
+        {/* 6. PHÂN HỆ ĐỐI TÁC / NHÀ CUNG CẤP (/provider) - ĐÃ LƯỢC BỎ, CHUYỂN HƯỚNG VỀ TRANG CHỦ */}
+        <Route path="/provider/*" element={<Navigate to="/" replace />} />
 
         {/* 7. PHÂN HỆ QUẢN TRỊ VIÊN HỆ THỐNG SOA (/admin) */}
         <Route
@@ -808,17 +791,43 @@ export default function App() {
       <RoleSwitcherModal
         isOpen={showRoleSwitcherModal}
         onClose={() => setShowRoleSwitcherModal(false)}
-        currentRole={currentRole}
+        currentRole={!currentUser ? "GUEST" : currentRole}
         onSelectRole={(role) => {
-          setCurrentRole(role);
-          showToast(
-            `Đã chuyển sang phân hệ: ${role === "CONSUMER" ? "Khách Hàng" : role === "PROVIDER" ? "Nhà Cung Cấp" : "Quản Trị Viên"}`,
-          );
-          if (role === "ADMIN") {
+          if (role === "GUEST") {
+            handleLogout();
+            showToast("Đã chuyển về trạng thái: Chưa đăng nhập");
+            navigate("/");
+          } else if (role === "ADMIN") {
+            const adminUser = {
+              id: "usr_admin_001",
+              fullName: "Trần Quản Trị",
+              email: "admin@dulich.vn",
+              phone: "0909999888",
+              role: "ADMIN",
+            };
+            setCurrentUser(adminUser);
+            setCurrentRole("ADMIN");
+            try {
+              localStorage.setItem("vietvoyage_user", JSON.stringify(adminUser));
+              localStorage.setItem("vietvoyage_token", "mock_admin_token_jwt");
+            } catch {}
+            showToast("Đã chuyển sang vai trò: Quản Trị Viên (Admin)");
             navigate("/admin");
-          } else if (role === "PROVIDER") {
-            navigate("/provider");
           } else {
+            const consumerUser = {
+              id: "usr_consumer_001",
+              fullName: "Nguyễn Văn An",
+              email: "khachhang@gmail.com",
+              phone: "0912345678",
+              role: "CONSUMER",
+            };
+            setCurrentUser(consumerUser);
+            setCurrentRole("CONSUMER");
+            try {
+              localStorage.setItem("vietvoyage_user", JSON.stringify(consumerUser));
+              localStorage.setItem("vietvoyage_token", "mock_consumer_token_jwt");
+            } catch {}
+            showToast("Đã chuyển sang vai trò: Khách Hàng (Customer)");
             navigate("/");
           }
         }}

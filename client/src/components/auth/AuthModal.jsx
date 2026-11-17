@@ -4,6 +4,7 @@ import PasswordStrengthBar, {
   calcPasswordStrength,
 } from "./PasswordStrengthBar";
 import { triggerGoogleLogin } from "./googleAuth";
+import { PROVINCES, getDistricts } from "../../data/vietnamLocations";
 
 export default function AuthModal({
   isOpen,
@@ -68,8 +69,18 @@ export default function AuthModal({
   const [regConfirmPassword, setRegConfirmPassword] = useState("");
   const [showRegPassword, setShowRegPassword] = useState(false);
   const [showRegConfirmPassword, setShowRegConfirmPassword] = useState(false);
-  const [regRole, setRegRole] = useState("CONSUMER");
+  const [regProvince, setRegProvince] = useState("Tỉnh An Giang");
+  const [regDistrict, setRegDistrict] = useState("");
+  const regRole = "CONSUMER";
   const [agreeTerms, setAgreeTerms] = useState(true);
+
+  const handleProvinceChange = (e) => {
+    const prov = e.target.value;
+    setRegProvince(prov);
+    setRegDistrict("");
+  };
+
+  const availableDistricts = getDistricts(regProvince);
 
   // Đánh giá độ mạnh mật khẩu đăng ký qua thanh điểm 0-4
   const regStrength = calcPasswordStrength(regPassword);
@@ -248,7 +259,10 @@ export default function AuthModal({
           email: regEmail.trim(),
           phone: regPhone.trim(),
           password: regPassword,
-          role: regRole,
+          role: "CONSUMER",
+          province: regProvince,
+          district: regDistrict,
+          address: regDistrict ? `${regDistrict}, ${regProvince}` : regProvince,
         }),
       });
 
@@ -771,41 +785,85 @@ export default function AuthModal({
                 </div>
               </div>
 
-              {/* Hàng 2: Email & Loại tài khoản */}
+              {/* Hàng 2: Email */}
+              <div>
+                <label
+                  className="block text-xs font-bold text-slate-700 mb-1"
+                  htmlFor="modal-reg-email"
+                >
+                  Địa chỉ Email
+                </label>
+                <div className="relative rounded-xl shadow-xs">
+                  <input
+                    id="modal-reg-email"
+                    type="email"
+                    value={regEmail}
+                    onChange={(e) => setRegEmail(e.target.value)}
+                    required
+                    className="block w-full rounded-xl border border-slate-200 px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                  />
+                </div>
+              </div>
+
+              {/* Hàng 3: Tỉnh / Thành & Quận / Huyện */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                 <div>
                   <label
                     className="block text-xs font-bold text-slate-700 mb-1"
-                    htmlFor="modal-reg-email"
+                    htmlFor="modal-reg-province"
                   >
-                    Địa chỉ Email
+                    Tỉnh / Thành
                   </label>
                   <div className="relative rounded-xl shadow-xs">
-                    <input
-                      id="modal-reg-email"
-                      type="email"
-                      value={regEmail}
-                      onChange={(e) => setRegEmail(e.target.value)}
-                      required
-                      className="block w-full rounded-xl border border-slate-200 px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
-                    />
+                    <select
+                      id="modal-reg-province"
+                      value={regProvince}
+                      onChange={handleProvinceChange}
+                      className="block w-full rounded-xl border border-slate-200 px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm text-brand-blue font-semibold focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50 cursor-pointer"
+                    >
+                      {PROVINCES.map((prov) => (
+                        <option
+                          key={prov}
+                          value={prov}
+                          className="text-slate-800 font-normal"
+                        >
+                          {prov}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Loại tài khoản
-                  </label>
-                  <select
-                    value={regRole}
-                    onChange={(e) => setRegRole(e.target.value)}
-                    className="block w-full rounded-xl border border-slate-200 px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50 cursor-pointer"
+                  <label
+                    className="block text-xs font-bold text-slate-700 mb-1"
+                    htmlFor="modal-reg-district"
                   >
-                    <option value="CONSUMER">Khách hàng du lịch</option>
-                    <option value="PROVIDER">
-                      Đối tác / Chủ cơ sở lưu trú
-                    </option>
-                  </select>
+                    Quận / Huyện
+                  </label>
+                  <div className="relative rounded-xl shadow-xs">
+                    <select
+                      id="modal-reg-district"
+                      value={regDistrict}
+                      onChange={(e) => setRegDistrict(e.target.value)}
+                      className={`block w-full rounded-xl border border-slate-200 px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm ${
+                        regDistrict ? "text-slate-800 font-medium" : "text-slate-500"
+                      } focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50 cursor-pointer`}
+                    >
+                      <option value="" className="text-slate-400">
+                        Chọn Quận / Huyện
+                      </option>
+                      {availableDistricts.map((dist) => (
+                        <option
+                          key={dist}
+                          value={dist}
+                          className="text-slate-800 font-normal"
+                        >
+                          {dist}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
               </div>
 

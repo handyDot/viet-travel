@@ -90,6 +90,9 @@ pool.query('SELECT 1')
       CREATE INDEX IF NOT EXISTS idx_password_resets_user_id ON password_resets(user_id);
       ALTER TABLE users ADD COLUMN IF NOT EXISTS google_id VARCHAR(255);
       ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS province VARCHAR(150);
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS district VARCHAR(150);
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS address TEXT;
       ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
       CREATE INDEX IF NOT EXISTS idx_users_google_id ON users(google_id);
     `);
@@ -192,7 +195,7 @@ const loginHandler = async (req, res) => {
   try {
     // 1. Tra cứu trực tiếp từ PostgreSQL identity_db
     const result = await pool.query(
-      `SELECT u.id, u.full_name AS "fullName", u.email, u.password_hash AS "password", u.phone, u.avatar_url AS "avatarUrl", u.is_active AS "isActive", r.code AS role
+      `SELECT u.id, u.full_name AS "fullName", u.email, u.password_hash AS "password", u.phone, u.avatar_url AS "avatarUrl", u.is_active AS "isActive", u.province, u.district, u.address, r.code AS role
        FROM users u
        LEFT JOIN user_roles ur ON u.id = ur.user_id
        LEFT JOIN roles r ON ur.role_id = r.id
@@ -224,7 +227,10 @@ const loginHandler = async (req, res) => {
         email: dbUser.email,
         role: dbUser.role || 'CONSUMER',
         phone: dbUser.phone || '',
-        avatarUrl: dbUser.avatarUrl || ''
+        avatarUrl: dbUser.avatarUrl || '',
+        province: dbUser.province || '',
+        district: dbUser.district || '',
+        address: dbUser.address || ''
       };
 
       const token = generateToken(user);
@@ -272,7 +278,10 @@ const loginHandler = async (req, res) => {
       email: memUser.email,
       role: memUser.role,
       phone: memUser.phone || '',
-      avatarUrl: memUser.avatarUrl || ''
+      avatarUrl: memUser.avatarUrl || '',
+      province: memUser.province || '',
+      district: memUser.district || '',
+      address: memUser.address || ''
     }
   });
 };
@@ -354,7 +363,7 @@ export const googleLoginHandler = async (req, res) => {
     try {
       const userRes = await pool.query(
         `SELECT u.id, u.full_name AS "fullName", u.email, u.phone, u.avatar_url AS "avatarUrl", 
-                u.google_id AS "googleId", u.is_active AS "isActive", r.code AS role
+                u.google_id AS "googleId", u.is_active AS "isActive", u.province, u.district, u.address, r.code AS role
          FROM users u
          LEFT JOIN user_roles ur ON u.id = ur.user_id
          LEFT JOIN roles r ON ur.role_id = r.id
@@ -445,7 +454,10 @@ export const googleLoginHandler = async (req, res) => {
       email: userRecord.email,
       role: userRecord.role || 'CONSUMER',
       phone: userRecord.phone || '',
-      avatarUrl: userRecord.avatarUrl || avatarUrl
+      avatarUrl: userRecord.avatarUrl || avatarUrl,
+      province: userRecord.province || '',
+      district: userRecord.district || '',
+      address: userRecord.address || ''
     };
 
     const token = generateToken(userPayload);
@@ -474,7 +486,7 @@ app.post('/google', googleLoginHandler);
 // 2. API ĐĂNG KÝ (POST /auth/register & POST /register) -> LƯU VÀO POSTGRESQL DATABASE
 // ==========================================
 const registerHandler = async (req, res) => {
-  const { fullName, email, password, role = 'CONSUMER', phone } = req.body;
+  const { fullName, email, password, role = 'CONSUMER', phone, province, district, address } = req.body;
 
   if (!fullName || !email || !password) {
     return res.status(400).json({ success: false, message: 'Vui lòng điền đủ họ tên, email và mật khẩu' });
@@ -534,6 +546,9 @@ const registerHandler = async (req, res) => {
       password: passwordHash,
       role: normalizedRole,
       phone: cleanPhone,
+      province: province || '',
+      district: district || '',
+      address: address || (district ? `${district}, ${province}` : (province || '')),
       avatarUrl: '',
       isActive: true,
       createdAt: new Date().toISOString()
@@ -555,6 +570,9 @@ const registerHandler = async (req, res) => {
         email: newUser.email,
         role: newUser.role,
         phone: newUser.phone,
+        province: newUser.province,
+        district: newUser.district,
+        address: newUser.address,
         avatarUrl: ''
       }
     });
@@ -609,7 +627,7 @@ app.post('/register', registerHandler);
 // 3. API CHỈNH SỬA THÔNG TIN CÁ NHÂN (PUT /auth/profile & PUT /profile)
 // ==========================================
 const updateProfileHandler = async (req, res) => {
-  const { id, userId, email, fullName, phone, avatarUrl } = req.body;
+  const { id, userId, email, fullName, phone, avatarUrl, province, district, address } = req.body;
   const targetId = id || userId || (req.user && req.user.id);
   const targetEmail = email || (req.user && req.user.email);
 
@@ -617,19 +635,27 @@ const updateProfileHandler = async (req, res) => {
     return res.status(400).json({ success: false, message: 'Thiếu thông tin định danh tài khoản để cập nhật' });
   }
 
+  const computedAddress = address || (district ? `${district}, ${province}` : (province || null));
+
   try {
     const result = await pool.query(
       `UPDATE users 
        SET full_name = COALESCE($1, full_name), 
            phone = COALESCE($2, phone), 
            avatar_url = COALESCE($3, avatar_url),
+           province = COALESCE($4, province),
+           district = COALESCE($5, district),
+           address = COALESCE($6, address),
            updated_at = NOW()
-       WHERE id::text = $4 OR LOWER(email) = LOWER($5)
-       RETURNING id, full_name AS "fullName", email, phone, avatar_url AS "avatarUrl", is_active AS "isActive"`,
+       WHERE id::text = $7 OR LOWER(email) = LOWER($8)
+       RETURNING id, full_name AS "fullName", email, phone, avatar_url AS "avatarUrl", is_active AS "isActive", province, district, address`,
       [
         fullName ? fullName.trim() : null,
         phone !== undefined ? phone.trim() : null,
         avatarUrl !== undefined ? avatarUrl : null,
+        province !== undefined ? province : null,
+        district !== undefined ? district : null,
+        computedAddress,
         targetId || '',
         targetEmail || ''
       ]
@@ -644,6 +670,9 @@ const updateProfileHandler = async (req, res) => {
         memU.fullName = updatedUser.fullName;
         memU.phone = updatedUser.phone;
         memU.avatarUrl = updatedUser.avatarUrl;
+        memU.province = updatedUser.province;
+        memU.district = updatedUser.district;
+        memU.address = updatedUser.address;
       }
 
       console.log(`✅ [Identity Service] Đã cập nhật thông tin user "${updatedUser.email}" trong PostgreSQL identity_db!`);
@@ -664,6 +693,9 @@ const updateProfileHandler = async (req, res) => {
     if (fullName) memU.fullName = fullName.trim();
     if (phone !== undefined) memU.phone = phone.trim();
     if (avatarUrl !== undefined) memU.avatarUrl = avatarUrl;
+    if (province !== undefined) memU.province = province;
+    if (district !== undefined) memU.district = district;
+    if (computedAddress) memU.address = computedAddress;
     return res.json({
       success: true,
       message: 'Cập nhật thông tin tài khoản thành công',
@@ -673,7 +705,10 @@ const updateProfileHandler = async (req, res) => {
         email: memU.email,
         phone: memU.phone,
         avatarUrl: memU.avatarUrl || '',
-        role: memU.role
+        role: memU.role,
+        province: memU.province || '',
+        district: memU.district || '',
+        address: memU.address || ''
       }
     });
   }

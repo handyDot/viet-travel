@@ -1,21 +1,21 @@
 import React from 'react';
-import { User, Store, ShieldCheck, Terminal, FileCode2, ExternalLink } from 'lucide-react';
+import { User, UserX, ShieldCheck, Terminal, FileCode2, ExternalLink } from 'lucide-react';
 
 export default function ActorBar({ activeActor, onSelectActor, eventCount = 0 }) {
   const actors = [
+    {
+      id: 'guest',
+      name: 'Chưa đăng nhập (Khách)',
+      icon: UserX,
+      badge: 'Tra cứu & Duyệt tour công khai',
+      color: 'bg-slate-600 text-white'
+    },
     {
       id: 'consumer',
       name: 'Khách hàng (Consumer)',
       icon: User,
       badge: 'Đặt tour & Sinh lịch trình',
       color: 'bg-teal-600 text-white'
-    },
-    {
-      id: 'provider',
-      name: 'Nhà cung cấp (Provider)',
-      icon: Store,
-      badge: 'Đăng tải Khách sạn / Nhà hàng',
-      color: 'bg-indigo-600 text-white'
     },
     {
       id: 'admin',

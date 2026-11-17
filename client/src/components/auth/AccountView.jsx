@@ -1,4 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import {
+  PROVINCES,
+  getDistricts,
+  findProvince,
+  formatAddress,
+  parseAddress,
+} from '../../data/vietnamLocations';
 
 export default function AccountView({
   currentUser,
@@ -13,10 +20,39 @@ export default function AccountView({
   const [fullName, setFullName] = useState(currentUser?.fullName || '');
   const [phone, setPhone] = useState(currentUser?.phone || '');
   const [email] = useState(currentUser?.email || '');
-  const [city, setCity] = useState('Đà Nẵng');
+
+  // Khởi tạo Tỉnh/Thành và Quận/Huyện từ currentUser
+  const parseUserLocation = (user) => {
+    if (!user) return { province: 'Tỉnh An Giang', district: '' };
+    if (user.province) {
+      const match = findProvince(user.province);
+      return {
+        province: match ? match.tentinhmoi : user.province,
+        district: user.district || ''
+      };
+    }
+    const parsed = parseAddress(user.address || user.city || 'Tỉnh An Giang');
+    const match = findProvince(parsed.province);
+    return {
+      province: match ? match.tentinhmoi : (parsed.province || 'Tỉnh An Giang'),
+      district: parsed.district || ''
+    };
+  };
+
+  const initialLoc = parseUserLocation(currentUser);
+  const [province, setProvince] = useState(initialLoc.province);
+  const [district, setDistrict] = useState(initialLoc.district);
   const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
   const [profileMessage, setProfileMessage] = useState(null);
   const [profileError, setProfileError] = useState(null);
+
+  const handleProvinceChange = (e) => {
+    const newProv = e.target.value;
+    setProvince(newProv);
+    setDistrict('');
+  };
+
+  const availableDistricts = getDistricts(province);
 
   // Password Form State
   const [currentPassword, setCurrentPassword] = useState('');
@@ -39,6 +75,9 @@ export default function AccountView({
     if (currentUser) {
       setFullName(currentUser.fullName || '');
       setPhone(currentUser.phone || '');
+      const loc = parseUserLocation(currentUser);
+      setProvince(loc.province);
+      setDistrict(loc.district);
     }
   }, [currentUser]);
 
@@ -82,6 +121,7 @@ export default function AccountView({
     setIsUpdatingProfile(true);
 
     try {
+      const formattedAddress = formatAddress(district, province);
       const res = await fetch('/api/v1/auth/profile', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -89,7 +129,11 @@ export default function AccountView({
           id: currentUser?.id,
           email: currentUser?.email,
           fullName: fullName.trim(),
-          phone: phone.trim()
+          phone: phone.trim(),
+          province,
+          district,
+          address: formattedAddress,
+          city: province
         })
       });
 
@@ -103,7 +147,11 @@ export default function AccountView({
         onUpdateUser({
           ...currentUser,
           fullName: fullName.trim(),
-          phone: phone.trim()
+          phone: phone.trim(),
+          province,
+          district,
+          address: formattedAddress,
+          city: province
         });
       }
       setTimeout(() => setProfileMessage(null), 4000);
@@ -197,7 +245,7 @@ export default function AccountView({
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-xl sm:text-2xl font-black tracking-tight">{currentUser?.fullName || 'Khách Hàng'}</h1>
                 <span className="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black uppercase tracking-wider shadow-xs">
-                  {currentUser?.role === 'ADMIN' ? '🛡️ Quản trị viên' : currentUser?.role === 'PROVIDER' ? '🏢 Đối tác' : '⭐ Hội viên VoyageRewards'}
+                  {currentUser?.role === 'ADMIN' ? '🛡️ Quản trị viên' : '⭐ Khách hàng'}
                 </span>
               </div>
               <p className="text-xs sm:text-sm text-blue-100/90 mt-1 flex items-center gap-3 flex-wrap">
@@ -423,46 +471,86 @@ export default function AccountView({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  {/* Địa chỉ Email (Read-only ID) */}
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5" htmlFor="acc-email">
-                      Địa chỉ Email (Định danh đăng nhập)
-                    </label>
-                    <div className="relative">
-                      <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-                        <i className="fa-regular fa-envelope text-xs"></i>
-                      </div>
-                      <input
-                        id="acc-email"
-                        type="email"
-                        value={email}
-                        disabled
-                        className="w-full pl-10 pr-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-500 cursor-not-allowed font-medium"
-                      />
+                {/* Hàng 2: Địa chỉ Email (Định danh tài khoản) */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5" htmlFor="acc-email">
+                    Địa chỉ Email (Định danh đăng nhập)
+                  </label>
+                  <div className="relative">
+                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                      <i className="fa-regular fa-envelope text-xs"></i>
                     </div>
-                    <span className="text-[10px] text-emerald-600 font-semibold mt-1 inline-flex items-center gap-1">
-                      <i className="fa-solid fa-circle-check"></i> Email đã được xác thực chính chủ
-                    </span>
+                    <input
+                      id="acc-email"
+                      type="email"
+                      value={email}
+                      disabled
+                      className="w-full pl-10 pr-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-500 cursor-not-allowed font-medium"
+                    />
                   </div>
+                  <span className="text-[10px] text-emerald-600 font-semibold mt-1 inline-flex items-center gap-1">
+                    <i className="fa-solid fa-circle-check"></i> Email đã được xác thực chính chủ
+                  </span>
+                </div>
 
-                  {/* Tỉnh / Thành phố */}
+                {/* Hàng 3: Tỉnh / Thành & Quận / Huyện (Đồng bộ 34 tỉnh thành 2025) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  {/* Tỉnh / Thành */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5" htmlFor="acc-city">
-                      Tỉnh / Thành phố thường trú
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5" htmlFor="acc-province">
+                      Tỉnh / Thành
                     </label>
                     <div className="relative">
-                      <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                      <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-brand-blue">
                         <i className="fa-solid fa-location-dot text-xs"></i>
                       </div>
-                      <input
-                        id="acc-city"
-                        type="text"
-                        value={city}
-                        onChange={(e) => setCity(e.target.value)}
-                        placeholder="Đà Nẵng / Hà Nội / TP.HCM"
-                        className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:bg-white focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 transition font-medium"
-                      />
+                      <select
+                        id="acc-province"
+                        value={province}
+                        onChange={handleProvinceChange}
+                        className="w-full pl-10 pr-9 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-brand-blue font-semibold focus:bg-white focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 transition cursor-pointer appearance-none"
+                      >
+                        {PROVINCES.map((prov) => (
+                          <option key={prov} value={prov} className="text-slate-800 font-normal">
+                            {prov}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400">
+                        <i className="fa-solid fa-chevron-down text-xs"></i>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Quận / Huyện */}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5" htmlFor="acc-district">
+                      Quận / Huyện
+                    </label>
+                    <div className="relative">
+                      <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                        <i className="fa-solid fa-map-pin text-xs"></i>
+                      </div>
+                      <select
+                        id="acc-district"
+                        value={district}
+                        onChange={(e) => setDistrict(e.target.value)}
+                        className={`w-full pl-10 pr-9 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm ${
+                          district ? "text-slate-800 font-medium" : "text-slate-500"
+                        } focus:bg-white focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 transition cursor-pointer appearance-none`}
+                      >
+                        <option value="" className="text-slate-400">
+                          Chọn Quận / Huyện
+                        </option>
+                        {availableDistricts.map((d) => (
+                          <option key={d} value={d} className="text-slate-800 font-normal">
+                            {d}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400">
+                        <i className="fa-solid fa-chevron-down text-xs"></i>
+                      </div>
                     </div>
                   </div>
                 </div>

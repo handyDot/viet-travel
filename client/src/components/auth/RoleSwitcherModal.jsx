@@ -5,33 +5,34 @@ export default function RoleSwitcherModal({ isOpen, onClose, currentRole, onSele
 
   const roles = [
     {
+      id: 'GUEST',
+      title: 'Chưa Đăng Nhập (Khách vãng lai)',
+      account: 'Chế độ công khai (Khách vãng lai)',
+      badge: 'Khách vãng lai & Tra cứu tour',
+      icon: 'fa-regular fa-circle-user',
+      color: 'border-slate-400 bg-slate-50/70 text-slate-700',
+      btnColor: 'bg-slate-700 hover:bg-slate-800 text-white',
+      features: [
+        'Tra cứu danh mục tour du lịch, khách sạn & địa điểm nổi bật',
+        'Sử dụng AI gợi ý kế hoạch khám phá du lịch cơ bản',
+        'Xem chi tiết thông tin, chính sách & giá dịch vụ',
+        'Cần đăng nhập tài khoản Khách Hàng để tạo đơn đặt chỗ và thanh toán'
+      ]
+    },
+    {
       id: 'CONSUMER',
-      title: 'Khách Hàng (Consumer)',
+      title: 'Khách Hàng (Customer)',
       account: 'Nguyễn Văn An (khachhang@gmail.com)',
       badge: 'Giao diện đặt tour & khách hàng',
       icon: 'fa-regular fa-user',
       color: 'border-brand-blue bg-blue-50/40 text-brand-blue',
       btnColor: 'bg-brand-blue hover:bg-brand-darkBlue text-white',
       features: [
-        'Tra cứu danh mục tour & khách sạn VietVoyage',
+        'Tra cứu đầy đủ danh mục tour & khách sạn VietVoyage',
         'Sử dụng AI Trợ lý du lịch sinh lịch trình tự động (Itinerary Service)',
-        'Tạo đơn đặt vé & phòng (Booking Service)',
-        'Thanh toán trực tuyến quét mã VietQR Napas (Payment Service)'
-      ]
-    },
-    {
-      id: 'PROVIDER',
-      title: 'Nhà Cung Cấp / Đối Tác (Service Provider)',
-      account: 'Lê Văn Đối Tác (provider@danang.vn)',
-      badge: 'Kênh đối tác lưu trú & ẩm thực',
-      icon: 'fa-solid fa-store',
-      color: 'border-indigo-500 bg-indigo-50/40 text-indigo-700',
-      btnColor: 'bg-indigo-600 hover:bg-indigo-700 text-white',
-      features: [
-        'Đăng ký cơ sở Khách sạn & Resort mới vào Catalog DB (MongoDB)',
-        'Đăng ký Nhà hàng ẩm thực đặc sản vùng miền',
-        'Quản lý số lượng phòng/bàn trống theo thời gian thực',
-        'Theo dõi danh sách cơ sở kinh doanh trực thuộc'
+        'Tạo đơn đặt vé & phòng nghỉ trực tuyến (Booking Service)',
+        'Thanh toán trực tuyến an toàn quét mã VietQR Napas (Payment Service)',
+        'Quản lý hồ sơ cá nhân và theo dõi trạng thái các đơn hàng'
       ]
     },
     {
@@ -46,7 +47,7 @@ export default function RoleSwitcherModal({ isOpen, onClose, currentRole, onSele
         'Giám sát sức khỏe vận hành 5 Microservices lõi & CSDL riêng biệt',
         'Theo dõi trực tiếp dòng sự kiện Redis Pub/Sub (Event Bus Log Stream)',
         'Quản lý Đơn hàng (Orders) và Giao dịch tài chính (Transactions)',
-        'Quản trị Người dùng & Phân quyền đa cấp bậc RBAC (Identity DB)',
+        'Quản trị Người dùng & Phân quyền hệ thống (Identity DB)',
         'Truy cập tài liệu OpenAPI / Swagger UI Contract'
       ]
     }
