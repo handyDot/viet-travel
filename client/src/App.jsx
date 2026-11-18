@@ -42,7 +42,7 @@ import { HeroPromoBanners, AboutUsSection } from "./components/home";
 import { ProviderHeader, ProviderPortal } from "./components/provider";
 
 // 8. Admin Portal & System Oversight Components
-import { AdminHeader, AdminPortal } from "./components/admin";
+import { AdminPortal } from "./components/admin";
 
 // 9. Transport & Flight Components
 import {
@@ -193,6 +193,10 @@ export default function App() {
 
   const handleOpenAccount = () => {
     navigate("/account");
+  };
+
+  const handleNavigateAdmin = (tab = "") => {
+    navigate(tab ? `/admin/${tab}` : "/admin");
   };
 
   // Handle Combo Deals Search
@@ -521,6 +525,7 @@ export default function App() {
     if (activePath.startsWith("/tours")) return "TOURS";
     if (activePath.startsWith("/combos")) return "COMBOS";
     if (activePath.startsWith("/account")) return "ACCOUNT";
+    if (activePath.startsWith("/admin")) return "ADMIN";
     return "HOME";
   };
 
@@ -544,6 +549,7 @@ export default function App() {
       onNavigateHotels={handleNavigateHotels}
       onNavigateTours={handleNavigateTours}
       onNavigateCombos={handleNavigateCombos}
+      onNavigateAdmin={handleNavigateAdmin}
       currentPath={getHeaderCurrentPath()}
     />
   );
@@ -603,7 +609,7 @@ export default function App() {
                 />
                 <AboutUsSection />
               </main>
-              <MainFooter />
+              <MainFooter onNavigateAdmin={handleNavigateAdmin} />
             </>
           }
         />
@@ -630,7 +636,7 @@ export default function App() {
                   />
                 )}
               </main>
-              <MainFooter />
+              <MainFooter onNavigateAdmin={handleNavigateAdmin} />
             </>
           }
         />
@@ -657,7 +663,7 @@ export default function App() {
                   />
                 )}
               </main>
-              <MainFooter />
+              <MainFooter onNavigateAdmin={handleNavigateAdmin} />
             </>
           }
         />
@@ -684,7 +690,7 @@ export default function App() {
                   />
                 )}
               </main>
-              <MainFooter />
+              <MainFooter onNavigateAdmin={handleNavigateAdmin} />
             </>
           }
         />
@@ -722,7 +728,7 @@ export default function App() {
                   />
                 )}
               </main>
-              <MainFooter />
+              <MainFooter onNavigateAdmin={handleNavigateAdmin} />
             </>
           }
         />
@@ -749,9 +755,10 @@ export default function App() {
                   onLogout={handleLogout}
                   onOpenPayment={(order) => setPaymentOrder(order)}
                   onNavigateHome={handleNavigateHome}
+                  onNavigateAdmin={handleNavigateAdmin}
                 />
               </main>
-              <MainFooter />
+              <MainFooter onNavigateAdmin={handleNavigateAdmin} />
             </>
           }
         />
@@ -766,20 +773,33 @@ export default function App() {
         {/* 6. PHÂN HỆ ĐỐI TÁC / NHÀ CUNG CẤP (/provider) - ĐÃ LƯỢC BỎ, CHUYỂN HƯỚNG VỀ TRANG CHỦ */}
         <Route path="/provider/*" element={<Navigate to="/" replace />} />
 
-        {/* 7. PHÂN HỆ QUẢN TRỊ VIÊN HỆ THỐNG SOA (/admin) */}
+        {/* 7. PHÂN HỆ QUẢN TRỊ VIÊN HỆ THỐNG SOA (/admin & /admin/:tab) */}
         <Route
           path="/admin"
           element={
-            <>
-              <AdminHeader
+            <main className="flex-1 bg-[#f4f7fb] flex flex-col min-h-screen">
+              <AdminPortal
+                currentUser={currentUser}
                 onOpenRoleSwitcher={() => setShowRoleSwitcherModal(true)}
+                onNavigateHome={handleNavigateHome}
+                onLogout={handleLogout}
                 eventCount={eventCount}
               />
-              <main className="flex-1">
-                <AdminPortal />
-              </main>
-              <MainFooter />
-            </>
+            </main>
+          }
+        />
+        <Route
+          path="/admin/:tab"
+          element={
+            <main className="flex-1 bg-[#f4f7fb] flex flex-col min-h-screen">
+              <AdminPortal
+                currentUser={currentUser}
+                onOpenRoleSwitcher={() => setShowRoleSwitcherModal(true)}
+                onNavigateHome={handleNavigateHome}
+                onLogout={handleLogout}
+                eventCount={eventCount}
+              />
+            </main>
           }
         />
 

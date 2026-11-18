@@ -1,6 +1,6 @@
 import React from 'react';
 
-export default function MainFooter() {
+export default function MainFooter({ onNavigateAdmin }) {
   return (
     <footer className="bg-white border-t border-slate-200 pt-12 pb-8 text-slate-600" data-purpose="page-footer">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -68,6 +68,23 @@ export default function MainFooter() {
               <li><a className="hover:text-brand-blue transition" href="#">Tin tức</a></li>
               <li><a className="hover:text-brand-blue transition" href="#">Sitemap</a></li>
               <li><a className="hover:text-brand-blue transition" href="#">Trợ giúp & FAQ</a></li>
+              <li>
+                <a
+                  className="hover:text-rose-600 transition flex items-center gap-1.5 font-medium"
+                  href="/admin"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (onNavigateAdmin) {
+                      onNavigateAdmin();
+                    } else {
+                      window.location.href = '/admin';
+                    }
+                  }}
+                >
+                  <i className="fa-solid fa-shield-halved text-rose-500 text-[10px]"></i>
+                  <span>Quản trị hệ thống (Admin)</span>
+                </a>
+              </li>
             </ul>
           </div>
 

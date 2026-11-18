@@ -374,6 +374,11 @@ app.get('/payments/vnpay/return', (req, res) => {
   });
 });
 
+// GET /payments/transactions (Alias for Admin Portal)
+app.get('/payments/transactions', (req, res) => {
+  res.json({ success: true, count: transactions.length, data: transactions });
+});
+
 // GET /payments
 app.get('/payments', (req, res) => {
   res.json({ success: true, count: transactions.length, data: transactions });

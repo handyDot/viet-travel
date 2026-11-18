@@ -13,6 +13,7 @@ export default function AccountView({
   onLogout,
   onOpenPayment,
   onNavigateHome,
+  onNavigateAdmin,
 }) {
   const [activeTab, setActiveTab] = useState("profile"); // 'profile' | 'bookings' | 'password'
 
@@ -263,6 +264,17 @@ export default function AccountView({
                     ? "Quản trị viên"
                     : "Khách hàng"}
                 </span>
+                {currentUser?.role === "ADMIN" && onNavigateAdmin && (
+                  <button
+                    type="button"
+                    onClick={onNavigateAdmin}
+                    className="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold px-3 py-1 rounded-full text-xs shadow-sm transition-all cursor-pointer"
+                    title="Chuyển đến Bảng điều khiển Quản trị viên"
+                  >
+                    <i className="fa-solid fa-shield-halved text-xs"></i>
+                    <span>Đi đến Trang Quản Trị</span>
+                  </button>
+                )}
               </div>
               <p className="text-xs sm:text-sm text-blue-100/90 mt-1 flex items-center gap-3 flex-wrap">
                 <span className="flex items-center gap-1">
@@ -411,6 +423,25 @@ export default function AccountView({
                 ></i>
               </button>
             </nav>
+
+            {/* Admin Portal Quick Link for Admins */}
+            {currentUser?.role === "ADMIN" && onNavigateAdmin && (
+              <div className="mt-3 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={onNavigateAdmin}
+                  className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-gradient-to-r from-rose-50 to-red-50 hover:from-rose-100 hover:to-red-100 text-rose-800 border border-rose-200 transition-all font-bold text-xs group cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-7 h-7 rounded-lg bg-rose-600 text-white flex items-center justify-center text-xs shadow-xs">
+                      <i className="fa-solid fa-shield-halved"></i>
+                    </div>
+                    <span className="text-slate-900 font-bold">Bảng Điều Khiển Admin</span>
+                  </div>
+                  <i className="fa-solid fa-arrow-right text-xs text-rose-500 group-hover:translate-x-1 transition-transform"></i>
+                </button>
+              </div>
+            )}
           </div>
 
           {/* ================= NÚT ĐĂNG XUẤT TÀI KHOẢN ================= */}

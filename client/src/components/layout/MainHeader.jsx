@@ -18,6 +18,7 @@ export default function MainHeader({
   onNavigateHotels,
   onNavigateTours,
   onNavigateCombos,
+  onNavigateAdmin,
   currentPath = "#catalog-section",
 }) {
   const menuItems = [
@@ -177,22 +178,36 @@ export default function MainHeader({
 
               {/* Customer Account / Auth */}
               {currentUser ? (
-                <button
-                  type="button"
-                  onClick={() => onOpenAccount && onOpenAccount()}
-                  className="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 font-semibold px-2 pr-3 py-1.5 rounded-full text-sm shadow-sm transition border border-slate-200 group"
-                  title="Quản lý tài khoản cá nhân & Đơn hàng"
-                >
-                  <div className="w-7 h-7 rounded-full bg-brand-blue/10 text-brand-blue flex items-center justify-center text-xs font-bold group-hover:bg-brand-blue group-hover:text-white transition-colors">
-                    {currentUser.fullName
-                      ? currentUser.fullName.charAt(0).toUpperCase()
-                      : "U"}
-                  </div>
-                  <span className="hidden sm:inline font-semibold capitalize">
-                    {currentUser.fullName.toLowerCase()}
-                  </span>
-                  <i className="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:translate-x-0.5 transition-transform"></i>
-                </button>
+                <div className="flex items-center gap-2">
+                  {currentUser.role === "ADMIN" && (
+                    <button
+                      type="button"
+                      onClick={() => onNavigateAdmin && onNavigateAdmin()}
+                      className="inline-flex items-center gap-1.5 bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white font-bold px-3 py-1.5 rounded-full text-xs shadow-sm transition-all"
+                      title="Chuyển sang Trang Quản Trị Hệ Thống (Admin Console)"
+                    >
+                      <i className="fa-solid fa-shield-halved text-xs"></i>
+                      <span className="hidden sm:inline">Trang Admin</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => onOpenAccount && onOpenAccount()}
+                    className="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 font-semibold px-2 pr-3 py-1.5 rounded-full text-sm shadow-sm transition border border-slate-200 group"
+                    title="Quản lý tài khoản cá nhân & Đơn hàng"
+                  >
+                    <div className="w-7 h-7 rounded-full bg-brand-blue/10 text-brand-blue flex items-center justify-center text-xs font-bold group-hover:bg-brand-blue group-hover:text-white transition-colors">
+                      {currentUser.fullName
+                        ? currentUser.fullName.charAt(0).toUpperCase()
+                        : "U"}
+                    </div>
+                    <span className="hidden sm:inline font-semibold capitalize">
+                      {currentUser.fullName.toLowerCase()}
+                    </span>
+                    <i className="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:translate-x-0.5 transition-transform"></i>
+                  </button>
+                </div>
               ) : (
                 <div className="flex items-center gap-2">
                   <button
