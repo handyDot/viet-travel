@@ -149,6 +149,17 @@ const combosProxy = createReverseProxy({
 });
 app.use('/api/combos', combosProxy);
 
+// Direct Banners Forwarding cho Frontend & Admin
+const bannersProxy = createReverseProxy({
+  serviceId: 'catalog-service',
+  serviceName: 'Catalog Service (Banners Direct)',
+  targetUrl: process.env.CATALOG_SERVICE_URL,
+  gatewayPrefix: '/api/banners',
+  downstreamPrefix: '/catalog/banners',
+  fallbackApp: catalogApp
+});
+app.use('/api/banners', bannersProxy);
+
 // 4.3 Itinerary Service Proxy (AI Planner, Circuit Breaker, Redis Cache - Port 5003)
 const itineraryProxy = createReverseProxy({
   serviceId: 'itinerary-service',

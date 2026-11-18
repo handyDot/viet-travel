@@ -55,7 +55,11 @@ import {
 import { HotelSearchWidget, HotelSearchResultsView } from "./components/hotel";
 
 // 11. Tour Search & Listing Components
-import { TourSearchWidget, TourSearchResultsView } from "./components/tour";
+import {
+  TourSearchWidget,
+  TourSearchResultsView,
+  TourQuickViewModal,
+} from "./components/tour";
 
 // 12. Combo Deals Components
 import { ComboSearchWidget, ComboSearchResultsView } from "./components/combo";
@@ -96,6 +100,7 @@ export default function App() {
 
   // Modals state
   const [selectedTour, setSelectedTour] = useState(null);
+  const [introTour, setIntroTour] = useState(null);
   const [showBookingsModal, setShowBookingsModal] = useState(false);
   const [showItineraryModal, setShowItineraryModal] = useState(false);
   const [paymentOrder, setPaymentOrder] = useState(null);
@@ -563,7 +568,7 @@ export default function App() {
             <>
               {renderCustomerHeader()}
               <main className="flex-1">
-                <HeroPromoBanners onSelectTour={(t) => setSelectedTour(t)} />
+                <HeroPromoBanners onSelectTour={(t) => setIntroTour(t)} />
                 <DestinationCatalogView
                   onSelectDestination={(dest) =>
                     showToast(`📍 Đã chọn điểm đến: ${dest.name}`)
@@ -831,6 +836,19 @@ export default function App() {
           }
         }}
       />
+
+      {/* Modal Giới Thiệu Tour Chi Tiết (Tour Quick View / Intro) */}
+      {introTour && (
+        <TourQuickViewModal
+          tour={introTour}
+          isOpen={Boolean(introTour)}
+          onClose={() => setIntroTour(null)}
+          onBookNow={(tour) => {
+            setIntroTour(null);
+            setSelectedTour(tour);
+          }}
+        />
+      )}
 
       {/* Modal Đặt Tour (Booking Service) */}
       {selectedTour && (

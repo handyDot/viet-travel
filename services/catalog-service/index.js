@@ -78,7 +78,20 @@ const seedMongoCollections = async () => {
         { upsert: true }
       );
     }
-    console.log(`🍃 [Catalog Service] Đã đồng bộ đầy đủ dữ liệu CSDL MongoDB (Hotels: ${hotels.length}, Destinations: ${destinations.length}, Tours: ${tours.length}, Combos: ${combos.length})!`);
+
+    // 5. Banners Collection: Đồng bộ CSDL MongoDB
+    const bannersColl = mongoDb.collection('banners');
+    const existingBannersCount = await bannersColl.countDocuments();
+    if (existingBannersCount === 0) {
+      for (const b of banners) {
+        await bannersColl.updateOne(
+          { id: b.id },
+          { $set: { ...b } },
+          { upsert: true }
+        );
+      }
+    }
+    console.log(`🍃 [Catalog Service] Đã đồng bộ đầy đủ dữ liệu CSDL MongoDB (Hotels: ${hotels.length}, Destinations: ${destinations.length}, Tours: ${tours.length}, Combos: ${combos.length}, Banners: ${banners.length})!`);
   } catch (seedErr) {
     console.warn('⚠️ [Catalog Service] Seed MongoDB error:', seedErr.message);
   }
@@ -386,6 +399,160 @@ const tours = [
     ]
   }
 ];
+
+// ==============================================================================
+// DANH SÁCH BANNER QUẢNG CÁO HERO PROMO (ĐỘNG, QUẢN TRỊ VIÊN CÓ THỂ CHỈNH SỬA)
+// ==============================================================================
+const defaultBanners = [
+  {
+    id: "banner-1",
+    title: "Hà Nội - Ahmedabad",
+    subtitle: "Hành trình huyền bí & di sản thế giới",
+    badge: "Khám phá cung đường vàng",
+    badgeIcon: "fa-plane-departure",
+    bgGradient: "from-amber-700 via-amber-600 to-yellow-600",
+    price: 22990000,
+    priceDisplay: "22.99 triệu",
+    originalPrice: 26990000,
+    buttonText: "Đặt ngay",
+    hotline: "1800 646 888",
+    image: "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=800&q=80",
+    watermarkIcon: "fa-plane",
+    isActive: true,
+    sortOrder: 1,
+    tourId: 101,
+    tour: {
+      id: 101,
+      code: "NDSGN846",
+      title: "Hà Nội - Ahmedabad: Hành trình huyền bí & Di sản thế giới",
+      location: "Ấn Độ",
+      category: "Châu Á",
+      price: 22990000,
+      originalPrice: 26990000,
+      duration: "5 ngày 4 đêm",
+      departure: "Hà Nội",
+      transport: "Máy bay khứ hồi & Xe du lịch 5 sao",
+      rating: 4.9,
+      reviewsCount: 86,
+      availableSeats: 6,
+      tier: "Cao cấp",
+      esg: 85,
+      lei: 88,
+      image: "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=800&q=80",
+      images: [
+        "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=800&q=80",
+        "https://images.unsplash.com/photo-1548013146-72479768bada?auto=format&fit=crop&w=800&q=80"
+      ],
+      description: "Khám phá cung đường vàng Ấn Độ với đền đài nguy nga, thành phố di sản thế giới Ahmedabad và trải nghiệm văn hoá độc đáo.",
+      highlights: [
+        "Vé máy bay khứ hồi thẳng",
+        "Khách sạn 4-5 sao trung tâm",
+        "Tham quan di sản UNESCO",
+        "Bảo hiểm du lịch quốc tế 1 tỷ đồng"
+      ],
+      departureDates: ["2026-12-15", "2026-12-28", "2027-01-10"]
+    }
+  },
+  {
+    id: "banner-2",
+    title: "Mùa Đông Cổ Tích Nước Nga",
+    subtitle: "Matxcơva - Saint Petersburg lộng lẫy",
+    badge: "Miễn Visa Đến 30 Ngày",
+    badgeIcon: "fa-passport",
+    bgGradient: "from-sky-800 via-blue-700 to-cyan-700",
+    price: 68990000,
+    priceDisplay: "68.99 triệu",
+    originalPrice: 75000000,
+    buttonText: "Nhận quà tặng",
+    hotline: "1800 646 888",
+    image: "https://images.unsplash.com/photo-1513622470522-26c3c8a854bc?auto=format&fit=crop&w=800&q=80",
+    watermarkIcon: "fa-snowflake",
+    isActive: true,
+    sortOrder: 2,
+    tourId: 102,
+    tour: {
+      id: 102,
+      code: "EURRU920",
+      title: "Mùa Đông Cổ Tích Nước Nga: Matxcơva - Saint Petersburg",
+      location: "Nga",
+      category: "Châu Âu",
+      price: 68990000,
+      originalPrice: 75000000,
+      duration: "8 ngày 7 đêm",
+      departure: "Hà Nội / TP.HCM",
+      transport: "Hàng không quốc tế & Tàu cao tốc Sapsan",
+      rating: 5.0,
+      reviewsCount: 112,
+      availableSeats: 4,
+      tier: "Thượng lưu",
+      esg: 89,
+      lei: 91,
+      image: "https://images.unsplash.com/photo-1513622470522-26c3c8a854bc?auto=format&fit=crop&w=800&q=80",
+      images: [
+        "https://images.unsplash.com/photo-1513622470522-26c3c8a854bc?auto=format&fit=crop&w=800&q=80",
+        "https://images.unsplash.com/photo-1547448415-e9f5b28e570d?auto=format&fit=crop&w=800&q=80"
+      ],
+      description: "Hành trình cổ tích tuyết trắng qua Quảng Trường Đỏ, Điện Kremlin và Cung điện Mùa Đông Hermitage lộng lẫy.",
+      highlights: [
+        "Miễn visa du lịch",
+        "Thưởng thức vũ kịch Ba-lê Hoàng Gia",
+        "Khách sạn trung tâm 5 sao",
+        "Trải nghiệm tàu cao tốc Sapsan"
+      ],
+      departureDates: ["2026-12-20", "2027-01-05", "2027-01-20"]
+    }
+  },
+  {
+    id: "banner-3",
+    title: "Di Sản Miền Trung Huyền Thoại",
+    subtitle: "Đà Nẵng - Hội An - Bà Nà Hills - Cố Đô Huế",
+    badge: "Ưu Đãi Hè 2026 - Giảm 25%",
+    badgeIcon: "fa-fire",
+    bgGradient: "from-emerald-800 via-teal-700 to-cyan-700",
+    price: 4990000,
+    priceDisplay: "4.99 triệu",
+    originalPrice: 6500000,
+    buttonText: "Khám phá ngay",
+    hotline: "1800 646 888",
+    image: "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=800&q=80",
+    watermarkIcon: "fa-mountain-sun",
+    isActive: true,
+    sortOrder: 3,
+    tourId: 103,
+    tour: {
+      id: 103,
+      code: "MTDAD502",
+      title: "Hành Trình Di Sản Miền Trung: Đà Nẵng - Hội An - Bà Nà Hills - Huế",
+      location: "Miền Trung",
+      category: "Trong nước",
+      price: 4990000,
+      originalPrice: 6500000,
+      duration: "4 ngày 3 đêm",
+      departure: "Hà Nội / TP.HCM",
+      transport: "Máy bay & Xe du lịch cao cấp",
+      rating: 4.95,
+      reviewsCount: 240,
+      availableSeats: 10,
+      tier: "Tiêu chuẩn 4*",
+      esg: 88,
+      lei: 85,
+      image: "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=800&q=80",
+      images: [
+        "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=800&q=80"
+      ],
+      description: "Thưởng ngoạn Cầu Vàng Bà Nà Hills, phố cổ Hội An lung linh đèn lồng và Quần thể di tích Cố đô Huế linh thiêng.",
+      highlights: [
+        "Vé cáp treo Bà Nà Hills khứ hồi",
+        "Thưởng thức ẩm thực Cung đình Huế",
+        "Nghỉ dưỡng khách sạn 4 sao gần biển",
+        "Du thuyền sông Hàn xem cầu Rồng phun lửa"
+      ],
+      departureDates: ["2026-12-10", "2026-12-24", "2027-01-08"]
+    }
+  }
+];
+
+let banners = JSON.parse(JSON.stringify(defaultBanners));
 
 // ==============================================================================
 // DANH SÁCH COMBO TIẾT KIỆM (VÉ MÁY BAY / XE + KHÁCH SẠN / RESORT CAO CẤP)
@@ -2183,6 +2350,137 @@ app.get('/catalog/combos/:id', handleGetComboById);
 app.get('/combos/:id', handleGetComboById);
 
 // ==============================================================================
+// 3.5 HERO PROMO BANNERS API (QUẢN LÝ BANNER ĐỘNG CHO TRANG CHỦ & ADMIN)
+// ==============================================================================
+
+const handleGetBanners = async (req, res) => {
+  const includeAll = req.query.all === 'true' || req.query.scope === 'admin';
+  try {
+    if (isMongoConnected && mongoDb) {
+      const query = includeAll ? {} : { isActive: { $ne: false } };
+      const dbBanners = await mongoDb.collection('banners').find(query).sort({ sortOrder: 1 }).toArray();
+      if (dbBanners && dbBanners.length > 0) {
+        return res.json({ success: true, count: dbBanners.length, data: dbBanners });
+      }
+    }
+  } catch (err) {
+    console.warn('⚠️ [Catalog Service] Lỗi truy vấn MongoDB banners, dùng in-memory fallback:', err.message);
+  }
+  const result = includeAll ? banners : banners.filter(b => b.isActive !== false);
+  res.json({ success: true, count: result.length, data: result });
+};
+
+const handleGetBannerById = async (req, res) => {
+  const { id } = req.params;
+  try {
+    if (isMongoConnected && mongoDb) {
+      const item = await mongoDb.collection('banners').findOne({ id });
+      if (item) return res.json({ success: true, data: item });
+    }
+  } catch (err) {}
+  const fallback = banners.find(b => b.id === id);
+  if (!fallback) return res.status(404).json({ success: false, message: 'Không tìm thấy banner' });
+  res.json({ success: true, data: fallback });
+};
+
+const handleCreateBanner = async (req, res) => {
+  const newBanner = {
+    id: req.body.id || `banner-${Date.now()}`,
+    title: req.body.title || 'Tour Khuyến Mãi Mới',
+    subtitle: req.body.subtitle || 'Khám phá hành trình tuyệt vời',
+    badge: req.body.badge || 'Ưu Đãi Đặc Biệt',
+    badgeIcon: req.body.badgeIcon || 'fa-tag',
+    bgGradient: req.body.bgGradient || 'from-amber-700 via-amber-600 to-yellow-600',
+    price: Number(req.body.price) || 0,
+    priceDisplay: req.body.priceDisplay || (req.body.price ? `${(Number(req.body.price) / 1000000).toFixed(2)} triệu` : 'Liên hệ'),
+    originalPrice: Number(req.body.originalPrice) || 0,
+    buttonText: req.body.buttonText || 'Đặt ngay',
+    hotline: req.body.hotline || '1800 646 888',
+    image: req.body.image || 'https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=800&q=80',
+    watermarkIcon: req.body.watermarkIcon || 'fa-plane',
+    isActive: req.body.isActive !== false,
+    sortOrder: Number(req.body.sortOrder) || (banners.length + 1),
+    tourId: req.body.tourId || (req.body.tour ? req.body.tour.id : null),
+    tour: req.body.tour || null,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+
+  banners.push(newBanner);
+
+  if (isMongoConnected && mongoDb) {
+    try {
+      await mongoDb.collection('banners').insertOne({ ...newBanner });
+    } catch (err) {
+      console.warn('⚠️ [Catalog Service] Lưu banner vào MongoDB lỗi:', err.message);
+    }
+  }
+
+  res.status(201).json({ success: true, message: 'Đã tạo banner quảng cáo thành công', data: newBanner });
+};
+
+const handleUpdateBanner = async (req, res) => {
+  const { id } = req.params;
+  const updateData = { ...req.body, updatedAt: new Date().toISOString() };
+  delete updateData._id;
+
+  const idx = banners.findIndex(b => b.id === id);
+  if (idx !== -1) {
+    banners[idx] = { ...banners[idx], ...updateData };
+  }
+
+  if (isMongoConnected && mongoDb) {
+    try {
+      await mongoDb.collection('banners').updateOne({ id }, { $set: updateData }, { upsert: true });
+    } catch (err) {
+      console.warn('⚠️ [Catalog Service] Cập nhật MongoDB banner lỗi:', err.message);
+    }
+  }
+
+  const updated = banners.find(b => b.id === id) || updateData;
+  res.json({ success: true, message: 'Cập nhật banner thành công', data: updated });
+};
+
+const handleDeleteBanner = async (req, res) => {
+  const { id } = req.params;
+  banners = banners.filter(b => b.id !== id);
+
+  if (isMongoConnected && mongoDb) {
+    try {
+      await mongoDb.collection('banners').deleteOne({ id });
+    } catch (err) {}
+  }
+  res.json({ success: true, message: 'Đã xóa banner thành công' });
+};
+
+const handleResetBanners = async (req, res) => {
+  banners = JSON.parse(JSON.stringify(defaultBanners));
+  if (isMongoConnected && mongoDb) {
+    try {
+      const coll = mongoDb.collection('banners');
+      await coll.deleteMany({});
+      for (const b of banners) {
+        await coll.insertOne({ ...b });
+      }
+    } catch (err) {}
+  }
+  res.json({ success: true, message: 'Đã khôi phục các banner mặc định', data: banners });
+};
+
+app.get('/catalog/banners', handleGetBanners);
+app.get('/banners', handleGetBanners);
+app.get('/catalog/banners/:id', handleGetBannerById);
+app.get('/banners/:id', handleGetBannerById);
+app.post('/catalog/banners', handleCreateBanner);
+app.post('/banners', handleCreateBanner);
+app.put('/catalog/banners/:id', handleUpdateBanner);
+app.put('/banners/:id', handleUpdateBanner);
+app.delete('/catalog/banners/:id', handleDeleteBanner);
+app.delete('/banners/:id', handleDeleteBanner);
+app.post('/catalog/banners/reset', handleResetBanners);
+app.post('/banners/reset', handleResetBanners);
+
+// ==============================================================================
 // 4. HEALTH CHECK & ENTRY POINT
 // ==============================================================================
 
@@ -2191,6 +2489,7 @@ app.get('/health', async (req, res) => {
   let dbDestinationsCount = destinations.length;
   let dbToursCount = tours.length;
   let dbCombosCount = combos.length;
+  let dbBannersCount = banners.length;
 
   if (isMongoConnected && mongoDb) {
     try {
@@ -2198,6 +2497,7 @@ app.get('/health', async (req, res) => {
       dbDestinationsCount = await mongoDb.collection('destinations').countDocuments();
       dbToursCount = await mongoDb.collection('tours').countDocuments();
       dbCombosCount = await mongoDb.collection('combos').countDocuments();
+      dbBannersCount = await mongoDb.collection('banners').countDocuments();
     } catch (e) {}
   }
 
@@ -2211,7 +2511,8 @@ app.get('/health', async (req, res) => {
       destinationsCount: dbDestinationsCount,
       restaurantsCount: restaurants.length,
       toursCount: dbToursCount,
-      combosCount: dbCombosCount
+      combosCount: dbCombosCount,
+      bannersCount: dbBannersCount
     },
     port: process.env.PORT || 5002,
     timestamp: new Date().toISOString()

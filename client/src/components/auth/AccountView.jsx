@@ -260,8 +260,8 @@ export default function AccountView({
                 </h1>
                 <span className="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black uppercase tracking-wider shadow-xs">
                   {currentUser?.role === "ADMIN"
-                    ? "🛡️ Quản trị viên"
-                    : "⭐ Khách hàng"}
+                    ? "Quản trị viên"
+                    : "Khách hàng"}
                 </span>
               </div>
               <p className="text-xs sm:text-sm text-blue-100/90 mt-1 flex items-center gap-3 flex-wrap">
@@ -278,25 +278,13 @@ export default function AccountView({
               </p>
             </div>
           </div>
-
-          <div className="flex items-center gap-2">
-            <div className="text-right sm:text-left bg-white/10 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-white/15">
-              <span className="text-[10px] text-blue-200 block uppercase font-bold tracking-wider">
-                Hạng tài khoản
-              </span>
-              <span className="text-sm font-black text-amber-300 flex items-center gap-1">
-                <i className="fa-solid fa-crown text-xs"></i>
-                Bạch Kim (Ưu đãi 15%)
-              </span>
-            </div>
-          </div>
         </div>
       </div>
 
       {/* Main Grid: Left Sidebar Navigation & Right Content Panels */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* ================= LEFT SIDEBAR NAVIGATION ================= */}
-        <aside className="lg:col-span-4 bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between min-h-[500px]">
+        {/* ================= LEFT SIDEBAR NAVIGATION (STICKY SIDEBAR) ================= */}
+        <aside className="lg:col-span-4 bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs flex flex-col lg:sticky lg:top-[152px] z-10 self-start">
           <div>
             <div className="pb-4 mb-4 border-b border-slate-100">
               <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider block">
@@ -425,12 +413,12 @@ export default function AccountView({
             </nav>
           </div>
 
-          {/* ================= NÚT ĐĂNG XUẤT Ở DƯỚI CÙNG (THAY THẾ NÚT CŨ) ================= */}
-          <div className="pt-6 mt-8 border-t border-slate-100">
+          {/* ================= NÚT ĐĂNG XUẤT TÀI KHOẢN ================= */}
+          <div className="pt-3.5 mt-3.5 border-t border-slate-100">
             <button
               type="button"
               onClick={onLogout}
-              className="w-full py-3 px-4 rounded-2xl bg-rose-50 hover:bg-rose-100/90 text-rose-700 font-bold text-xs sm:text-sm transition-all border border-rose-200/60 flex items-center justify-center gap-2 group shadow-2xs"
+              className="w-full py-3 px-4 rounded-2xl bg-rose-50 hover:bg-rose-100/90 text-rose-700 font-bold text-xs sm:text-sm transition-all border border-rose-200/60 flex items-center justify-center gap-2 group shadow-2xs cursor-pointer"
               title="Đăng xuất khỏi tài khoản này"
             >
               <i className="fa-solid fa-right-from-bracket group-hover:-translate-x-0.5 transition-transform"></i>
@@ -546,10 +534,6 @@ export default function AccountView({
                       className="w-full pl-10 pr-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-500 cursor-not-allowed font-medium"
                     />
                   </div>
-                  <span className="text-[10px] text-emerald-600 font-semibold mt-1 inline-flex items-center gap-1">
-                    <i className="fa-solid fa-circle-check"></i> Email đã được
-                    xác thực chính chủ
-                  </span>
                 </div>
 
                 {/* Hàng 3: Tỉnh / Thành & Quận / Huyện (Đồng bộ 34 tỉnh thành 2025) */}
