@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+} from "react";
 
 const SLIDE_DURATION_MS = 6000;
 
@@ -220,7 +226,11 @@ function inferTone(banner) {
   if (grad.includes("sky") || grad.includes("blue") || grad.includes("cyan")) {
     return TONE_STYLES.cyan;
   }
-  if (grad.includes("pink") || grad.includes("rose") || grad.includes("purple")) {
+  if (
+    grad.includes("pink") ||
+    grad.includes("rose") ||
+    grad.includes("purple")
+  ) {
     return TONE_STYLES.pink;
   }
   if (grad.includes("emerald") || grad.includes("teal")) {
@@ -254,7 +264,10 @@ export default function HeroPromoBanners({ onSelectTour }) {
           setBanners(FALLBACK_BANNERS);
         }
       } catch (err) {
-        console.warn("⚠️ [HeroPromoBanners] Dùng fallback banner mặc định:", err.message);
+        console.warn(
+          "[HeroPromoBanners] Dùng fallback banner mặc định:",
+          err.message,
+        );
         if (isMounted) {
           setBanners(FALLBACK_BANNERS);
         }
@@ -446,9 +459,13 @@ export default function HeroPromoBanners({ onSelectTour }) {
             const tone = inferTone(banner);
             const hasNumericPrice = Number(banner.price) > 0;
             const hasDiscount =
-              hasNumericPrice && Number(banner.originalPrice) > Number(banner.price);
+              hasNumericPrice &&
+              Number(banner.originalPrice) > Number(banner.price);
             const discountPercent = hasDiscount
-              ? Math.round((1 - Number(banner.price) / Number(banner.originalPrice)) * 100)
+              ? Math.round(
+                  (1 - Number(banner.price) / Number(banner.originalPrice)) *
+                    100,
+                )
               : 0;
 
             const remainingCountdown =
@@ -458,7 +475,9 @@ export default function HeroPromoBanners({ onSelectTour }) {
 
             const secondaryText =
               banner.secondaryBadge ||
-              (banner.tour?.tier ? `★ Hạng ${banner.tour.tier} • ${banner.tour.duration || ""}`.trim() : "");
+              (banner.tour?.tier
+                ? `★ Hạng ${banner.tour.tier} • ${banner.tour.duration || ""}`.trim()
+                : "");
 
             const rightBadgeText =
               banner.dealBadge ||
@@ -478,7 +497,8 @@ export default function HeroPromoBanners({ onSelectTour }) {
                 {/* Background Image with Ken-burns effect & gradient fallback */}
                 <div
                   className={`slide-bg absolute inset-0 w-full h-full overflow-hidden bg-gradient-to-r ${
-                    banner.bgGradient || "from-slate-900 via-slate-800 to-slate-900"
+                    banner.bgGradient ||
+                    "from-slate-900 via-slate-800 to-slate-900"
                   }`}
                 >
                   {banner.image && (
@@ -505,7 +525,9 @@ export default function HeroPromoBanners({ onSelectTour }) {
                         className={`inline-flex items-center gap-1.5 bg-gradient-to-r ${tone.primaryBadge} font-black text-xs px-3.5 py-1.5 rounded-full shadow-lg tracking-wider uppercase`}
                       >
                         {banner.badgeIcon && (
-                          <i className={`fa-solid ${banner.badgeIcon} text-[11px]`} />
+                          <i
+                            className={`fa-solid ${banner.badgeIcon} text-[11px]`}
+                          />
                         )}
                         <span>{banner.badge}</span>
                       </span>
@@ -524,7 +546,9 @@ export default function HeroPromoBanners({ onSelectTour }) {
                   <div className="flex items-center gap-3 ml-auto">
                     {banner.hotline && (
                       <div className="hidden sm:inline-flex items-center gap-2 bg-black/40 backdrop-blur-md border border-white/20 text-white text-xs px-3.5 py-1.5 rounded-full">
-                        <i className={`fa-solid fa-phone-volume ${tone.phoneIcon} animate-pulse`} />
+                        <i
+                          className={`fa-solid fa-phone-volume ${tone.phoneIcon} animate-pulse`}
+                        />
                         <span>{banner.hotline} (24/7)</span>
                       </div>
                     )}
@@ -571,7 +595,11 @@ export default function HeroPromoBanners({ onSelectTour }) {
                         {hasNumericPrice ? (
                           <span className="text-2xl sm:text-3xl font-extrabold text-white">
                             {Number(banner.price).toLocaleString("vi-VN")}{" "}
-                            <span className={`text-sm font-semibold ${tone.priceAccent}`}>₫</span>
+                            <span
+                              className={`text-sm font-semibold ${tone.priceAccent}`}
+                            >
+                              ₫
+                            </span>
                           </span>
                         ) : (
                           <span className="text-2xl sm:text-3xl font-extrabold text-white">
@@ -585,7 +613,10 @@ export default function HeroPromoBanners({ onSelectTour }) {
                           </span>
                         ) : hasDiscount ? (
                           <span className="text-xs text-slate-300 line-through">
-                            {Number(banner.originalPrice).toLocaleString("vi-VN")} ₫
+                            {Number(banner.originalPrice).toLocaleString(
+                              "vi-VN",
+                            )}{" "}
+                            ₫
                           </span>
                         ) : null}
                       </div>
@@ -637,33 +668,6 @@ export default function HeroPromoBanners({ onSelectTour }) {
             >
               <i className="fa-solid fa-chevron-right text-sm" />
             </button>
-
-            {/* Indicators & Slide Counter */}
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="absolute bottom-5 right-6 sm:right-10 z-30 flex items-center gap-2.5 bg-black/40 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/15"
-            >
-              {activeBanners.map((b, idx) => (
-                <button
-                  key={b.id || idx}
-                  type="button"
-                  aria-label={`Đi tới slide ${idx + 1}`}
-                  onClick={() => showSlide(idx)}
-                  className={`slider-dot h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                    idx === safeIndex
-                      ? "w-6 bg-brand-red"
-                      : "w-2 bg-white/50 hover:bg-white"
-                  }`}
-                />
-              ))}
-              <span
-                id="slide-counter"
-                className="text-[11px] font-mono text-white/90 ml-1 font-bold"
-              >
-                {String(safeIndex + 1).padStart(2, "0")} /{" "}
-                {String(totalSlides).padStart(2, "0")}
-              </span>
-            </div>
 
             {/* Slim Auto-play Progress Bar along bottom */}
             <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/20 z-30 overflow-hidden">

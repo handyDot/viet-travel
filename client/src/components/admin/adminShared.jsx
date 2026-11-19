@@ -1,0 +1,301 @@
+import React, { useState, useEffect, useMemo } from "react";
+import { CheckCircle2, Clock, XCircle, Search, Inbox } from "lucide-react";
+
+export const STATUS_TONES = {
+  emerald: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+  amber: "bg-amber-50 text-amber-800 ring-amber-600/20",
+  rose: "bg-rose-50 text-rose-700 ring-rose-600/20",
+  slate: "bg-slate-100 text-slate-600 ring-slate-500/20",
+};
+
+export const STATUS_META = {
+  CONFIRMED: { label: "Đã xác nhận", tone: "emerald", icon: CheckCircle2 },
+  SUCCESS: { label: "Thành công", tone: "emerald", icon: CheckCircle2 },
+  PENDING_PAYMENT: { label: "Chờ thanh toán", tone: "amber", icon: Clock },
+  INITIATED: { label: "Đang xử lý", tone: "amber", icon: Clock },
+  CANCELLED: { label: "Đã hủy", tone: "slate", icon: XCircle },
+  EXPIRED: { label: "Hết hạn", tone: "slate", icon: XCircle },
+  FAILED: { label: "Thất bại", tone: "rose", icon: XCircle },
+};
+
+export function formatPrice(amount) {
+  return new Intl.NumberFormat("vi-VN", {
+    style: "currency",
+    currency: "VND",
+  }).format(amount || 0);
+}
+
+export function statusLabel(status) {
+  return STATUS_META[status]?.label || status;
+}
+
+export function StatusBadge({ status }) {
+  const meta = STATUS_META[status] || {
+    label: status || "Không rõ",
+    tone: "slate",
+    icon: XCircle,
+  };
+  const Icon = meta.icon;
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ring-1 ring-inset whitespace-nowrap ${STATUS_TONES[meta.tone]}`}
+    >
+      <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+      {meta.label}
+    </span>
+  );
+}
+
+export function EmptyState({ icon: Icon = Inbox, title, hint }) {
+  return (
+    <div className="flex flex-col items-center text-center py-14 px-6">
+      <div className="w-11 h-11 rounded-full bg-slate-100 flex items-center justify-center mb-3">
+        <Icon className="w-5 h-5 text-slate-400" />
+      </div>
+      <p className="font-semibold text-slate-800">{title}</p>
+      {hint && <p className="text-sm text-slate-500 mt-1 max-w-sm">{hint}</p>}
+    </div>
+  );
+}
+
+export function TableToolbar({
+  search,
+  onSearch,
+  placeholder,
+  status,
+  onStatus,
+  options,
+}) {
+  return (
+    <div className="flex flex-col sm:flex-row gap-2">
+      <label className="relative block">
+        <span className="sr-only">Tìm kiếm</span>
+        <Search
+          className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"
+          aria-hidden="true"
+        />
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => onSearch(e.target.value)}
+          placeholder={placeholder}
+          className="w-full sm:w-72 pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
+        />
+      </label>
+      {options.length > 1 && (
+        <select
+          aria-label="Lọc theo trạng thái"
+          value={status}
+          onChange={(e) => onStatus(e.target.value)}
+          className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 cursor-pointer"
+        >
+          {options.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      )}
+    </div>
+  );
+}
+
+export function DataTable({
+  title,
+  subtitle,
+  toolbar,
+  columns,
+  rows,
+  rowKey,
+  loading,
+  empty,
+}) {
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="px-5 py-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div>
+          <h3 className="font-bold text-slate-900">{title}</h3>
+          <p className="text-sm text-slate-500">{subtitle}</p>
+        </div>
+        {toolbar}
+      </div>
+      <div className="overflow-auto max-h-[70vh]">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-slate-50 text-slate-500 text-xs font-semibold sticky top-0 z-10">
+            <tr>
+              {columns.map((c) => (
+                <th
+                  key={c.key}
+                  scope="col"
+                  className={`px-5 py-3 whitespace-nowrap ${c.align === "right" ? "text-right" : ""}`}
+                >
+                  {c.header}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {loading ? (
+              Array.from({ length: 5 }).map((_, i) => (
+                <tr key={i}>
+                  {columns.map((c) => (
+                    <td key={c.key} className="px-5 py-4">
+                      <div className="h-4 rounded bg-slate-100 animate-pulse motion-reduce:animate-none" />
+                    </td>
+                  ))}
+                </tr>
+              ))
+            ) : rows.length === 0 ? (
+              <tr>
+                <td colSpan={columns.length}>
+                  <EmptyState title={empty.title} hint={empty.hint} />
+                </td>
+              </tr>
+            ) : (
+              rows.map((row) => (
+                <tr
+                  key={rowKey(row)}
+                  className="hover:bg-slate-50/70 transition-colors"
+                >
+                  {columns.map((c) => (
+                    <td
+                      key={c.key}
+                      className={`px-5 py-3.5 text-slate-700 ${c.align === "right" ? "text-right" : ""}`}
+                    >
+                      {c.render(row)}
+                    </td>
+                  ))}
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Shared filter hook for admin table tabs (search + status/role dropdown).
+ */
+export function useTableFilter(
+  rows,
+  { getSearchValues, filterKey = "status", getOptionLabel = statusLabel, noun },
+) {
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+
+  const q = search.trim().toLowerCase();
+  const hasFilter = Boolean(q) || statusFilter !== "ALL";
+
+  const filteredRows = useMemo(
+    () =>
+      rows.filter((row) => {
+        const matchesQuery =
+          !q ||
+          getSearchValues(row).some((v) =>
+            String(v ?? "")
+              .toLowerCase()
+              .includes(q),
+          );
+        const matchesFilter =
+          statusFilter === "ALL" || row[filterKey] === statusFilter;
+        return matchesQuery && matchesFilter;
+      }),
+    [rows, q, statusFilter, filterKey, getSearchValues],
+  );
+
+  const options = useMemo(
+    () => [
+      ["ALL", "Tất cả"],
+      ...[...new Set(rows.map((r) => r[filterKey]).filter(Boolean))].map((v) => [
+        v,
+        getOptionLabel(v),
+      ]),
+    ],
+    [rows, filterKey, getOptionLabel],
+  );
+
+  const subtitle =
+    filteredRows.length === rows.length
+      ? `${rows.length} ${noun}`
+      : `${filteredRows.length} / ${rows.length} ${noun}`;
+
+  const empty = {
+    title: hasFilter ? "Không tìm thấy kết quả phù hợp" : "Chưa có dữ liệu",
+    hint: hasFilter
+      ? "Thử đổi từ khóa hoặc bỏ bộ lọc trạng thái."
+      : "Dữ liệu sẽ xuất hiện ở đây khi hệ thống ghi nhận.",
+  };
+
+  return {
+    search,
+    setSearch,
+    statusFilter,
+    setStatusFilter,
+    filteredRows,
+    options,
+    subtitle,
+    empty,
+  };
+}
+
+export function ConfirmDialog({ state, onClose }) {
+  useEffect(() => {
+    if (!state) return undefined;
+    const onKey = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [state, onClose]);
+
+  if (!state) return null;
+  return (
+    <div
+      className="fixed inset-0 z-[60] bg-slate-950/60 flex items-center justify-center p-4"
+      onClick={onClose}
+    >
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="confirm-title"
+        aria-describedby="confirm-desc"
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3 id="confirm-title" className="text-lg font-bold text-slate-900">
+          {state.title}
+        </h3>
+        <p id="confirm-desc" className="text-sm text-slate-600 mt-2">
+          {state.message}
+        </p>
+        <div className="mt-6 flex justify-end gap-2">
+          <button
+            type="button"
+            autoFocus
+            onClick={onClose}
+            className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-sm font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+          >
+            Hủy
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const run = state.onConfirm;
+              onClose();
+              run();
+            }}
+            className={`px-4 py-2.5 rounded-xl text-white text-sm font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+              state.danger
+                ? "bg-rose-600 hover:bg-rose-700 focus-visible:ring-rose-500"
+                : "bg-slate-900 hover:bg-slate-800 focus-visible:ring-slate-500"
+            }`}
+          >
+            {state.confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
