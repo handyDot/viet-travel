@@ -36,29 +36,41 @@ import AdminSidebar from "./AdminSidebar";
 
 const PRESET_IMAGES = [
   {
-    label: "Ấn Độ Ahmedabad",
-    url: "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=800&q=80",
-  },
-  {
-    label: "Nước Nga Tuyết Trắng",
-    url: "https://images.unsplash.com/photo-1513622470522-26c3c8a854bc?auto=format&fit=crop&w=800&q=80",
-  },
-  {
-    label: "Đà Nẵng & Bà Nà",
-    url: "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=800&q=80",
-  },
-  {
     label: "Vịnh Hạ Long",
-    url: "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=800&q=80",
-  },
-  {
-    label: "Sa Pa Ruộng Bậc Thang",
-    url: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80",
+    url: "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1600&q=85",
   },
   {
     label: "Phú Quốc Biển Ngọc",
-    url: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80",
+    url: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1600&q=85",
   },
+  {
+    label: "Nhật Bản Hoa Anh Đào",
+    url: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1600&q=85",
+  },
+  {
+    label: "Đà Nẵng & Bà Nà",
+    url: "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=1600&q=85",
+  },
+  {
+    label: "Ấn Độ Ahmedabad",
+    url: "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=1600&q=85",
+  },
+  {
+    label: "Nước Nga Tuyết Trắng",
+    url: "https://images.unsplash.com/photo-1513622470522-26c3c8a854bc?auto=format&fit=crop&w=1600&q=85",
+  },
+  {
+    label: "Sa Pa Ruộng Bậc Thang",
+    url: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1600&q=85",
+  },
+];
+
+const PRESET_TONES = [
+  { label: "Vàng Hổ Phách", val: "amber", dot: "bg-amber-400" },
+  { label: "Xanh Ngọc Cyan", val: "cyan", dot: "bg-cyan-400" },
+  { label: "Hồng Anh Đào", val: "pink", dot: "bg-pink-500" },
+  { label: "Xanh Lục Bảo", val: "emerald", dot: "bg-emerald-500" },
+  { label: "Đỏ Rực Rỡ", val: "rose", dot: "bg-rose-500" },
 ];
 
 const PRESET_GRADIENTS = [
@@ -95,10 +107,12 @@ const PRESET_GRADIENTS = [
 ];
 
 const PRESET_ICONS = [
+  { label: "Tia chớp", icon: "fa-bolt" },
+  { label: "Mặt trời", icon: "fa-sun" },
+  { label: "Cổng Torii", icon: "fa-torii-gate" },
   { label: "Máy bay", icon: "fa-plane-departure" },
   { label: "Hộ chiếu", icon: "fa-passport" },
   { label: "Hot Deal", icon: "fa-fire" },
-  { label: "Quà tặng", icon: "fa-gift" },
   { label: "Ngôi sao", icon: "fa-star" },
   { label: "Giảm giá", icon: "fa-tag" },
   { label: "Danh thắng", icon: "fa-mountain-sun" },
@@ -488,11 +502,16 @@ export default function AdminPortal({
       id: `banner-${Date.now()}`,
       title: "",
       subtitle: "",
-      badge: "Ưu Đãi Nổi Bật",
-      badgeIcon: "fa-fire",
-      bgGradient: "from-amber-700 via-amber-600 to-yellow-600",
+      badge: "KHUYẾN MÃI MÙA VÀNG",
+      badgeIcon: "fa-bolt",
+      secondaryBadge: "★ Ưu đãi độc quyền VietVoyage",
+      dealBadge: "Tiết kiệm tới 25%",
+      countdownSeconds: 0,
+      accentTone: "amber",
+      bgGradient: "from-slate-900 via-amber-950 to-slate-900",
       price: 9990000,
-      priceDisplay: "9.99 triệu",
+      priceDisplay: "9.990.000 ₫",
+      priceLabel: "Giá trọn gói chỉ từ",
       originalPrice: 12990000,
       buttonText: "Khám phá ngay",
       hotline: "1800 646 888",
@@ -535,6 +554,12 @@ export default function AdminPortal({
   const handleOpenEditBanner = (banner) => {
     setEditingBannerId(banner.id);
     const cloned = JSON.parse(JSON.stringify(banner));
+    cloned.secondaryBadge = cloned.secondaryBadge || "";
+    cloned.dealBadge = cloned.dealBadge || "";
+    cloned.priceLabel = cloned.priceLabel || "Giá trọn gói chỉ từ";
+    cloned.countdownSeconds = Number(cloned.countdownSeconds) || 0;
+    cloned.accentTone = cloned.accentTone || "amber";
+    cloned.originalPrice = Number(cloned.originalPrice) || 0;
     if (!cloned.tour) {
       cloned.tour = {
         id: cloned.tourId || cloned.id,
@@ -1201,7 +1226,9 @@ export default function AdminPortal({
               )}
               columns={orderColumns}
               rows={filteredOrders}
-              rowKey={(o) => o.id || o.orderCode || o.order_code || Math.random()}
+              rowKey={(o) =>
+                o.id || o.orderCode || o.order_code || Math.random()
+              }
               loading={initialLoading && orders.length === 0}
               empty={emptyState}
             />
@@ -1247,7 +1274,9 @@ export default function AdminPortal({
               )}
               columns={txColumns}
               rows={filteredTx}
-              rowKey={(t) => t.id || t.transactionRef || t.transaction_ref || Math.random()}
+              rowKey={(t) =>
+                t.id || t.transactionRef || t.transaction_ref || Math.random()
+              }
               loading={initialLoading && transactions.length === 0}
               empty={emptyState}
             />
@@ -1291,37 +1320,41 @@ export default function AdminPortal({
                     key={banner.id}
                     className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between"
                   >
-                    {/* Visual Preview */}
+                    {/* Visual Preview (Bản xem trước khớp Carousel Trang Chủ) */}
                     <div
                       className={`relative p-6 text-white bg-gradient-to-r ${
                         banner.bgGradient ||
-                        "from-amber-700 via-amber-600 to-yellow-600"
-                      } min-h-[190px] flex flex-col justify-between overflow-hidden`}
+                        "from-slate-900 via-amber-950 to-slate-900"
+                      } min-h-[210px] flex flex-col justify-between overflow-hidden`}
                     >
                       {banner.image && (
                         <img
                           src={banner.image}
                           alt={banner.title}
-                          className="absolute inset-0 w-full h-full object-cover mix-blend-overlay opacity-30 pointer-events-none"
+                          className="absolute inset-0 w-full h-full object-cover pointer-events-none"
                         />
                       )}
-                      <div className="absolute -right-8 -bottom-10 opacity-20 pointer-events-none">
-                        <i
-                          className={`fa-solid ${banner.watermarkIcon || "fa-plane"} text-[150px]`}
-                        ></i>
-                      </div>
+                      <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-900/60 to-transparent pointer-events-none" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/30 pointer-events-none" />
 
                       <div className="relative z-10">
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-md border border-white/30 text-white font-bold px-3 py-1 rounded-full text-xs uppercase tracking-wider">
-                            <i
-                              className={`fa-solid ${banner.badgeIcon || "fa-tag"} text-xs text-amber-300`}
-                            ></i>
-                            <span>{banner.badge}</span>
-                          </span>
+                        <div className="flex items-center justify-between gap-2 mb-2.5">
+                          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                            <span className="inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-black px-3 py-1 rounded-full text-[11px] uppercase tracking-wider shadow">
+                              <i
+                                className={`fa-solid ${banner.badgeIcon || "fa-bolt"} text-[10px]`}
+                              ></i>
+                              <span className="truncate">{banner.badge}</span>
+                            </span>
+                            {banner.secondaryBadge && (
+                              <span className="inline-flex items-center bg-black/40 backdrop-blur-md text-amber-300 border border-amber-400/30 px-2.5 py-0.5 rounded-full text-[11px] font-bold truncate max-w-[220px]">
+                                {banner.secondaryBadge}
+                              </span>
+                            )}
+                          </div>
 
                           <span
-                            className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                            className={`px-2.5 py-0.5 rounded-full text-xs font-bold shrink-0 ${
                               banner.isActive !== false
                                 ? "bg-emerald-400 text-slate-950"
                                 : "bg-slate-800 text-white"
@@ -1333,28 +1366,38 @@ export default function AdminPortal({
                           </span>
                         </div>
 
-                        <h4 className="text-xl font-bold uppercase leading-tight drop-shadow-sm">
+                        <h4 className="text-lg font-black leading-tight drop-shadow-sm line-clamp-2">
                           {banner.title}
                         </h4>
-                        <p className="text-xs text-white/90 mt-1 line-clamp-1">
+                        <p className="text-xs text-slate-200 mt-1 line-clamp-1">
                           {banner.subtitle}
                         </p>
                       </div>
 
                       <div className="relative z-10 flex items-end justify-between mt-4">
-                        <div>
-                          <div className="text-xs text-white/80 uppercase font-semibold">
-                            Chỉ từ
+                        <div className="bg-black/40 backdrop-blur-md border border-white/20 px-3 py-1.5 rounded-xl">
+                          <div className="text-[10px] text-amber-300 uppercase font-semibold">
+                            {banner.priceLabel || "Giá trọn gói chỉ từ"}
                           </div>
-                          <div className="text-2xl font-bold text-amber-300">
-                            {banner.priceDisplay ||
-                              (banner.price
-                                ? `${banner.price.toLocaleString("vi-VN")}₫`
-                                : "Liên hệ")}
+                          <div className="flex items-baseline gap-2">
+                            <span className="text-xl font-extrabold text-white">
+                              {banner.price
+                                ? `${Number(banner.price).toLocaleString("vi-VN")} ₫`
+                                : banner.priceDisplay || "Liên hệ"}
+                            </span>
+                            {Number(banner.originalPrice) >
+                              Number(banner.price) && (
+                              <span className="text-[11px] text-slate-300 line-through">
+                                {Number(banner.originalPrice).toLocaleString(
+                                  "vi-VN",
+                                )}{" "}
+                                ₫
+                              </span>
+                            )}
                           </div>
                         </div>
-                        <span className="bg-white text-slate-900 text-xs font-bold px-3.5 py-1.5 rounded-full shadow-sm">
-                          {banner.buttonText || "Khám phá"} →
+                        <span className="bg-brand-red text-white text-xs font-bold px-4 py-2 rounded-full shadow-md">
+                          {banner.buttonText || "Khám phá ngay"} →
                         </span>
                       </div>
                     </div>
@@ -1638,26 +1681,47 @@ export default function AdminPortal({
                               </div>
                             </div>
 
-                            {/* Mức giá hiển thị & Chữ nút bấm */}
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            {/* Nhãn nổi phụ & Nhãn ưu đãi góc phải (Carousel) */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                               <div>
                                 <label className="block font-bold text-slate-700 mb-1">
-                                  Giá hiển thị ngắn gọn
+                                  Nhãn nổi phụ (Floating Badge)
                                 </label>
                                 <input
                                   type="text"
-                                  value={bannerForm.priceDisplay}
+                                  value={bannerForm.secondaryBadge || ""}
                                   onChange={(e) =>
                                     setBannerForm({
                                       ...bannerForm,
-                                      priceDisplay: e.target.value,
+                                      secondaryBadge: e.target.value,
                                     })
                                   }
-                                  placeholder="Ví dụ: 22.99 triệu"
-                                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 font-bold text-amber-700"
+                                  placeholder="Ví dụ: ★ Top 1 Vịnh Biển Đẹp Nhất Thế Giới"
+                                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 text-slate-800"
                                 />
                               </div>
 
+                              <div>
+                                <label className="block font-bold text-slate-700 mb-1">
+                                  Nhãn ưu đãi góc phải
+                                </label>
+                                <input
+                                  type="text"
+                                  value={bannerForm.dealBadge || ""}
+                                  onChange={(e) =>
+                                    setBannerForm({
+                                      ...bannerForm,
+                                      dealBadge: e.target.value,
+                                    })
+                                  }
+                                  placeholder="Ví dụ: Tiết kiệm tới 35% (bỏ trống nếu dùng đếm ngược)"
+                                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 text-slate-800"
+                                />
+                              </div>
+                            </div>
+
+                            {/* Mức giá hiển thị & Chữ nút bấm */}
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                               <div>
                                 <label className="block font-bold text-slate-700 mb-1">
                                   Giá số (VND tính đơn hàng)
@@ -1671,7 +1735,25 @@ export default function AdminPortal({
                                       price: Number(e.target.value),
                                     })
                                   }
-                                  placeholder="22990000"
+                                  placeholder="3290000"
+                                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 font-bold text-amber-700"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="block font-bold text-slate-700 mb-1">
+                                  Giá gốc gạch ngang (VND)
+                                </label>
+                                <input
+                                  type="number"
+                                  value={bannerForm.originalPrice || 0}
+                                  onChange={(e) =>
+                                    setBannerForm({
+                                      ...bannerForm,
+                                      originalPrice: Number(e.target.value),
+                                    })
+                                  }
+                                  placeholder="4800000"
                                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 text-slate-800"
                                 />
                               </div>
@@ -1689,16 +1771,109 @@ export default function AdminPortal({
                                       buttonText: e.target.value,
                                     })
                                   }
-                                  placeholder="Ví dụ: Đặt ngay, Khám phá ngay"
+                                  placeholder="Ví dụ: Khám phá ngay, Săn Deal Hot"
                                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 text-slate-800"
                                 />
+                              </div>
+                            </div>
+
+                            {/* Nhãn giá, Giá ngắn gọn & Đếm ngược */}
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                              <div>
+                                <label className="block font-bold text-slate-700 mb-1">
+                                  Nhãn tiêu đề giá
+                                </label>
+                                <input
+                                  type="text"
+                                  value={bannerForm.priceLabel || ""}
+                                  onChange={(e) =>
+                                    setBannerForm({
+                                      ...bannerForm,
+                                      priceLabel: e.target.value,
+                                    })
+                                  }
+                                  placeholder="Giá trọn gói chỉ từ"
+                                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 text-slate-800"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="block font-bold text-slate-700 mb-1">
+                                  Giá hiển thị thay thế
+                                </label>
+                                <input
+                                  type="text"
+                                  value={bannerForm.priceDisplay}
+                                  onChange={(e) =>
+                                    setBannerForm({
+                                      ...bannerForm,
+                                      priceDisplay: e.target.value,
+                                    })
+                                  }
+                                  placeholder="3.290.000 ₫"
+                                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 text-slate-800"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="block font-bold text-slate-700 mb-1">
+                                  Đếm ngược ưu đãi (giây)
+                                </label>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  value={bannerForm.countdownSeconds || 0}
+                                  onChange={(e) =>
+                                    setBannerForm({
+                                      ...bannerForm,
+                                      countdownSeconds: Math.max(
+                                        0,
+                                        Number(e.target.value),
+                                      ),
+                                    })
+                                  }
+                                  placeholder="0 (tắt) hoặc 7200"
+                                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 text-slate-800"
+                                />
+                              </div>
+                            </div>
+
+                            {/* Tông màu nhấn Carousel */}
+                            <div>
+                              <label className="block font-bold text-slate-700 mb-1.5">
+                                Tông màu nhấn Carousel (Badge & Giá)
+                              </label>
+                              <div className="flex flex-wrap gap-2">
+                                {PRESET_TONES.map((t) => (
+                                  <button
+                                    key={t.val}
+                                    type="button"
+                                    onClick={() =>
+                                      setBannerForm({
+                                        ...bannerForm,
+                                        accentTone: t.val,
+                                      })
+                                    }
+                                    className={`px-3 py-2 rounded-xl border text-xs flex items-center gap-2 transition cursor-pointer ${
+                                      (bannerForm.accentTone || "amber") ===
+                                      t.val
+                                        ? "border-rose-600 bg-rose-50/60 font-bold text-slate-900 ring-1 ring-rose-600"
+                                        : "border-slate-200 hover:bg-slate-50 text-slate-700 font-medium"
+                                    }`}
+                                  >
+                                    <span
+                                      className={`w-3.5 h-3.5 rounded-full ${t.dot}`}
+                                    />
+                                    <span>{t.label}</span>
+                                  </button>
+                                ))}
                               </div>
                             </div>
 
                             {/* Tông màu Gradient nền */}
                             <div>
                               <label className="block font-bold text-slate-700 mb-1.5">
-                                Tông màu Gradient nền
+                                Tông màu Gradient nền (khi chưa tải ảnh)
                               </label>
                               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                                 {PRESET_GRADIENTS.map((g) => (

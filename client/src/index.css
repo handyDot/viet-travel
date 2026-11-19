@@ -92,3 +92,35 @@
   transform: translateY(-4px);
   box-shadow: 0 14px 28px rgba(0, 91, 170, 0.08), 0 10px 10px rgba(0, 0, 0, 0.04);
 }
+
+/* Hero Carousel Animations */
+@keyframes kenburns {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.08);
+  }
+}
+.kenburns-active {
+  animation: kenburns 7s ease-out forwards;
+}
+
+@keyframes floatBadge {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+.animate-float {
+  animation: floatBadge 3s ease-in-out infinite;
+}
+
+.glow-btn {
+  box-shadow: 0 0 20px rgba(229, 25, 55, 0.5);
+}
+.glow-btn:hover {
+  box-shadow: 0 0 28px rgba(229, 25, 55, 0.8);
+}

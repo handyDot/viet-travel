@@ -406,148 +406,163 @@ const tours = [
 const defaultBanners = [
   {
     id: "banner-1",
-    title: "Hà Nội - Ahmedabad",
-    subtitle: "Hành trình huyền bí & di sản thế giới",
-    badge: "Khám phá cung đường vàng",
-    badgeIcon: "fa-plane-departure",
-    bgGradient: "from-amber-700 via-amber-600 to-yellow-600",
-    price: 22990000,
-    priceDisplay: "22.99 triệu",
-    originalPrice: 26990000,
-    buttonText: "Đặt ngay",
+    title: "Du Thuyền Vịnh Hạ Long – Huyền Bí Miền Di Sản Kỳ Quan",
+    subtitle: "Hành trình nghỉ dưỡng 5 sao thưởng ngoạn hoàng hôn trên vịnh ngọc, ẩm thực hải sản thượng hạng và trải nghiệm chèo thuyền kayak.",
+    badge: "KHUYẾN MÃI MÙA VÀNG",
+    badgeIcon: "fa-bolt",
+    secondaryBadge: "★ Top 1 Vịnh Biển Đẹp Nhất Thế Giới",
+    dealBadge: "",
+    countdownSeconds: 8098,
+    accentTone: "amber",
+    bgGradient: "from-slate-900 via-amber-950 to-slate-900",
+    price: 3290000,
+    priceDisplay: "3.290.000 ₫",
+    priceLabel: "Giá trọn gói chỉ từ",
+    originalPrice: 4800000,
+    buttonText: "Khám phá ngay",
     hotline: "1800 646 888",
-    image: "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=800&q=80",
-    watermarkIcon: "fa-plane",
+    image: "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1600&q=85",
+    watermarkIcon: "fa-ship",
     isActive: true,
     sortOrder: 1,
-    tourId: 101,
+    tourId: 104,
     tour: {
-      id: 101,
-      code: "NDSGN846",
-      title: "Hà Nội - Ahmedabad: Hành trình huyền bí & Di sản thế giới",
-      location: "Ấn Độ",
-      category: "Châu Á",
-      price: 22990000,
-      originalPrice: 26990000,
-      duration: "5 ngày 4 đêm",
+      id: 104,
+      code: "NDHAN305",
+      title: "Khám Phá Vịnh Hạ Long – Du Thuyền 5 Sao – Đảo Cát Bà 3N2Đ",
+      location: "Hạ Long",
+      category: "Biển đảo",
+      price: 3290000,
+      originalPrice: 4800000,
+      duration: "3 ngày 2 đêm",
       departure: "Hà Nội",
-      transport: "Máy bay khứ hồi & Xe du lịch 5 sao",
-      rating: 4.9,
-      reviewsCount: 86,
-      availableSeats: 6,
+      transport: "Xe & Du thuyền 5 sao",
+      rating: 4.95,
+      reviewsCount: 280,
+      availableSeats: 15,
       tier: "Cao cấp",
-      esg: 85,
-      lei: 88,
-      image: "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=800&q=80",
+      esg: 90,
+      lei: 84,
+      image: "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1200&q=80",
       images: [
-        "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=800&q=80",
-        "https://images.unsplash.com/photo-1548013146-72479768bada?auto=format&fit=crop&w=800&q=80"
+        "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1200&q=80",
+        "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80"
       ],
-      description: "Khám phá cung đường vàng Ấn Độ với đền đài nguy nga, thành phố di sản thế giới Ahmedabad và trải nghiệm văn hoá độc đáo.",
+      description: "Hành trình nghỉ dưỡng trên du thuyền 5 sao đẳng cấp giữa kỳ quan thiên nhiên thế giới Vịnh Hạ Long, tham quan hang Sửng Sốt, chèo kayak vịnh Lan Hạ.",
       highlights: [
-        "Vé máy bay khứ hồi thẳng",
-        "Khách sạn 4-5 sao trung tâm",
-        "Tham quan di sản UNESCO",
-        "Bảo hiểm du lịch quốc tế 1 tỷ đồng"
+        "Nghỉ đêm trên du thuyền 5 sao giữa lòng kỳ quan",
+        "Chèo kayak len lỏi qua hang Luồn tuyệt mỹ",
+        "Tiệc Sunset Party ngắm hoàng hôn buông xuống vịnh",
+        "Ẩm thực hải sản thượng hạng trên du thuyền"
       ],
-      departureDates: ["2026-12-15", "2026-12-28", "2027-01-10"]
+      departureDates: ["2026-12-10", "2026-12-18", "2026-12-25"]
     }
   },
   {
     id: "banner-2",
-    title: "Mùa Đông Cổ Tích Nước Nga",
-    subtitle: "Matxcơva - Saint Petersburg lộng lẫy",
-    badge: "Miễn Visa Đến 30 Ngày",
-    badgeIcon: "fa-passport",
-    bgGradient: "from-sky-800 via-blue-700 to-cyan-700",
-    price: 68990000,
-    priceDisplay: "68.99 triệu",
-    originalPrice: 75000000,
-    buttonText: "Nhận quà tặng",
+    title: "Phú Quốc Sunset Sanato & Grand World Không Ngủ",
+    subtitle: "Tận hưởng làn nước ngọc bích bãi Sao, ngắm hoàng hôn rực rỡ từ hồ bơi vô cực resort 5 sao và vé cáp treo Hòn Thơm miễn phí.",
+    badge: "THIÊN ĐƯỜNG NGHỈ DƯỠNG",
+    badgeIcon: "fa-sun",
+    secondaryBadge: "🔥 Giảm 1.000.000đ khi thanh toán VNPAY-QR",
+    dealBadge: "Tiết kiệm tới 35%",
+    discountNote: "(Tiết kiệm 35%)",
+    countdownSeconds: 0,
+    accentTone: "cyan",
+    bgGradient: "from-slate-900 via-sky-950 to-slate-900",
+    price: 2690000,
+    priceDisplay: "2.690.000 ₫",
+    priceLabel: "Giá combo chỉ từ",
+    originalPrice: 4150000,
+    buttonText: "Săn Deal Hot",
     hotline: "1800 646 888",
-    image: "https://images.unsplash.com/photo-1513622470522-26c3c8a854bc?auto=format&fit=crop&w=800&q=80",
-    watermarkIcon: "fa-snowflake",
+    image: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1600&q=85",
+    watermarkIcon: "fa-umbrella-beach",
     isActive: true,
     sortOrder: 2,
-    tourId: 102,
+    tourId: 105,
     tour: {
-      id: 102,
-      code: "EURRU920",
-      title: "Mùa Đông Cổ Tích Nước Nga: Matxcơva - Saint Petersburg",
-      location: "Nga",
-      category: "Châu Âu",
-      price: 68990000,
-      originalPrice: 75000000,
-      duration: "8 ngày 7 đêm",
-      departure: "Hà Nội / TP.HCM",
-      transport: "Hàng không quốc tế & Tàu cao tốc Sapsan",
-      rating: 5.0,
-      reviewsCount: 112,
-      availableSeats: 4,
-      tier: "Thượng lưu",
-      esg: 89,
-      lei: 91,
-      image: "https://images.unsplash.com/photo-1513622470522-26c3c8a854bc?auto=format&fit=crop&w=800&q=80",
+      id: 105,
+      code: "NDPQC401",
+      title: "Phú Quốc – Cáp Treo Hòn Thơm – Sunset Sanato & Grand World 4N3Đ",
+      location: "Phú Quốc",
+      category: "Biển đảo",
+      price: 2690000,
+      originalPrice: 4150000,
+      duration: "4 ngày 3 đêm",
+      departure: "TP. Hồ Chí Minh",
+      transport: "Máy bay khứ hồi & Xe đưa đón",
+      rating: 4.9,
+      reviewsCount: 390,
+      availableSeats: 18,
+      tier: "Cao cấp",
+      esg: 86,
+      lei: 82,
+      image: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1200&q=80",
       images: [
-        "https://images.unsplash.com/photo-1513622470522-26c3c8a854bc?auto=format&fit=crop&w=800&q=80",
-        "https://images.unsplash.com/photo-1547448415-e9f5b28e570d?auto=format&fit=crop&w=800&q=80"
+        "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1200&q=80"
       ],
-      description: "Hành trình cổ tích tuyết trắng qua Quảng Trường Đỏ, Điện Kremlin và Cung điện Mùa Đông Hermitage lộng lẫy.",
+      description: "Khám phá đảo ngọc Phú Quốc với cáp treo vượt biển Hòn Thơm, lặn ngắm san hô và nghỉ dưỡng resort 5 sao bên bờ biển.",
       highlights: [
-        "Miễn visa du lịch",
-        "Thưởng thức vũ kịch Ba-lê Hoàng Gia",
-        "Khách sạn trung tâm 5 sao",
-        "Trải nghiệm tàu cao tốc Sapsan"
+        "Cáp treo Hòn Thơm & công viên nước Aquatopia",
+        "Nghỉ dưỡng resort 5 sao có hồ bơi vô cực",
+        "Check-in Sunset Sanato & Grand World không ngủ"
       ],
-      departureDates: ["2026-12-20", "2027-01-05", "2027-01-20"]
+      departureDates: ["2026-12-12", "2026-12-20", "2027-01-04"]
     }
   },
   {
     id: "banner-3",
-    title: "Di Sản Miền Trung Huyền Thoại",
-    subtitle: "Đà Nẵng - Hội An - Bà Nà Hills - Cố Đô Huế",
-    badge: "Ưu Đãi Hè 2026 - Giảm 25%",
-    badgeIcon: "fa-fire",
-    bgGradient: "from-emerald-800 via-teal-700 to-cyan-700",
-    price: 4990000,
-    priceDisplay: "4.99 triệu",
-    originalPrice: 6500000,
-    buttonText: "Khám phá ngay",
+    title: "Tokyo – Phú Sĩ – Kyoto – Mùa Hoa Anh Đào Rực Rỡ",
+    subtitle: "Trải nghiệm văn hóa xứ sở mặt trời mọc, ngắm sắc hoa anh đào ngập tràn dưới chân núi Phú Sĩ tuyết trắng với dịch vụ hàng không 5 sao.",
+    badge: "TOUR QUỐC TẾ CAO CẤP",
+    badgeIcon: "fa-torii-gate",
+    secondaryBadge: "✈️ Bay cùng Vietnam Airlines / ANA",
+    dealBadge: "Bảo hiểm du lịch 1 tỷ VNĐ",
+    discountNote: "(Bao trọn visa & bảo hiểm)",
+    countdownSeconds: 0,
+    accentTone: "pink",
+    bgGradient: "from-slate-900 via-rose-950 to-slate-900",
+    price: 28900000,
+    priceDisplay: "28.900.000 ₫",
+    priceLabel: "Giá tour chỉ từ",
+    originalPrice: 32900000,
+    buttonText: "Đặt Tour Ngay",
     hotline: "1800 646 888",
-    image: "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=800&q=80",
-    watermarkIcon: "fa-mountain-sun",
+    image: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1600&q=85",
+    watermarkIcon: "fa-plane",
     isActive: true,
     sortOrder: 3,
-    tourId: 103,
+    tourId: 106,
     tour: {
-      id: 103,
-      code: "MTDAD502",
-      title: "Hành Trình Di Sản Miền Trung: Đà Nẵng - Hội An - Bà Nà Hills - Huế",
-      location: "Miền Trung",
-      category: "Trong nước",
-      price: 4990000,
-      originalPrice: 6500000,
-      duration: "4 ngày 3 đêm",
+      id: 106,
+      code: "JPNTYO608",
+      title: "Tokyo – Phú Sĩ – Kyoto: Mùa Hoa Anh Đào Rực Rỡ 6N5Đ",
+      location: "Nhật Bản",
+      category: "Châu Á",
+      price: 28900000,
+      originalPrice: 32900000,
+      duration: "6 ngày 5 đêm",
       departure: "Hà Nội / TP.HCM",
-      transport: "Máy bay & Xe du lịch cao cấp",
-      rating: 4.95,
-      reviewsCount: 240,
-      availableSeats: 10,
-      tier: "Tiêu chuẩn 4*",
-      esg: 88,
-      lei: 85,
-      image: "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=800&q=80",
+      transport: "Vietnam Airlines / ANA 5 sao & Shinkansen",
+      rating: 4.98,
+      reviewsCount: 215,
+      availableSeats: 9,
+      tier: "Thượng lưu",
+      esg: 91,
+      lei: 90,
+      image: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80",
       images: [
-        "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=800&q=80"
+        "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80"
       ],
-      description: "Thưởng ngoạn Cầu Vàng Bà Nà Hills, phố cổ Hội An lung linh đèn lồng và Quần thể di tích Cố đô Huế linh thiêng.",
+      description: "Hành trình khám phá Tokyo hiện đại, núi Phú Sĩ hùng vĩ và cố đô Kyoto cổ kính giữa mùa hoa anh đào Nhật Bản.",
       highlights: [
-        "Vé cáp treo Bà Nà Hills khứ hồi",
-        "Thưởng thức ẩm thực Cung đình Huế",
-        "Nghỉ dưỡng khách sạn 4 sao gần biển",
-        "Du thuyền sông Hàn xem cầu Rồng phun lửa"
+        "Bay thẳng Vietnam Airlines / ANA 5 sao",
+        "Bao trọn lệ phí visa & bảo hiểm 1 tỷ VNĐ",
+        "Trải nghiệm tàu siêu tốc Shinkansen & tắm Onsen",
+        "Thưởng thức bò Kobe & cua tuyết Hokkaido"
       ],
-      departureDates: ["2026-12-10", "2026-12-24", "2027-01-08"]
+      departureDates: ["2026-12-22", "2027-01-15", "2027-03-20"]
     }
   }
 ];
@@ -2359,14 +2374,16 @@ const handleGetBanners = async (req, res) => {
     if (isMongoConnected && mongoDb) {
       const query = includeAll ? {} : { isActive: { $ne: false } };
       const dbBanners = await mongoDb.collection('banners').find(query).sort({ sortOrder: 1 }).toArray();
-      if (dbBanners && dbBanners.length > 0) {
+      if (Array.isArray(dbBanners)) {
         return res.json({ success: true, count: dbBanners.length, data: dbBanners });
       }
     }
   } catch (err) {
     console.warn('⚠️ [Catalog Service] Lỗi truy vấn MongoDB banners, dùng in-memory fallback:', err.message);
   }
-  const result = includeAll ? banners : banners.filter(b => b.isActive !== false);
+  const result = (includeAll ? banners : banners.filter(b => b.isActive !== false))
+    .slice()
+    .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
   res.json({ success: true, count: result.length, data: result });
 };
 
@@ -2384,22 +2401,29 @@ const handleGetBannerById = async (req, res) => {
 };
 
 const handleCreateBanner = async (req, res) => {
+  const numericPrice = Number(req.body.price) || 0;
   const newBanner = {
     id: req.body.id || `banner-${Date.now()}`,
     title: req.body.title || 'Tour Khuyến Mãi Mới',
     subtitle: req.body.subtitle || 'Khám phá hành trình tuyệt vời',
     badge: req.body.badge || 'Ưu Đãi Đặc Biệt',
-    badgeIcon: req.body.badgeIcon || 'fa-tag',
-    bgGradient: req.body.bgGradient || 'from-amber-700 via-amber-600 to-yellow-600',
-    price: Number(req.body.price) || 0,
-    priceDisplay: req.body.priceDisplay || (req.body.price ? `${(Number(req.body.price) / 1000000).toFixed(2)} triệu` : 'Liên hệ'),
+    badgeIcon: req.body.badgeIcon || 'fa-bolt',
+    secondaryBadge: req.body.secondaryBadge || '',
+    dealBadge: req.body.dealBadge || '',
+    discountNote: req.body.discountNote || '',
+    countdownSeconds: Number(req.body.countdownSeconds) || 0,
+    accentTone: req.body.accentTone || 'amber',
+    bgGradient: req.body.bgGradient || 'from-slate-900 via-amber-950 to-slate-900',
+    price: numericPrice,
+    priceDisplay: req.body.priceDisplay || (numericPrice ? `${numericPrice.toLocaleString('vi-VN')} ₫` : 'Liên hệ'),
+    priceLabel: req.body.priceLabel || 'Giá trọn gói chỉ từ',
     originalPrice: Number(req.body.originalPrice) || 0,
-    buttonText: req.body.buttonText || 'Đặt ngay',
+    buttonText: req.body.buttonText || 'Khám phá ngay',
     hotline: req.body.hotline || '1800 646 888',
-    image: req.body.image || 'https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=800&q=80',
+    image: req.body.image || 'https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1600&q=85',
     watermarkIcon: req.body.watermarkIcon || 'fa-plane',
     isActive: req.body.isActive !== false,
-    sortOrder: Number(req.body.sortOrder) || (banners.length + 1),
+    sortOrder: (req.body.sortOrder !== undefined && req.body.sortOrder !== null && req.body.sortOrder !== '') ? Number(req.body.sortOrder) : (banners.length + 1),
     tourId: req.body.tourId || (req.body.tour ? req.body.tour.id : null),
     tour: req.body.tour || null,
     createdAt: new Date().toISOString(),
@@ -2429,16 +2453,18 @@ const handleUpdateBanner = async (req, res) => {
     banners[idx] = { ...banners[idx], ...updateData };
   }
 
+  let updated = idx !== -1 ? banners[idx] : null;
   if (isMongoConnected && mongoDb) {
     try {
       await mongoDb.collection('banners').updateOne({ id }, { $set: updateData }, { upsert: true });
+      const dbUpdated = await mongoDb.collection('banners').findOne({ id });
+      if (dbUpdated) updated = dbUpdated;
     } catch (err) {
       console.warn('⚠️ [Catalog Service] Cập nhật MongoDB banner lỗi:', err.message);
     }
   }
 
-  const updated = banners.find(b => b.id === id) || updateData;
-  res.json({ success: true, message: 'Cập nhật banner thành công', data: updated });
+  res.json({ success: true, message: 'Cập nhật banner thành công', data: updated || updateData });
 };
 
 const handleDeleteBanner = async (req, res) => {
