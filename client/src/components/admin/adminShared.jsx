@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { CheckCircle2, Clock, XCircle, Search, Inbox } from "lucide-react";
 
 export const STATUS_TONES = {
@@ -299,3 +299,59 @@ export function ConfirmDialog({ state, onClose }) {
     </div>
   );
 }
+
+/**
+ * Shared modal lifecycle guard: locks body scroll, handles Escape key,
+ * and asks confirmation when closing with unsaved edits.
+ */
+export function useUnsavedModalGuard({
+  isOpen,
+  initialValue,
+  currentValue,
+  hasBlockingOverlay,
+  askConfirm,
+  onClose,
+  confirmMessage = "Các thay đổi chưa lưu sẽ bị mất.",
+}) {
+  const snapshotRef = useRef("");
+  const closeGuardRef = useRef(() => {});
+
+  useEffect(() => {
+    if (!isOpen || !initialValue) return undefined;
+    snapshotRef.current = JSON.stringify(initialValue);
+    return undefined;
+  }, [isOpen, initialValue]);
+
+  const requestClose = () => {
+    if (hasBlockingOverlay) return;
+    if (JSON.stringify(currentValue) === snapshotRef.current) {
+      onClose();
+      return;
+    }
+    askConfirm({
+      title: "Đóng mà không lưu?",
+      message: confirmMessage,
+      confirmLabel: "Đóng và bỏ thay đổi",
+      danger: true,
+      onConfirm: onClose,
+    });
+  };
+  closeGuardRef.current = requestClose;
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key === "Escape") closeGuardRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen]);
+
+  return requestClose;
+}
+

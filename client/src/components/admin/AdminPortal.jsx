@@ -14,6 +14,10 @@ import UsersTab from "./tabs/UsersTab";
 import TopologyTab from "./tabs/TopologyTab";
 import EventsTab from "./tabs/EventsTab";
 import BannersTab from "./banners/BannersTab";
+import ToursTab from "./catalog/ToursTab";
+import DestinationsTab from "./catalog/DestinationsTab";
+import HotelsTab from "./catalog/HotelsTab";
+import CombosTab from "./catalog/CombosTab";
 
 const VALID_TABS = [
   "topology",
@@ -21,6 +25,10 @@ const VALID_TABS = [
   "orders",
   "users",
   "transactions",
+  "tours",
+  "destinations",
+  "hotels",
+  "combos",
   "banners",
 ];
 
@@ -32,6 +40,22 @@ const PAGE_META = {
   transactions: {
     title: "Giao dịch",
     desc: "Đối soát thanh toán VietQR với mã giao dịch ngân hàng.",
+  },
+  tours: {
+    title: "Tour du lịch Việt Nam",
+    desc: "Thêm mới, chỉnh sửa, ẩn/hiện, xóa và cập nhật hình ảnh các tour du lịch trong nước.",
+  },
+  destinations: {
+    title: "Điểm đến Việt Nam",
+    desc: "Thêm mới, chỉnh sửa, ẩn/hiện và cập nhật hình ảnh các điểm đến hiển thị trên trang chủ.",
+  },
+  hotels: {
+    title: "Khách sạn & Resort",
+    desc: "Quản lý cơ sở lưu trú, hạng sao, giá phòng mỗi đêm và hình ảnh khách sạn/resort.",
+  },
+  combos: {
+    title: "Combo tiết kiệm",
+    desc: "Quản lý các gói combo vé máy bay/xe kèm khách sạn và ưu đãi giảm giá.",
   },
   banners: {
     title: "Banner trang chủ",
@@ -58,6 +82,10 @@ const ENDPOINTS = [
   "/api/v1/auth/users",
   "/api/v1/payments/transactions",
   "/api/v1/catalog/banners?all=true",
+  "/api/v1/catalog/tours?all=true",
+  "/api/v1/catalog/destinations?all=true",
+  "/api/v1/catalog/hotels?all=true",
+  "/api/v1/catalog/combos?all=true",
 ];
 
 export default function AdminPortal({
@@ -91,6 +119,10 @@ export default function AdminPortal({
   const [orders, setOrders] = useState([]);
   const [users, setUsers] = useState([]);
   const [transactions, setTransactions] = useState([]);
+  const [tours, setTours] = useState([]);
+  const [destinations, setDestinations] = useState([]);
+  const [hotels, setHotels] = useState([]);
+  const [combos, setCombos] = useState([]);
   const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
@@ -117,7 +149,7 @@ export default function AdminPortal({
         return res.json();
       }),
     );
-    const [top, evt, ord, usr, tx, ban] = results.map((r) =>
+    const [top, evt, ord, usr, tx, ban, trs, dst, htl, cmb] = results.map((r) =>
       r.status === "fulfilled" && r.value?.success ? r.value : null,
     );
     if (top) setTopology(top);
@@ -126,8 +158,14 @@ export default function AdminPortal({
     if (usr) setUsers(usr.data || []);
     if (tx) setTransactions(tx.data || []);
     if (ban) setBanners(ban.data || []);
+    if (trs) setTours(trs.data || []);
+    if (dst) setDestinations(dst.data || []);
+    if (htl) setHotels(htl.data || []);
+    if (cmb) setCombos(cmb.data || []);
 
-    const failed = [top, evt, ord, usr, tx, ban].filter((x) => !x).length;
+    const failed = [top, evt, ord, usr, tx, ban, trs, dst, htl, cmb].filter(
+      (x) => !x,
+    ).length;
     setFetchError(
       failed
         ? `${failed}/${ENDPOINTS.length} nguồn dữ liệu chưa phản hồi`
@@ -152,6 +190,10 @@ export default function AdminPortal({
   const counts = {
     orders: orders.length,
     transactions: transactions.length,
+    tours: tours.length,
+    destinations: destinations.length,
+    hotels: hotels.length,
+    combos: combos.length,
     banners: banners.length,
     users: users.length,
     events: events.length,
@@ -267,6 +309,46 @@ export default function AdminPortal({
             <TransactionsTab
               transactions={transactions}
               loading={initialLoading}
+            />
+          )}
+
+          {activeTab === "tours" && (
+            <ToursTab
+              tours={tours}
+              setTours={setTours}
+              askConfirm={setConfirmState}
+              hasConfirmOpen={Boolean(confirmState)}
+              showToast={showBannerToast}
+            />
+          )}
+
+          {activeTab === "destinations" && (
+            <DestinationsTab
+              destinations={destinations}
+              setDestinations={setDestinations}
+              askConfirm={setConfirmState}
+              hasConfirmOpen={Boolean(confirmState)}
+              showToast={showBannerToast}
+            />
+          )}
+
+          {activeTab === "hotels" && (
+            <HotelsTab
+              hotels={hotels}
+              setHotels={setHotels}
+              askConfirm={setConfirmState}
+              hasConfirmOpen={Boolean(confirmState)}
+              showToast={showBannerToast}
+            />
+          )}
+
+          {activeTab === "combos" && (
+            <CombosTab
+              combos={combos}
+              setCombos={setCombos}
+              askConfirm={setConfirmState}
+              hasConfirmOpen={Boolean(confirmState)}
+              showToast={showBannerToast}
             />
           )}
 

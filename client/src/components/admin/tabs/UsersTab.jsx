@@ -22,9 +22,7 @@ const USER_COLUMNS = [
         className={`px-2.5 py-1 rounded-full font-semibold text-xs ${
           u.role === "ADMIN"
             ? "bg-rose-50 text-rose-700"
-            : u.role === "PROVIDER"
-              ? "bg-indigo-50 text-indigo-700"
-              : "bg-teal-50 text-teal-700"
+            : "bg-teal-50 text-teal-700"
         }`}
       >
         {u.role}

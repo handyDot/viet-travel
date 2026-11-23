@@ -1,73 +1,43 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 
-export default function FlashSaleSection({ onSelectTour }) {
-  const flashDeals = [
-    {
-      id: 301,
-      code: 'NNHAN131-004-141126FD-H-NS',
-      title: 'Thái Lan: Chiangmai - Chiangrai: Tam giác Vàng - suối khoáng nóng',
-      dateInfo: '14/11/2026 • 5N4Đ',
-      departure: 'Hà Nội',
-      seatsLeft: 3,
-      price: 10990000,
-      originalPrice: 15990000,
-      countdown: '18:16:03',
-      image: 'https://images.unsplash.com/photo-1508009603885-50cf7c579365?w=800',
-      duration: '5 ngày 4 đêm',
-      location: 'Thái Lan'
-    },
-    {
-      id: 302,
-      code: 'NNSGN1601-132-081126VJ-H',
-      title: 'Siêu sale 🔥 Thái Lan: Bangkok - Pattaya (Làng Nong Nooch, Chợ Nổi)',
-      dateInfo: '08/11/2026 • 5N4Đ',
-      departure: 'TP. Hồ Chí Minh',
-      seatsLeft: 2,
-      price: 6990000,
-      originalPrice: 7990000,
-      countdown: '1 Ngày 03:57:03',
-      image: 'https://images.unsplash.com/photo-1528181304800-259b08848526?w=800',
-      duration: '5 ngày 4 đêm',
-      location: 'Thái Lan'
-    },
-    {
-      id: 303,
-      code: 'NNSAN326-043-1711263U-V',
-      title: 'Trung Quốc đường bay: Thành Đô - Cửu Trại Câu - Lạc Sơn Đại Phật',
-      dateInfo: '17/11/2026 • 6N5Đ',
-      departure: 'Hà Nội',
-      seatsLeft: 9,
-      price: 16990000,
-      originalPrice: 17990000,
-      countdown: '1 Ngày 10:57:03',
-      image: 'https://images.unsplash.com/photo-1548013146-72479768bada?w=800',
-      duration: '6 ngày 5 đêm',
-      location: 'Trung Quốc'
-    },
-    {
-      id: 304,
-      code: 'NNHAN253-052-201126VN-V-MB',
-      title: 'Singapore - Malaysia - Công viên Sư Tử Biển - Cao nguyên Genting',
-      dateInfo: '20/11/2026 • 5N4Đ',
-      departure: 'Hà Nội',
-      seatsLeft: 5,
-      price: 14990000,
-      originalPrice: 15990000,
-      countdown: '1 Ngày 12:43:03',
-      image: 'https://images.unsplash.com/photo-1525625293386-3f8f99389edd?w=800',
-      duration: '5 ngày 4 đêm',
-      location: 'Singapore'
-    }
-  ];
+function formatShortDate(iso) {
+  if (!iso || typeof iso !== 'string') return '';
+  const parts = iso.split('-');
+  if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  return iso;
+}
 
-  const formatPrice = (amount) => {
-    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
-  };
+export default function FlashSaleSection({ onSelectTour, serverTours = [] }) {
+  const flashDeals = useMemo(() => {
+    const active = (serverTours || []).filter((t) => t.isActive !== false);
+    const discounted = active
+      .filter((t) => Number(t.originalPrice) > Number(t.price))
+      .sort((a, b) => {
+        const pctA = 1 - Number(a.price) / Number(a.originalPrice);
+        const pctB = 1 - Number(b.price) / Number(b.originalPrice);
+        return pctB - pctA;
+      });
+    const source = discounted.length > 0 ? discounted : active;
+    return source.slice(0, 4).map((t) => ({
+      ...t,
+      dateInfo: `${formatShortDate(t.departureDates?.[0]) || 'Khởi hành hàng tuần'} • ${t.duration || 'Trọn gói'}`,
+      seatsLeft: t.availableSeats ?? 10,
+      discountPct:
+        Number(t.originalPrice) > Number(t.price)
+          ? Math.round((1 - Number(t.price) / Number(t.originalPrice)) * 100)
+          : 0,
+    }));
+  }, [serverTours]);
+
+  const formatPrice = (amount) =>
+    new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount || 0);
+
+  if (flashDeals.length === 0) return null;
 
   return (
     <section id="flash-sale" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8" data-purpose="flash-sale-deals">
       <div className="rounded-3xl bg-gradient-to-r from-red-600 via-brand-red to-rose-700 p-6 sm:p-8 text-white shadow-xl">
-        {/* Flash Sale Header */}
+        {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/20 mb-6">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center text-yellow-300 text-2xl backdrop-blur-sm border border-white/20">
@@ -78,38 +48,42 @@ export default function FlashSaleSection({ onSelectTour }) {
                 Ưu đãi giờ chót
               </h2>
               <p className="text-xs sm:text-sm text-red-100">
-                Khám phá thế giới, nghỉ dưỡng cao cấp, trải nghiệm trọn vẹn với mức giá tối ưu nhất trong ngày.
+                Khám phá vẻ đẹp Việt Nam, nghỉ dưỡng cao cấp, trải nghiệm trọn vẹn với mức giá ưu đãi tốt nhất trong ngày.
               </p>
             </div>
           </div>
           <a
-            href="#flash-sale"
+            href="#tours"
             className="self-start sm:self-center inline-flex items-center gap-2 text-xs font-bold bg-white text-brand-red px-5 py-2.5 rounded-full hover:bg-red-50 transition shadow-md whitespace-nowrap"
           >
-            <span>Xem thêm deal</span>
+            <span>Xem thêm ưu đãi</span>
             <i className="fa-solid fa-arrow-right text-[10px]"></i>
           </a>
         </div>
 
-        {/* Flash Sale Grid */}
+        {/* Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
           {flashDeals.map((deal) => (
             <div
               key={deal.id}
               className="bg-white rounded-2xl overflow-hidden text-slate-800 shadow-md flex flex-col justify-between"
             >
-              <div className="relative h-44">
+              <div
+                onClick={() => onSelectTour && onSelectTour(deal)}
+                className="relative h-44 cursor-pointer"
+              >
                 <img
                   alt={deal.title}
                   className="w-full h-full object-cover"
                   src={deal.image}
                   loading="lazy"
                 />
-                {/* Countdown Pill */}
-                <div className="absolute top-2.5 right-2.5 bg-black/75 text-white text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1.5 backdrop-blur-xs">
-                  <i className="fa-regular fa-clock text-amber-400"></i>
-                  <span>{deal.countdown}</span>
-                </div>
+                {deal.discountPct > 0 && (
+                  <div className="absolute top-2.5 right-2.5 bg-red-600/90 text-white text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1 backdrop-blur-xs">
+                    <i className="fa-solid fa-tags text-amber-300"></i>
+                    <span>Giảm {deal.discountPct}%</span>
+                  </div>
+                )}
                 <span className="absolute bottom-2 right-2 bg-black/60 text-white text-[10px] px-2 py-0.5 rounded">
                   Xem nhanh
                 </span>
@@ -137,9 +111,11 @@ export default function FlashSaleSection({ onSelectTour }) {
 
                 <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
                   <div>
-                    <span className="line-through text-[11px] text-slate-400 block">
-                      {formatPrice(deal.originalPrice)}
-                    </span>
+                    {Number(deal.originalPrice) > Number(deal.price) && (
+                      <span className="line-through text-[11px] text-slate-400 block">
+                        {formatPrice(deal.originalPrice)}
+                      </span>
+                    )}
                     <span className="text-base font-extrabold text-brand-red">
                       {formatPrice(deal.price)}
                     </span>
@@ -147,7 +123,7 @@ export default function FlashSaleSection({ onSelectTour }) {
                   <button
                     type="button"
                     onClick={() => onSelectTour && onSelectTour(deal)}
-                    className="bg-red-50 hover:bg-brand-red hover:text-white text-brand-red text-xs font-bold px-3 py-1.5 rounded-lg transition border border-red-200"
+                    className="bg-red-50 hover:bg-brand-red hover:text-white text-brand-red text-xs font-bold px-3 py-1.5 rounded-lg transition border border-red-200 cursor-pointer"
                   >
                     Đặt ngay
                   </button>
@@ -160,4 +136,3 @@ export default function FlashSaleSection({ onSelectTour }) {
     </section>
   );
 }
-

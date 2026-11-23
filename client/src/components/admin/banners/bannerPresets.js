@@ -1,34 +1,3 @@
-export const PRESET_IMAGES = [
-  {
-    label: "Vịnh Hạ Long",
-    url: "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1600&q=85",
-  },
-  {
-    label: "Phú Quốc Biển Ngọc",
-    url: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1600&q=85",
-  },
-  {
-    label: "Nhật Bản Hoa Anh Đào",
-    url: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1600&q=85",
-  },
-  {
-    label: "Đà Nẵng & Bà Nà",
-    url: "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=1600&q=85",
-  },
-  {
-    label: "Ấn Độ Ahmedabad",
-    url: "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=1600&q=85",
-  },
-  {
-    label: "Nước Nga Tuyết Trắng",
-    url: "https://images.unsplash.com/photo-1513622470522-26c3c8a854bc?auto=format&fit=crop&w=1600&q=85",
-  },
-  {
-    label: "Sa Pa Ruộng Bậc Thang",
-    url: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1600&q=85",
-  },
-];
-
 export const PRESET_TONES = [
   { label: "Vàng Hổ Phách", val: "amber", dot: "bg-amber-400" },
   { label: "Xanh Ngọc Cyan", val: "cyan", dot: "bg-cyan-400" },
@@ -100,7 +69,7 @@ export function createEmptyBannerForm(nextSortOrder = 1) {
     originalPrice: 12990000,
     buttonText: "Khám phá ngay",
     hotline: "1800 646 888",
-    image: PRESET_IMAGES[0].url,
+    image: "",
     watermarkIcon: "fa-plane",
     isActive: true,
     sortOrder: nextSortOrder,
@@ -121,7 +90,7 @@ export function createEmptyBannerForm(nextSortOrder = 1) {
       tier: "Cao cấp",
       esg: 85,
       lei: 88,
-      image: PRESET_IMAGES[0].url,
+      image: "",
       description: "",
       highlights: [
         "Vé máy bay khứ hồi chất lượng",

@@ -1,168 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import TourQuickViewModal from "./TourQuickViewModal";
 
-// Dữ liệu fallback dự phòng chuẩn xác bám sát Ảnh 2
-const FALLBACK_TOURS = [
-  {
-    id: 101,
-    code: "NDSGN846",
-    title: "Miền Tây: Cần Thơ – Cà Mau – Đất Mũi – Bạc Liêu – Sóc Trăng",
-    slug: "mien-tay-can-tho-ca-mau-dat-mui-bac-lieu-soc-trang",
-    location: "Miền Tây",
-    destination: "Cần Thơ, Cà Mau, Bạc Liêu, Sóc Trăng",
-    price: 4790000,
-    originalPrice: 5500000,
-    duration: "4 ngày 3 đêm",
-    tier: "Tiết kiệm",
-    transport: "Xe",
-    esg: 82,
-    lei: 74,
-    rating: 4.9,
-    reviewsCount: 312,
-    image: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80",
-    departure: "TP. Hồ Chí Minh",
-    departureDates: ["2026-11-10", "2026-11-14", "2026-11-17", "2026-11-24", "2026-11-26", "2026-11-28", "2026-12-01", "2026-12-03"],
-    description: "Hành trình xuôi về phương Nam khám phá vùng đất Chín Rồng trù phú, chạm tay vào cột mốc tọa độ quốc gia Đất Mũi Cà Mau, viếng nhà thờ Tắc Sậy, chiêm ngưỡng nhà công tử Bạc Liêu và chùa Chén Kiểu độc đáo.",
-    highlights: [
-      "Chinh phục điểm cực Nam Tổ quốc - Đất Mũi Cà Mau",
-      "Du ngoạn chợ nổi Cái Răng tấp nập buổi sớm",
-      "Ghé thăm dinh thự Công tử Bạc Liêu lừng lẫy",
-      "Thưởng thức đờn ca tài tử và đặc sản cá lóc nướng trui"
-    ]
-  },
-  {
-    id: 102,
-    code: "NDNAN866",
-    title: "Miền Tây: Vinh – Cần Thơ – Cà Mau – Đất Mũi – Bạc Liêu – Sóc Trăng",
-    slug: "mien-tay-vinh-can-tho-ca-mau-dat-mui-bac-lieu-soc-trang",
-    location: "Miền Tây",
-    destination: "Cần Thơ, Cà Mau, Bạc Liêu, Sóc Trăng",
-    price: 6890000,
-    originalPrice: 7900000,
-    duration: "5 ngày 4 đêm",
-    tier: "Tiêu chuẩn",
-    transport: "Máy bay",
-    esg: 85,
-    lei: 78,
-    rating: 4.85,
-    reviewsCount: 185,
-    image: "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=800&q=80",
-    departure: "Vinh",
-    departureDates: ["2026-11-11", "2026-11-25", "2026-12-16"],
-    description: "Bay thẳng từ Vinh vào Tây Đô, trải nghiệm sông nước miền Tây nguyên sơ, khám phá rừng đước Cà Mau và văn hóa Khmer Nam Bộ đặc sắc.",
-    highlights: [
-      "Vé máy bay khứ hồi Vinh - Cần Thơ tiện lợi",
-      "Trải nghiệm ca nô xuyên rừng ngập mặn Cà Mau",
-      "Check-in điện gió Bạc Liêu rực rỡ bên bờ biển",
-      "Khám phá Chùa Dơi và Chùa Som Rong lộng lẫy"
-    ]
-  },
-  {
-    id: 103,
-    code: "NDDAD520",
-    title: "Đà Nẵng – Bà Nà Hills – Phố cổ Hội An – Cù Lao Chàm",
-    slug: "da-nang-ba-na-hills-hoi-an-cu-lao-cham",
-    location: "Đà Nẵng",
-    destination: "Đà Nẵng, Hội An, Quảng Nam",
-    price: 5290000,
-    originalPrice: 6200000,
-    duration: "4 ngày 3 đêm",
-    tier: "Tiêu chuẩn",
-    transport: "Máy bay",
-    esg: 88,
-    lei: 82,
-    rating: 4.95,
-    reviewsCount: 420,
-    image: "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=800&q=80",
-    departure: "Hà Nội",
-    departureDates: ["2026-11-08", "2026-11-12", "2026-11-15", "2026-11-20", "2026-11-27", "2026-12-05"],
-    description: "Khám phá con đường di sản miền Trung, chiêm ngưỡng Cầu Vàng trên mây Bà Nà, thả đèn hoa đăng lung linh trên sông Hoài Phố Cổ.",
-    highlights: [
-      "Vé cáp treo Bà Nà & check-in Cầu Vàng danh tiếng thế giới",
-      "Dạo bước phố cổ Hội An đêm rằm hoa đăng",
-      "Lặn ngắm san hô tại khu bảo tồn sinh quyển Cù Lao Chàm"
-    ]
-  },
-  {
-    id: 104,
-    code: "NDPQC330",
-    title: "Phú Quốc: Khám phá Bắc – Nam Đảo – Grand World – Cáp treo Hòn Thơm",
-    slug: "phu-quoc-kham-pha-bac-nam-dao-grand-world",
-    location: "Phú Quốc",
-    destination: "Phú Quốc, Kiên Giang",
-    price: 6490000,
-    originalPrice: 7500000,
-    duration: "3 ngày 2 đêm",
-    tier: "Cao cấp",
-    transport: "Máy bay",
-    esg: 90,
-    lei: 85,
-    rating: 4.92,
-    reviewsCount: 290,
-    image: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80",
-    departure: "TP. Hồ Chí Minh",
-    departureDates: ["2026-11-10", "2026-11-14", "2026-11-18", "2026-11-22", "2026-11-28", "2026-12-02"],
-    description: "Thiên đường đảo ngọc Phú Quốc với bãi Sao cát trắng mịn, ngắm hoàng hôn Sunset Sanato và thưởng thức show thực cảnh Tinh hoa Việt Nam.",
-    highlights: [
-      "Khách sạn 4-5 sao trung tâm bãi biển đẹp nhất Phú Quốc",
-      "Cáp treo 3 dây vượt biển dài nhất thế giới sang Hòn Thơm",
-      "Tham quan thành phố không ngủ Grand World"
-    ]
-  },
-  {
-    id: 105,
-    code: "NDHPH210",
-    title: "Hạ Long: Du thuyền 5 sao vịnh Di sản – Hang Sửng Sốt – Đảo Ti Tốp",
-    slug: "ha-long-du-thuyen-5-sao-vinh-di-san",
-    location: "Hạ Long",
-    destination: "Hạ Long, Quảng Ninh",
-    price: 3890000,
-    originalPrice: 4500000,
-    duration: "2 ngày 1 đêm",
-    tier: "Tiết kiệm",
-    transport: "Xe",
-    esg: 80,
-    lei: 72,
-    rating: 4.88,
-    reviewsCount: 165,
-    image: "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=800&q=80",
-    departure: "Hà Nội",
-    departureDates: ["2026-11-08", "2026-11-13", "2026-11-15", "2026-11-20", "2026-11-22", "2026-11-29"],
-    description: "Nghỉ dưỡng thượng lưu trên du thuyền sang trọng giữa lòng di sản thiên nhiên thế giới Vịnh Hạ Long.",
-    highlights: [
-      "Phòng nghỉ view trọn vịnh kèm ban công riêng",
-      "Chèo thuyền kayak khám phá hang Luồn nước xanh ngọc",
-      "Thưởng thức tiệc buffet hải sản tươi sống phong cách Âu - Á"
-    ]
-  },
-  {
-    id: 106,
-    code: "NDDLA410",
-    title: "Đà Lạt: Cung đường ngàn hoa – Thung lũng Tình Yêu – Đồi chè Cầu Đất",
-    slug: "da-lat-cung-duong-ngan-hoa-thung-lung-tinh-yeu",
-    location: "Đà Lạt",
-    destination: "Đà Lạt, Lâm Đồng",
-    price: 3290000,
-    originalPrice: 3900000,
-    duration: "3 ngày 2 đêm",
-    tier: "Tiết kiệm",
-    transport: "Xe",
-    esg: 84,
-    lei: 79,
-    rating: 4.8,
-    reviewsCount: 210,
-    image: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80",
-    departure: "TP. Hồ Chí Minh",
-    departureDates: ["2026-11-10", "2026-11-14", "2026-11-17", "2026-11-21", "2026-11-24", "2026-11-28"],
-    description: "Hít thở không khí se lạnh cao nguyên, săn mây trên đồi chè Cầu Đất và trải nghiệm các quán cafe ngắm thung lũng lãng mạn.",
-    highlights: [
-      "Xe giường nằm Limousine cao cấp êm ái suốt tuyến",
-      "Check-in vườn dâu tây công nghệ cao & hái dâu tại vườn",
-      "Thưởng thức lẩu gà lá é và bánh tráng nướng Đà Lạt trứ danh"
-    ]
-  }
-];
-
 // Danh sách các điểm đến lọc nhanh tại Việt Nam
 const DESTINATION_FILTERS = [
   "Tất cả điểm đến",
@@ -239,14 +77,14 @@ export default function TourSearchResultsView({
         return res.json();
       })
       .then((json) => {
-        if (json.success && Array.isArray(json.data) && json.data.length > 0) {
+        if (json.success && Array.isArray(json.data)) {
           setTours(json.data);
         } else {
-          setTours(FALLBACK_TOURS);
+          setTours([]);
         }
       })
       .catch(() => {
-        setTours(FALLBACK_TOURS);
+        setTours([]);
       })
       .finally(() => {
         setLoading(false);
@@ -268,46 +106,21 @@ export default function TourSearchResultsView({
     return isoStr;
   };
 
-  // Tính số lượng tour khởi hành theo ngày trong tháng 11/2026 để hiển thị lên Interactive Calendar
-  // Theo ảnh 2: ngày 10 (2 tour), 11 (8 tour), 12 (11 tour), 13 (21 tour), 14 (39 tour), 15 (15 tour),...
+  // Tính số lượng tour khởi hành thực tế theo ngày từ cơ sở dữ liệu
   const calendarTourCounts = useMemo(() => {
-    const counts = {
-      8: 2,
-      10: 2,
-      11: 8,
-      12: 11,
-      13: 21,
-      14: 39,
-      15: 15,
-      16: 1,
-      17: 7,
-      18: 13,
-      19: 26,
-      20: 35,
-      21: 58,
-      22: 25,
-      23: 4,
-      24: 7,
-      25: 19,
-      26: 31,
-      27: 45,
-      28: 56,
-      29: 24,
-      30: 4
-    };
-
-    // Cộng thêm các ngày từ dữ liệu tour thực tế
+    const counts = {};
     tours.forEach((t) => {
       if (t.departureDates && Array.isArray(t.departureDates)) {
         t.departureDates.forEach((d) => {
           if (d.startsWith("2026-11-")) {
             const dayNum = parseInt(d.split("-")[2], 10);
-            if (!counts[dayNum]) counts[dayNum] = 1;
+            if (!Number.isNaN(dayNum)) {
+              counts[dayNum] = (counts[dayNum] || 0) + 1;
+            }
           }
         });
       }
     });
-
     return counts;
   }, [tours]);
 

@@ -103,7 +103,7 @@
   }
 }
 .kenburns-active {
-  animation: kenburns 7s ease-out forwards;
+  animation: kenburns 5s ease-out forwards;
 }
 
 @keyframes floatBadge {

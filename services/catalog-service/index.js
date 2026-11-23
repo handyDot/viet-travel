@@ -2,7 +2,8 @@ import express from 'express';
 import { MongoClient } from 'mongodb';
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ limit: '10mb', extended: true }));
 
 // ==============================================================================
 // 0. CẤU HÌNH VÀ KẾT NỐI DRIVER MONGODB (catalog_db) KÈM IN-MEMORY FALLBACK
@@ -37,46 +38,56 @@ const initMongoDb = async () => {
 const seedMongoCollections = async () => {
   if (!isMongoConnected || !mongoDb) return;
   try {
-    // 1. Hotels Collection: Dọn dẹp bản ghi không hợp lệ & đồng bộ CSDL MongoDB
+    // 1. Hotels Collection: Chỉ seed khi chưa có dữ liệu trong CSDL
     const hotelsColl = mongoDb.collection('hotels');
-    await hotelsColl.deleteMany({ id: { $exists: false } });
-    for (const h of hotels) {
-      await hotelsColl.updateOne(
-        { id: h.id },
-        { $set: { ...h } },
-        { upsert: true }
-      );
+    const existingHotelsCount = await hotelsColl.countDocuments();
+    if (existingHotelsCount === 0) {
+      for (const h of hotels) {
+        await hotelsColl.updateOne(
+          { id: h.id },
+          { $set: { ...h } },
+          { upsert: true }
+        );
+      }
     }
 
-    // 2. Destinations Collection: Dọn dẹp bản ghi không hợp lệ & đồng bộ CSDL MongoDB
+    // 2. Destinations Collection: Chỉ seed khi chưa có dữ liệu trong CSDL
     const destColl = mongoDb.collection('destinations');
-    await destColl.deleteMany({ id: { $exists: false } });
-    for (const d of destinations) {
-      await destColl.updateOne(
-        { id: d.id },
-        { $set: { ...d } },
-        { upsert: true }
-      );
+    const existingDestCount = await destColl.countDocuments();
+    if (existingDestCount === 0) {
+      for (const d of destinations) {
+        await destColl.updateOne(
+          { id: d.id },
+          { $set: { ...d } },
+          { upsert: true }
+        );
+      }
     }
 
-    // 3. Tours Collection: Đồng bộ CSDL MongoDB
+    // 3. Tours Collection: Chỉ seed khi chưa có dữ liệu để giữ nguyên chỉnh sửa của Admin
     const toursColl = mongoDb.collection('tours');
-    for (const t of tours) {
-      await toursColl.updateOne(
-        { id: t.id },
-        { $set: { ...t } },
-        { upsert: true }
-      );
+    const existingToursCount = await toursColl.countDocuments();
+    if (existingToursCount === 0) {
+      for (const t of tours) {
+        await toursColl.updateOne(
+          { id: t.id },
+          { $set: { ...t } },
+          { upsert: true }
+        );
+      }
     }
 
-    // 4. Combos Collection: Đồng bộ CSDL MongoDB
+    // 4. Combos Collection: Chỉ seed khi chưa có dữ liệu
     const combosColl = mongoDb.collection('combos');
-    for (const c of combos) {
-      await combosColl.updateOne(
-        { id: c.id },
-        { $set: { ...c } },
-        { upsert: true }
-      );
+    const existingCombosCount = await combosColl.countDocuments();
+    if (existingCombosCount === 0) {
+      for (const c of combos) {
+        await combosColl.updateOne(
+          { id: c.id },
+          { $set: { ...c } },
+          { upsert: true }
+        );
+      }
     }
 
     // 5. Banners Collection: Đồng bộ CSDL MongoDB
@@ -105,8 +116,8 @@ initMongoDb();
 // Collections: hotels, restaurants, destinations, tours, combos
 // ==============================================================================
 
-const tours = [
-  // ==================== CÁC TOUR TRỌN GÓI BÁM SÁT ẢNH 2 ====================
+const defaultTours = [
+  // ==================== CÁC TOUR DU LỊCH VIỆT NAM ====================
   {
     id: 101,
     code: "NDSGN846",
@@ -114,7 +125,9 @@ const tours = [
     slug: "mien-tay-can-tho-ca-mau-dat-mui-bac-lieu-soc-trang",
     location: "Miền Tây",
     destination: "Cần Thơ, Cà Mau, Bạc Liêu, Sóc Trăng",
+    region: "Miền Tây Nam Bộ",
     category: "Sông nước - Miền Tây",
+    isActive: true,
     price: 4790000,
     originalPrice: 5500000,
     duration: "4 ngày 3 đêm",
@@ -148,7 +161,9 @@ const tours = [
     slug: "mien-tay-vinh-can-tho-ca-mau-dat-mui-bac-lieu-soc-trang",
     location: "Miền Tây",
     destination: "Cần Thơ, Cà Mau, Bạc Liêu, Sóc Trăng",
+    region: "Miền Tây Nam Bộ",
     category: "Sông nước - Miền Tây",
+    isActive: true,
     price: 6890000,
     originalPrice: 7900000,
     duration: "5 ngày 4 đêm",
@@ -181,7 +196,9 @@ const tours = [
     slug: "da-nang-pho-co-hoi-an-ba-na-hills-cau-vang-4n3d",
     location: "Đà Nẵng",
     destination: "Đà Nẵng, Hội An, Bà Nà Hills",
+    region: "Miền Trung",
     category: "Văn hóa - Lịch sử",
+    isActive: true,
     price: 4890000,
     originalPrice: 5600000,
     duration: "4 ngày 3 đêm",
@@ -213,7 +230,9 @@ const tours = [
     slug: "kham-pha-vinh-ha-long-du-thuyen-5-sao-dao-cat-ba-3n2d",
     location: "Hạ Long",
     destination: "Quảng Ninh, Vịnh Hạ Long, Cát Bà",
+    region: "Miền Bắc",
     category: "Biển đảo",
+    isActive: true,
     price: 3450000,
     originalPrice: 4200000,
     duration: "3 ngày 2 đêm",
@@ -245,7 +264,9 @@ const tours = [
     slug: "phu-quoc-cap-treo-hon-thom-tour-cano-4-dao-lan-san-ho-4n3d",
     location: "Phú Quốc",
     destination: "Kiên Giang, Đảo Ngọc Phú Quốc",
+    region: "Biển Đảo",
     category: "Biển đảo",
+    isActive: true,
     price: 5290000,
     originalPrice: 6500000,
     duration: "4 ngày 3 đêm",
@@ -277,7 +298,9 @@ const tours = [
     slug: "da-lat-cao-nguyen-hoa-doi-che-cau-dat-thac-datanla-3n2d",
     location: "Đà Lạt",
     destination: "Lâm Đồng, Đà Lạt, Hồ Tuyền Lâm",
+    region: "Tây Nguyên",
     category: "Núi non - Nghỉ dưỡng",
+    isActive: true,
     price: 2650000,
     originalPrice: 3200000,
     duration: "3 ngày 2 đêm",
@@ -309,7 +332,9 @@ const tours = [
     slug: "nha-trang-vinh-san-ho-thap-ba-ponagar-suoi-khoang-3n2d",
     location: "Nha Trang",
     destination: "Khánh Hòa, Nha Trang, Đảo Hòn Tre",
+    region: "Miền Trung",
     category: "Biển đảo",
+    isActive: true,
     price: 3290000,
     originalPrice: 3900000,
     duration: "3 ngày 2 đêm",
@@ -341,7 +366,9 @@ const tours = [
     slug: "sa-pa-chinh-phuc-dinh-fansipan-ban-cat-cat-deo-o-quy-ho-2n1d",
     location: "Sa Pa",
     destination: "Lào Cai, Sa Pa, Fansipan",
-    category: "Núi non - Trekking",
+    region: "Miền Bắc",
+    category: "Núi non - Khám phá",
+    isActive: true,
     price: 2190000,
     originalPrice: 2800000,
     duration: "2 ngày 1 đêm",
@@ -373,7 +400,9 @@ const tours = [
     slug: "ha-giang-cot-co-lung-cu-song-nho-que-ma-pi-leng-3n2d",
     location: "Hà Giang",
     destination: "Hà Giang, Đồng Văn, Mèo Vạc",
-    category: "Núi non - Trekking",
+    region: "Miền Bắc",
+    category: "Núi non - Khám phá",
+    isActive: true,
     price: 2990000,
     originalPrice: 3500000,
     duration: "3 ngày 2 đêm",
@@ -399,6 +428,8 @@ const tours = [
     ]
   }
 ];
+
+let tours = JSON.parse(JSON.stringify(defaultTours));
 
 // ==============================================================================
 // DANH SÁCH BANNER QUẢNG CÁO HERO PROMO (ĐỘNG, QUẢN TRỊ VIÊN CÓ THỂ CHỈNH SỬA)
@@ -513,56 +544,56 @@ const defaultBanners = [
   },
   {
     id: "banner-3",
-    title: "Tokyo – Phú Sĩ – Kyoto – Mùa Hoa Anh Đào Rực Rỡ",
-    subtitle: "Trải nghiệm văn hóa xứ sở mặt trời mọc, ngắm sắc hoa anh đào ngập tràn dưới chân núi Phú Sĩ tuyết trắng với dịch vụ hàng không 5 sao.",
-    badge: "TOUR QUỐC TẾ CAO CẤP",
-    badgeIcon: "fa-torii-gate",
-    secondaryBadge: "✈️ Bay cùng Vietnam Airlines / ANA",
-    dealBadge: "Bảo hiểm du lịch 1 tỷ VNĐ",
-    discountNote: "(Bao trọn visa & bảo hiểm)",
+    title: "Sa Pa – Chinh Phục Đỉnh Fansipan – Săn Mây Tây Bắc",
+    subtitle: "Trải nghiệm cáp treo chạm nóc nhà Đông Dương 3.143m, dạo bước bản Cát Cát thơ mộng và đèo Ô Quy Hồ hùng vĩ giữa núi rừng Tây Bắc.",
+    badge: "KHÁM PHÁ TÂY BẮC",
+    badgeIcon: "fa-mountain-sun",
+    secondaryBadge: "🏔️ Tặng vé cáp treo Fansipan & buffet",
+    dealBadge: "Bảo hiểm du lịch trọn gói",
+    discountNote: "(Bao trọn vé tham quan)",
     countdownSeconds: 0,
     accentTone: "pink",
     bgGradient: "from-slate-900 via-rose-950 to-slate-900",
-    price: 28900000,
-    priceDisplay: "28.900.000 ₫",
+    price: 2990000,
+    priceDisplay: "2.990.000 ₫",
     priceLabel: "Giá tour chỉ từ",
-    originalPrice: 32900000,
+    originalPrice: 3690000,
     buttonText: "Đặt Tour Ngay",
     hotline: "1800 646 888",
-    image: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1600&q=85",
-    watermarkIcon: "fa-plane",
+    image: "https://images.unsplash.com/photo-1570789210967-2cac24afeb00?auto=format&fit=crop&w=1600&q=85",
+    watermarkIcon: "fa-mountain-sun",
     isActive: true,
     sortOrder: 3,
-    tourId: 106,
+    tourId: 108,
     tour: {
-      id: 106,
-      code: "JPNTYO608",
-      title: "Tokyo – Phú Sĩ – Kyoto: Mùa Hoa Anh Đào Rực Rỡ 6N5Đ",
-      location: "Nhật Bản",
-      category: "Châu Á",
-      price: 28900000,
-      originalPrice: 32900000,
-      duration: "6 ngày 5 đêm",
-      departure: "Hà Nội / TP.HCM",
-      transport: "Vietnam Airlines / ANA 5 sao & Shinkansen",
-      rating: 4.98,
+      id: 108,
+      code: "NDSAP115",
+      title: "Sa Pa – Chinh Phục Đỉnh Fansipan – Bản Cát Cát – Đèo Ô Quy Hồ 3N2Đ",
+      location: "Sa Pa",
+      category: "Núi non - Khám phá",
+      price: 2990000,
+      originalPrice: 3690000,
+      duration: "3 ngày 2 đêm",
+      departure: "Hà Nội",
+      transport: "Xe giường nằm cao cấp & Cáp treo",
+      rating: 4.92,
       reviewsCount: 215,
-      availableSeats: 9,
-      tier: "Thượng lưu",
-      esg: 91,
-      lei: 90,
-      image: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80",
+      availableSeats: 14,
+      tier: "Cao cấp",
+      esg: 88,
+      lei: 84,
+      image: "https://images.unsplash.com/photo-1570789210967-2cac24afeb00?auto=format&fit=crop&w=1200&q=80",
       images: [
-        "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80"
+        "https://images.unsplash.com/photo-1570789210967-2cac24afeb00?auto=format&fit=crop&w=1200&q=80"
       ],
-      description: "Hành trình khám phá Tokyo hiện đại, núi Phú Sĩ hùng vĩ và cố đô Kyoto cổ kính giữa mùa hoa anh đào Nhật Bản.",
+      description: "Chạm tay vào nóc nhà Đông Dương ở độ cao 3.143m bằng cáp treo hiện đại, săn mây bồng bềnh tại đèo Ô Quy Hồ và trải nghiệm văn hóa bản Cát Cát.",
       highlights: [
-        "Bay thẳng Vietnam Airlines / ANA 5 sao",
-        "Bao trọn lệ phí visa & bảo hiểm 1 tỷ VNĐ",
-        "Trải nghiệm tàu siêu tốc Shinkansen & tắm Onsen",
-        "Thưởng thức bò Kobe & cua tuyết Hokkaido"
+        "Cáp treo Sun World Fansipan chinh phục đỉnh 3.143m",
+        "Check-in Cổng trời Ô Quy Hồ & Cầu Kính Rồng Mây",
+        "Nghỉ dưỡng khách sạn 4 sao trung tâm thị xã Sa Pa",
+        "Thưởng thức lẩu cá tầm, thịt lợn bản đặc sản Tây Bắc"
       ],
-      departureDates: ["2026-12-22", "2027-01-15", "2027-03-20"]
+      departureDates: ["2026-12-14", "2026-12-22", "2027-01-05"]
     }
   }
 ];
@@ -573,7 +604,7 @@ let banners = JSON.parse(JSON.stringify(defaultBanners));
 // DANH SÁCH COMBO TIẾT KIỆM (VÉ MÁY BAY / XE + KHÁCH SẠN / RESORT CAO CẤP)
 // ==============================================================================
 
-const combos = [
+let combos = [
   {
     id: 401,
     code: "CB-DAD-501",
@@ -1568,13 +1599,14 @@ const destinations = [
 
 // 1.1 READ LIST (Lấy danh sách Khách sạn có lọc đa tiêu chí)
 app.get('/catalog/hotels', async (req, res) => {
-  const { city, destination, type, stars, minStars, minPrice, maxPrice, minRating, q, sortBy, amenities } = req.query;
+  const { city, destination, type, stars, minStars, minPrice, maxPrice, minRating, q, sortBy, amenities, all, scope } = req.query;
+  const includeAll = all === 'true' || scope === 'admin';
   const targetLocation = destination || city;
 
   // 1.1.A. Truy vấn trực tiếp từ CSDL MongoDB nếu đã kết nối
   if (isMongoConnected && mongoDb) {
     try {
-      const query = {};
+      const query = includeAll ? {} : { isActive: { $ne: false } };
       if (targetLocation && targetLocation !== 'Tất cả' && targetLocation.trim() !== '') {
         const loc = targetLocation.trim();
         query.$or = [
@@ -1636,6 +1668,8 @@ app.get('/catalog/hotels', async (req, res) => {
         amenities: h.amenities || ['Bữa sáng miễn phí', 'Điều hòa', 'Wifi miễn phí', 'Hồ bơi ngoài trời'],
         description: h.description || `Khách sạn nghỉ dưỡng cao cấp tại ${h.city}.`,
         featured: Boolean(h.featured),
+        isActive: h.isActive !== false,
+        availableRooms: h.availableRooms ?? 10,
         roomsAvailable: h.roomsAvailable || [
           { id: `${h.id}_r1`, name: 'Phòng Deluxe Hướng Biển / Phố', bed: '1 giường đôi lớn', capacity: '2 người lớn', price: h.pricePerNight },
           { id: `${h.id}_r2`, name: 'Phòng Suite Sang Trọng', bed: '1 giường King siêu rộng', capacity: '2 người lớn + 1 trẻ em', price: Math.round(h.pricePerNight * 1.5) }
@@ -1657,7 +1691,7 @@ app.get('/catalog/hotels', async (req, res) => {
   }
 
   // 1.1.B. In-Memory Fallback khi chưa kết nối MongoDB
-  let results = [...hotels];
+  let results = includeAll ? [...hotels] : hotels.filter(h => h.isActive !== false);
 
   // 1. Lọc theo thành phố hoặc địa điểm (city / destination)
   if (targetLocation && targetLocation !== 'Tất cả' && targetLocation.trim() !== '') {
@@ -1747,6 +1781,8 @@ app.get('/catalog/hotels', async (req, res) => {
     amenities: h.amenities || ['Bữa sáng miễn phí', 'Điều hòa', 'Wifi miễn phí', 'Hồ bơi ngoài trời'],
     description: h.description || `Khách sạn nghỉ dưỡng cao cấp tại ${h.city}.`,
     featured: Boolean(h.featured),
+    isActive: h.isActive !== false,
+    availableRooms: h.availableRooms ?? 10,
     roomsAvailable: h.roomsAvailable || [
       { id: `${h.id}_r1`, name: 'Phòng Deluxe Hướng Biển / Phố', bed: '1 giường đôi lớn', capacity: '2 người lớn', price: h.pricePerNight },
       { id: `${h.id}_r2`, name: 'Phòng Suite Sang Trọng', bed: '1 giường King siêu rộng', capacity: '2 người lớn + 1 trẻ em', price: Math.round(h.pricePerNight * 1.5) }
@@ -1780,27 +1816,51 @@ app.get('/catalog/hotels/:id', async (req, res) => {
 
 // 1.3 CREATE (Thêm Khách sạn mới)
 app.post('/catalog/hotels', async (req, res) => {
-  const { name, city, address, pricePerNight, stars = 4, availableRooms = 10, amenities = [], images = [] } = req.body;
+  const {
+    name,
+    city,
+    address,
+    pricePerNight,
+    stars = 4,
+    type = 'hotel',
+    availableRooms = 10,
+    amenities = [],
+    images = [],
+    image = '',
+    description = '',
+    featured = false,
+    isActive = true
+  } = req.body;
 
   if (!name || !city || !pricePerNight) {
     return res.status(400).json({ success: false, message: 'Vui lòng cung cấp đủ tên, thành phố và giá phòng' });
   }
 
+  const primaryImage = image || (Array.isArray(images) && images[0]) || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800';
+  const gallery = Array.isArray(images) && images.length > 0 ? images.filter(Boolean) : [primaryImage];
+
   const newHotel = {
     id: `htl_${Date.now()}`,
-    name,
-    city,
-    address: address || `${city}, Việt Nam`,
-    stars: Number(stars),
-    pricePerNight: Number(pricePerNight),
-    availableRooms: Number(availableRooms),
-    rating: 5.0,
-    images: images.length > 0 ? images : ['https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800'],
-    amenities: Array.isArray(amenities) ? amenities : ['Wifi miễn phí', 'Điều hoà', 'Tivi', 'Bữa sáng'],
-    reviews: []
+    name: name.trim(),
+    city: city.trim(),
+    destination: city.trim(),
+    address: (address || `${city}, Việt Nam`).trim(),
+    type,
+    stars: Number(stars) || 4,
+    pricePerNight: Number(pricePerNight) || 0,
+    availableRooms: Number(availableRooms) || 10,
+    rating: Number(req.body.rating) || 4.9,
+    image: primaryImage,
+    images: gallery,
+    amenities: Array.isArray(amenities) ? amenities : ['Wifi miễn phí', 'Điều hoà', 'Bữa sáng miễn phí'],
+    description: description || `Cơ sở lưu trú chất lượng tại ${city}.`,
+    featured: Boolean(featured),
+    isActive: isActive !== false,
+    reviews: [],
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
   };
 
-  // Lưu vào MongoDB nếu có kết nối
   if (isMongoConnected && mongoDb) {
     try {
       await mongoDb.collection('hotels').insertOne({ ...newHotel });
@@ -1810,48 +1870,70 @@ app.post('/catalog/hotels', async (req, res) => {
   }
 
   hotels.unshift(newHotel);
-  res.status(201).json({ success: true, message: 'Đăng ký khách sạn vào Catalog thành công!', data: newHotel });
+  res.status(201).json({ success: true, message: 'Thêm khách sạn / resort vào hệ thống thành công!', data: newHotel });
 });
 
 // 1.4 UPDATE (Cập nhật thông tin Khách sạn)
 app.put('/catalog/hotels/:id', async (req, res) => {
-  const index = hotels.findIndex(h => h.id === req.params.id);
-  if (index === -1) {
-    return res.status(404).json({ success: false, message: 'Không tìm thấy khách sạn để cập nhật' });
+  const { id } = req.params;
+  const updateData = { ...req.body, updatedAt: new Date().toISOString() };
+  delete updateData._id;
+  delete updateData.id;
+
+  if (updateData.pricePerNight !== undefined) updateData.pricePerNight = Number(updateData.pricePerNight) || 0;
+  if (updateData.stars !== undefined) updateData.stars = Number(updateData.stars) || 4;
+  if (updateData.availableRooms !== undefined) updateData.availableRooms = Math.max(0, Number(updateData.availableRooms) || 0);
+  if (updateData.city && !updateData.destination) updateData.destination = updateData.city;
+  if (updateData.image && (!Array.isArray(updateData.images) || updateData.images.length === 0)) {
+    updateData.images = [updateData.image];
   }
 
-  hotels[index] = {
-    ...hotels[index],
-    ...req.body,
-    id: hotels[index].id, // Bảo toàn ID gốc
-    updatedAt: new Date().toISOString()
-  };
+  const index = hotels.findIndex(h => h.id === id);
+  if (index !== -1) {
+    hotels[index] = { ...hotels[index], ...updateData, id: hotels[index].id };
+  }
 
+  let updated = index !== -1 ? hotels[index] : null;
   if (isMongoConnected && mongoDb) {
     try {
-      await mongoDb.collection('hotels').updateOne({ id: req.params.id }, { $set: req.body });
+      await mongoDb.collection('hotels').updateOne({ id }, { $set: updateData });
+      const dbUpdated = await mongoDb.collection('hotels').findOne({ id });
+      if (dbUpdated) updated = dbUpdated;
     } catch (e) {}
   }
 
-  res.json({ success: true, message: 'Cập nhật thông tin khách sạn thành công!', data: hotels[index] });
+  if (!updated) {
+    return res.status(404).json({ success: false, message: 'Không tìm thấy khách sạn để cập nhật' });
+  }
+
+  res.json({ success: true, message: 'Cập nhật thông tin khách sạn thành công!', data: updated });
 });
 
 // 1.5 DELETE (Xóa Khách sạn)
 app.delete('/catalog/hotels/:id', async (req, res) => {
-  const index = hotels.findIndex(h => h.id === req.params.id);
-  if (index === -1) {
-    return res.status(404).json({ success: false, message: 'Không tìm thấy khách sạn để xóa' });
-  }
+  const { id } = req.params;
+  const index = hotels.findIndex(h => h.id === id);
+  let removedName = '';
+  let deletedCount = 0;
 
-  const removed = hotels.splice(index, 1);
+  if (index !== -1) {
+    const removed = hotels.splice(index, 1);
+    removedName = removed[0].name;
+    deletedCount = 1;
+  }
 
   if (isMongoConnected && mongoDb) {
     try {
-      await mongoDb.collection('hotels').deleteOne({ id: req.params.id });
+      const delRes = await mongoDb.collection('hotels').deleteOne({ id });
+      deletedCount = Math.max(deletedCount, delRes.deletedCount || 0);
     } catch (e) {}
   }
 
-  res.json({ success: true, message: `Đã xóa khách sạn ${removed[0].name} khỏi Catalog`, deletedId: req.params.id });
+  if (deletedCount === 0) {
+    return res.status(404).json({ success: false, message: 'Không tìm thấy khách sạn để xóa' });
+  }
+
+  res.json({ success: true, message: `Đã xóa khách sạn ${removedName || id} khỏi hệ thống`, deletedId: id });
 });
 
 // ==============================================================================
@@ -1861,12 +1943,13 @@ app.delete('/catalog/hotels/:id', async (req, res) => {
 
 // 2.1 READ LIST (Lấy danh sách Địa điểm du lịch)
 app.get('/catalog/destinations', async (req, res) => {
-  const { region, province, tag, minRating, maxCost, q } = req.query;
+  const { region, province, tag, minRating, maxCost, q, all, scope } = req.query;
+  const includeAll = all === 'true' || scope === 'admin';
 
   // 2.1.A. Truy vấn trực tiếp từ MongoDB nếu có kết nối
   if (isMongoConnected && mongoDb) {
     try {
-      const query = {};
+      const query = includeAll ? {} : { isActive: { $ne: false } };
       if (region && region !== 'Tất cả') {
         query.region = { $regex: region, $options: 'i' };
       }
@@ -1912,7 +1995,7 @@ app.get('/catalog/destinations', async (req, res) => {
   }
 
   // 2.1.B. In-Memory Fallback
-  let results = [...destinations];
+  let results = includeAll ? [...destinations] : destinations.filter(d => d.isActive !== false);
 
   if (region && region !== 'Tất cả') {
     results = results.filter(d => d.region.toLowerCase().includes(region.toLowerCase()));
@@ -1965,7 +2048,19 @@ app.get('/catalog/destinations/:id', async (req, res) => {
 
 // 2.3 CREATE (Thêm Địa điểm du lịch mới)
 app.post('/catalog/destinations', async (req, res) => {
-  const { name, province, region = 'Miền Trung', description, popularAttractions = [], estimatedCost = 3000000, imageUrl, tags = [] } = req.body;
+  const {
+    name,
+    province,
+    region = 'Miền Trung',
+    description,
+    popularAttractions = [],
+    estimatedCost = 3000000,
+    bestSeason = 'Quanh năm',
+    rating = 4.9,
+    imageUrl,
+    tags = [],
+    isActive = true
+  } = req.body;
 
   if (!name || !province) {
     return res.status(400).json({ success: false, message: 'Vui lòng cung cấp đủ tên và tỉnh/thành của điểm đến' });
@@ -1973,16 +2068,19 @@ app.post('/catalog/destinations', async (req, res) => {
 
   const newDest = {
     id: `dest_${Date.now()}`,
-    name,
-    province,
+    name: name.trim(),
+    province: province.trim(),
     region,
-    rating: 5.0,
+    rating: Number(rating) || 4.9,
     imageUrl: imageUrl || 'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=800',
     description: description || `Khám phá vẻ đẹp kỳ thú tại ${name}`,
     popularAttractions: Array.isArray(popularAttractions) ? popularAttractions : ['Điểm tham quan trung tâm'],
-    bestSeason: 'Quanh năm',
-    estimatedCost: Number(estimatedCost),
-    tags: Array.isArray(tags) ? tags : ['Du lịch', 'Khám phá']
+    bestSeason: bestSeason || 'Quanh năm',
+    estimatedCost: Number(estimatedCost) || 0,
+    tags: Array.isArray(tags) ? tags : ['Du lịch', 'Khám phá'],
+    isActive: isActive !== false,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
   };
 
   if (isMongoConnected && mongoDb) {
@@ -1999,42 +2097,60 @@ app.post('/catalog/destinations', async (req, res) => {
 
 // 2.4 UPDATE (Cập nhật Địa điểm du lịch)
 app.put('/catalog/destinations/:id', async (req, res) => {
-  const index = destinations.findIndex(d => d.id === req.params.id);
-  if (index === -1) {
-    return res.status(404).json({ success: false, message: 'Không tìm thấy địa điểm du lịch để cập nhật' });
+  const { id } = req.params;
+  const updateData = { ...req.body, updatedAt: new Date().toISOString() };
+  delete updateData._id;
+  delete updateData.id;
+
+  if (updateData.estimatedCost !== undefined) updateData.estimatedCost = Number(updateData.estimatedCost) || 0;
+  if (updateData.rating !== undefined) updateData.rating = Number(updateData.rating) || 4.9;
+
+  const index = destinations.findIndex(d => d.id === id);
+  if (index !== -1) {
+    destinations[index] = { ...destinations[index], ...updateData, id: destinations[index].id };
   }
 
-  destinations[index] = {
-    ...destinations[index],
-    ...req.body,
-    id: destinations[index].id
-  };
-
+  let updated = index !== -1 ? destinations[index] : null;
   if (isMongoConnected && mongoDb) {
     try {
-      await mongoDb.collection('destinations').updateOne({ id: req.params.id }, { $set: req.body });
+      await mongoDb.collection('destinations').updateOne({ id }, { $set: updateData });
+      const dbUpdated = await mongoDb.collection('destinations').findOne({ id });
+      if (dbUpdated) updated = dbUpdated;
     } catch (e) {}
   }
 
-  res.json({ success: true, message: 'Cập nhật địa điểm du lịch thành công!', data: destinations[index] });
+  if (!updated) {
+    return res.status(404).json({ success: false, message: 'Không tìm thấy địa điểm du lịch để cập nhật' });
+  }
+
+  res.json({ success: true, message: 'Cập nhật địa điểm du lịch thành công!', data: updated });
 });
 
 // 2.5 DELETE (Xóa Địa điểm du lịch)
 app.delete('/catalog/destinations/:id', async (req, res) => {
-  const index = destinations.findIndex(d => d.id === req.params.id);
-  if (index === -1) {
-    return res.status(404).json({ success: false, message: 'Không tìm thấy địa điểm du lịch để xóa' });
-  }
+  const { id } = req.params;
+  const index = destinations.findIndex(d => d.id === id);
+  let removedName = '';
+  let deletedCount = 0;
 
-  const removed = destinations.splice(index, 1);
+  if (index !== -1) {
+    const removed = destinations.splice(index, 1);
+    removedName = removed[0].name;
+    deletedCount = 1;
+  }
 
   if (isMongoConnected && mongoDb) {
     try {
-      await mongoDb.collection('destinations').deleteOne({ id: req.params.id });
+      const delRes = await mongoDb.collection('destinations').deleteOne({ id });
+      deletedCount = Math.max(deletedCount, delRes.deletedCount || 0);
     } catch (e) {}
   }
 
-  res.json({ success: true, message: `Đã xóa địa điểm ${removed[0].name}`, deletedId: req.params.id });
+  if (deletedCount === 0) {
+    return res.status(404).json({ success: false, message: 'Không tìm thấy địa điểm du lịch để xóa' });
+  }
+
+  res.json({ success: true, message: `Đã xóa địa điểm ${removedName || id}`, deletedId: id });
 });
 
 // ==============================================================================
@@ -2134,29 +2250,76 @@ app.delete('/catalog/restaurants/:id', (req, res) => {
 });
 
 // ==============================================================================
-// 3.6 TOUR PACKAGES API (Quản lý Tour Du Lịch Trọn Gói chuẩn SOA)
+// 3.6 TOUR PACKAGES API (Quản lý Tour Du Lịch Việt Nam chuẩn SOA - MongoDB + Fallback)
 // ==============================================================================
 
-const handleGetTours = (req, res) => {
-  const { 
-    location, 
+function toVietnameseSlug(text = '') {
+  return String(text)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+}
+
+function buildTourFilterQuery(idParam) {
+  const numId = Number(idParam);
+  const orConditions = [{ code: idParam }, { slug: idParam }, { id: idParam }];
+  if (!Number.isNaN(numId) && String(numId) === String(idParam)) {
+    orConditions.push({ id: numId });
+  }
+  return { $or: orConditions };
+}
+
+function matchTourInMemory(t, idParam) {
+  const numId = Number(idParam);
+  return (
+    t.id === idParam ||
+    (!Number.isNaN(numId) && t.id === numId) ||
+    t.code === idParam ||
+    t.slug === idParam
+  );
+}
+
+const handleGetTours = async (req, res) => {
+  const {
+    location,
     destination,
-    departure, 
+    departure,
     departDate,
     date,
-    category, 
-    search, 
-    minPrice, 
-    maxPrice, 
-    tier, 
-    transport, 
-    esg, 
-    lei, 
-    featured, 
-    sortBy 
+    category,
+    region,
+    search,
+    minPrice,
+    maxPrice,
+    tier,
+    transport,
+    esg,
+    lei,
+    featured,
+    sortBy,
+    all,
+    scope
   } = req.query;
-  
-  let results = [...tours];
+
+  const includeAll = all === 'true' || scope === 'admin';
+  let sourceTours = [...tours];
+
+  try {
+    if (isMongoConnected && mongoDb) {
+      const dbTours = await mongoDb.collection('tours').find({}).toArray();
+      if (Array.isArray(dbTours)) {
+        sourceTours = dbTours;
+      }
+    }
+  } catch (err) {
+    console.warn('⚠️ [Catalog Service] Lỗi truy vấn MongoDB tours, dùng in-memory fallback:', err.message);
+  }
+
+  let results = includeAll ? [...sourceTours] : sourceTours.filter(t => t.isActive !== false);
 
   // 1. Lọc điểm khởi hành
   if (departure && departure !== 'all' && departure !== 'Tất cả') {
@@ -2168,26 +2331,28 @@ const handleGetTours = (req, res) => {
   const destFilter = destination || location;
   if (destFilter && destFilter !== 'all' && destFilter !== 'Tất cả') {
     const destKey = destFilter.trim().toLowerCase();
-    results = results.filter(t => 
+    results = results.filter(t =>
       (t.destination && t.destination.toLowerCase().includes(destKey)) ||
       (t.location && t.location.toLowerCase().includes(destKey)) ||
       (t.title && t.title.toLowerCase().includes(destKey))
     );
   }
 
-  // 3. Lọc ngày đi / ngày khởi hành
+  // 3. Lọc theo vùng miền Việt Nam
+  if (region && region !== 'all' && region !== 'Tất cả') {
+    const regKey = region.trim().toLowerCase();
+    results = results.filter(t => t.region && t.region.toLowerCase() === regKey);
+  }
+
+  // 4. Lọc ngày đi / ngày khởi hành
   const dateFilter = departDate || date;
   if (dateFilter) {
-    // Chuẩn hóa dateFilter về YYYY-MM-DD nếu được, hoặc so sánh linh hoạt
-    // VD: "2026-11-10" hoặc "10/11/2026" -> "2026-11-10"
     let targetDay = dateFilter;
     if (dateFilter.includes('/')) {
       const parts = dateFilter.split('/');
       if (parts.length === 3) {
-        // DD/MM/YYYY -> YYYY-MM-DD
         targetDay = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
       } else if (parts.length === 2) {
-        // DD/MM -> so sánh MM-DD hoặc tương đương
         targetDay = `${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
       }
     }
@@ -2197,17 +2362,17 @@ const handleGetTours = (req, res) => {
     });
   }
 
-  // 4. Lọc dòng tour (tier: Tiết kiệm, Tiêu chuẩn, Cao cấp...)
+  // 5. Lọc dòng tour (tier: Tiết kiệm, Tiêu chuẩn, Cao cấp...)
   if (tier && tier !== 'all') {
     results = results.filter(t => t.tier && t.tier.toLowerCase() === tier.toLowerCase());
   }
 
-  // 5. Lọc phương tiện (transport: Xe, Máy bay...)
+  // 6. Lọc phương tiện (transport: Xe, Máy bay...)
   if (transport && transport !== 'all') {
-    results = results.filter(t => t.transport && t.transport.toLowerCase() === transport.toLowerCase());
+    results = results.filter(t => t.transport && t.transport.toLowerCase().includes(transport.toLowerCase()));
   }
 
-  // 6. Lọc ESG & LEI
+  // 7. Lọc ESG & LEI
   if (esg === 'true' || esg === '1') {
     results = results.filter(t => (t.esg || 0) >= 70);
   }
@@ -2215,23 +2380,24 @@ const handleGetTours = (req, res) => {
     results = results.filter(t => (t.lei || 0) >= 70);
   }
 
-  // 7. Lọc danh mục
+  // 8. Lọc danh mục
   if (category) {
     results = results.filter(t => t.category && t.category.toLowerCase() === category.toLowerCase());
   }
 
-  // 8. Từ khóa tìm kiếm tự do
+  // 9. Từ khóa tìm kiếm tự do
   if (search) {
     const s = search.toLowerCase();
     results = results.filter(t =>
       (t.title && t.title.toLowerCase().includes(s)) ||
       (t.location && t.location.toLowerCase().includes(s)) ||
       (t.destination && t.destination.toLowerCase().includes(s)) ||
-      (t.code && t.code.toLowerCase().includes(s))
+      (t.code && t.code.toLowerCase().includes(s)) ||
+      (t.region && t.region.toLowerCase().includes(s))
     );
   }
 
-  // 9. Lọc giá
+  // 10. Lọc giá
   if (minPrice) {
     results = results.filter(t => t.price >= Number(minPrice));
   }
@@ -2239,20 +2405,21 @@ const handleGetTours = (req, res) => {
     results = results.filter(t => t.price <= Number(maxPrice));
   }
 
-  // 10. Tour nổi bật
+  // 11. Tour nổi bật
   if (featured === 'true') {
     results = results.filter(t => t.featured === true);
   }
 
-  // 11. Sắp xếp
+  // 12. Sắp xếp
   if (sortBy === 'price_asc') {
     results.sort((a, b) => a.price - b.price);
   } else if (sortBy === 'price_desc') {
     results.sort((a, b) => b.price - a.price);
   } else if (sortBy === 'rating_desc') {
     results.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+  } else if (sortBy === 'newest') {
+    results.sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
   } else if (sortBy === 'date_asc' || !sortBy) {
-    // Mặc định: ngày khởi hành gần nhất
     results.sort((a, b) => {
       const firstA = a.departureDates && a.departureDates[0] ? new Date(a.departureDates[0]).getTime() : 0;
       const firstB = b.departureDates && b.departureDates[0] ? new Date(b.departureDates[0]).getTime() : 0;
@@ -2260,35 +2427,188 @@ const handleGetTours = (req, res) => {
     });
   }
 
-  res.json({ 
-    success: true, 
+  res.json({
+    success: true,
     totalPrograms: results.length,
     scheduledDeparturesCount: results.reduce((acc, curr) => acc + (curr.departureDates ? curr.departureDates.length : 1), 0),
-    count: results.length, 
-    data: results 
+    count: results.length,
+    data: results
   });
 };
 
-const handleGetTourById = (req, res) => {
-  const tour = tours.find(t => t.id === Number(req.params.id) || t.slug === req.params.id);
+const handleGetTourById = async (req, res) => {
+  const { id } = req.params;
+  try {
+    if (isMongoConnected && mongoDb) {
+      const dbTour = await mongoDb.collection('tours').findOne(buildTourFilterQuery(id));
+      if (dbTour) return res.json({ success: true, data: dbTour });
+    }
+  } catch (err) {}
+
+  const tour = tours.find(t => matchTourInMemory(t, id));
   if (!tour) {
     return res.status(404).json({ success: false, message: 'Không tìm thấy tour du lịch' });
   }
   res.json({ success: true, data: tour });
 };
 
+const handleCreateTour = async (req, res) => {
+  const title = (req.body.title || '').trim();
+  if (!title) {
+    return res.status(400).json({ success: false, message: 'Vui lòng nhập tên tour du lịch' });
+  }
+
+  const primaryImage =
+    req.body.image ||
+    (Array.isArray(req.body.images) && req.body.images[0]) ||
+    'https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1200&q=80';
+
+  const galleryImages = Array.isArray(req.body.images) && req.body.images.length > 0
+    ? req.body.images.filter(Boolean)
+    : [primaryImage];
+
+  const newId = req.body.id ? Number(req.body.id) || req.body.id : Date.now();
+  const newTour = {
+    id: newId,
+    code: (req.body.code || `NDVN${String(Date.now()).slice(-4)}`).trim().toUpperCase(),
+    title,
+    slug: req.body.slug || toVietnameseSlug(title) || `tour-${newId}`,
+    location: (req.body.location || req.body.destination || 'Việt Nam').trim(),
+    destination: (req.body.destination || req.body.location || 'Việt Nam').trim(),
+    region: req.body.region || 'Miền Bắc',
+    category: req.body.category || 'Khám phá Việt Nam',
+    price: Number(req.body.price) || 0,
+    originalPrice: Number(req.body.originalPrice) || 0,
+    duration: req.body.duration || '3 ngày 2 đêm',
+    tier: req.body.tier || 'Tiêu chuẩn',
+    transport: req.body.transport || 'Xe',
+    esg: Number(req.body.esg) || 85,
+    lei: Number(req.body.lei) || 80,
+    rating: Number(req.body.rating) || 4.9,
+    reviewsCount: Number(req.body.reviewsCount) || 120,
+    image: primaryImage,
+    images: galleryImages,
+    featured: req.body.featured !== false,
+    isActive: req.body.isActive !== false,
+    availableSeats: Number(req.body.availableSeats) >= 0 ? Number(req.body.availableSeats) : 15,
+    departure: req.body.departure || 'TP. Hồ Chí Minh',
+    departureDates: Array.isArray(req.body.departureDates) && req.body.departureDates.length > 0
+      ? req.body.departureDates
+      : ['2026-12-15', '2026-12-22', '2027-01-05'],
+    description: req.body.description || 'Hành trình khám phá vẻ đẹp thiên nhiên và văn hóa đặc sắc Việt Nam.',
+    highlights: Array.isArray(req.body.highlights) && req.body.highlights.length > 0
+      ? req.body.highlights
+      : ['Khách sạn tiêu chuẩn chất lượng', 'Hướng dẫn viên bản địa tận tâm', 'Ẩm thực đặc sản vùng miền'],
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+
+  tours.unshift(newTour);
+
+  if (isMongoConnected && mongoDb) {
+    try {
+      await mongoDb.collection('tours').insertOne({ ...newTour });
+    } catch (err) {
+      console.warn('⚠️ [Catalog Service] Lưu tour vào MongoDB lỗi:', err.message);
+    }
+  }
+
+  res.status(201).json({ success: true, message: 'Đã thêm tour du lịch Việt Nam thành công', data: newTour });
+};
+
+const handleUpdateTour = async (req, res) => {
+  const { id } = req.params;
+  const updateData = { ...req.body, updatedAt: new Date().toISOString() };
+  delete updateData._id;
+
+  if (updateData.title && !updateData.slug) {
+    updateData.slug = toVietnameseSlug(updateData.title);
+  }
+  if (updateData.price !== undefined) updateData.price = Number(updateData.price) || 0;
+  if (updateData.originalPrice !== undefined) updateData.originalPrice = Number(updateData.originalPrice) || 0;
+  if (updateData.availableSeats !== undefined) updateData.availableSeats = Math.max(0, Number(updateData.availableSeats) || 0);
+  if (updateData.image && (!Array.isArray(updateData.images) || updateData.images.length === 0)) {
+    updateData.images = [updateData.image];
+  }
+
+  const idx = tours.findIndex(t => matchTourInMemory(t, id));
+  if (idx !== -1) {
+    tours[idx] = { ...tours[idx], ...updateData, id: tours[idx].id };
+  }
+
+  let updated = idx !== -1 ? tours[idx] : null;
+  if (isMongoConnected && mongoDb) {
+    try {
+      const filter = buildTourFilterQuery(id);
+      await mongoDb.collection('tours').updateOne(filter, { $set: updateData });
+      const dbUpdated = await mongoDb.collection('tours').findOne(filter);
+      if (dbUpdated) updated = dbUpdated;
+    } catch (err) {
+      console.warn('⚠️ [Catalog Service] Cập nhật MongoDB tour lỗi:', err.message);
+    }
+  }
+
+  if (!updated) {
+    return res.status(404).json({ success: false, message: 'Không tìm thấy tour du lịch để cập nhật' });
+  }
+
+  res.json({ success: true, message: 'Cập nhật tour du lịch thành công', data: updated });
+};
+
+const handleDeleteTour = async (req, res) => {
+  const { id } = req.params;
+  const beforeLen = tours.length;
+  tours = tours.filter(t => !matchTourInMemory(t, id));
+  let deletedCount = beforeLen - tours.length;
+
+  if (isMongoConnected && mongoDb) {
+    try {
+      const delRes = await mongoDb.collection('tours').deleteOne(buildTourFilterQuery(id));
+      deletedCount = Math.max(deletedCount, delRes.deletedCount || 0);
+    } catch (err) {
+      console.warn('⚠️ [Catalog Service] Xóa tour trong MongoDB lỗi:', err.message);
+    }
+  }
+
+  if (deletedCount === 0) {
+    return res.status(404).json({ success: false, message: 'Không tìm thấy tour du lịch để xóa' });
+  }
+
+  res.json({ success: true, message: 'Đã xóa tour du lịch thành công', deletedId: id });
+};
+
 app.get('/catalog/tours', handleGetTours);
 app.get('/tours', handleGetTours);
 app.get('/catalog/tours/:id', handleGetTourById);
 app.get('/tours/:id', handleGetTourById);
+app.post('/catalog/tours', handleCreateTour);
+app.post('/tours', handleCreateTour);
+app.put('/catalog/tours/:id', handleUpdateTour);
+app.put('/tours/:id', handleUpdateTour);
+app.delete('/catalog/tours/:id', handleDeleteTour);
+app.delete('/tours/:id', handleDeleteTour);
 
 // ==============================================================================
 // 3.4. COMBO TIẾT KIỆM (VÉ MÁY BAY / XE + KHÁCH SẠN / RESORT)
 // ==============================================================================
 
-const handleGetCombos = (req, res) => {
-  const { departure, destination, location, comboType, stars, minPrice, maxPrice, vehicle, search, sortBy } = req.query;
-  let results = [...combos];
+const handleGetCombos = async (req, res) => {
+  const { departure, destination, location, comboType, stars, minPrice, maxPrice, vehicle, search, sortBy, all, scope } = req.query;
+  const includeAll = all === 'true' || scope === 'admin';
+  let sourceCombos = [...combos];
+
+  try {
+    if (isMongoConnected && mongoDb) {
+      const dbCombos = await mongoDb.collection('combos').find({}).toArray();
+      if (Array.isArray(dbCombos)) {
+        sourceCombos = dbCombos;
+      }
+    }
+  } catch (err) {
+    console.warn('⚠️ [Catalog Service] Lỗi truy vấn MongoDB combos, dùng in-memory fallback:', err.message);
+  }
+
+  let results = includeAll ? [...sourceCombos] : sourceCombos.filter(c => c.isActive !== false);
 
   if (departure && departure !== 'all' && departure !== 'Tất cả') {
     const dep = departure.toLowerCase().trim();
@@ -2351,18 +2671,160 @@ const handleGetCombos = (req, res) => {
   });
 };
 
-const handleGetComboById = (req, res) => {
-  const combo = combos.find(c => c.id === Number(req.params.id) || c.code === req.params.id || c.slug === req.params.id);
+const handleGetComboById = async (req, res) => {
+  const { id } = req.params;
+  try {
+    if (isMongoConnected && mongoDb) {
+      const dbCombo = await mongoDb.collection('combos').findOne(buildTourFilterQuery(id));
+      if (dbCombo) return res.json({ success: true, data: dbCombo });
+    }
+  } catch (err) {}
+
+  const combo = combos.find(c => c.id === Number(id) || c.code === id || c.slug === id);
   if (!combo) {
     return res.status(404).json({ success: false, message: 'Không tìm thấy gói combo tiết kiệm' });
   }
   res.json({ success: true, data: combo });
 };
 
+const handleCreateCombo = async (req, res) => {
+  const title = (req.body.title || '').trim();
+  if (!title) {
+    return res.status(400).json({ success: false, message: 'Vui lòng nhập tiêu đề gói combo' });
+  }
+
+  const price = Number(req.body.price) || 0;
+  const originalPrice = Number(req.body.originalPrice) || 0;
+  const savings = originalPrice > price ? originalPrice - price : (Number(req.body.savings) || 0);
+  const discountPercent = originalPrice > price && originalPrice > 0
+    ? Math.round((savings / originalPrice) * 100)
+    : (Number(req.body.discountPercent) || 0);
+
+  const primaryImage = req.body.image || (Array.isArray(req.body.images) && req.body.images[0]) || 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80';
+  const gallery = Array.isArray(req.body.images) && req.body.images.length > 0 ? req.body.images.filter(Boolean) : [primaryImage];
+
+  const newId = req.body.id ? Number(req.body.id) || req.body.id : Date.now();
+  const newCombo = {
+    id: newId,
+    code: (req.body.code || `CB-VN-${String(Date.now()).slice(-4)}`).trim().toUpperCase(),
+    title,
+    slug: req.body.slug || toVietnameseSlug(title) || `combo-${newId}`,
+    departure: req.body.departure || 'TP. Hồ Chí Minh',
+    destination: req.body.destination || req.body.location || 'Phú Quốc',
+    location: req.body.location || req.body.destination || 'Phú Quốc',
+    duration: req.body.duration || '3 ngày 2 đêm',
+    hotel: req.body.hotel || 'Khách sạn / Resort 5 sao',
+    hotelStars: Number(req.body.hotelStars) || 5,
+    vehicle: req.body.vehicle || 'Máy bay',
+    airline: req.body.airline || null,
+    comboType: req.body.comboType || 'Máy bay + Khách sạn',
+    originalPrice,
+    price,
+    discountPercent,
+    savings,
+    rating: Number(req.body.rating) || 4.9,
+    reviewsCount: Number(req.body.reviewsCount) || 120,
+    image: primaryImage,
+    images: gallery,
+    roomType: req.body.roomType || 'Phòng Deluxe Tiêu chuẩn',
+    inclusions: Array.isArray(req.body.inclusions) ? req.body.inclusions : [],
+    tags: Array.isArray(req.body.tags) ? req.body.tags : ['Combo Tiết Kiệm'],
+    featured: req.body.featured !== false,
+    isActive: req.body.isActive !== false,
+    availableSeats: Number(req.body.availableSeats) >= 0 ? Number(req.body.availableSeats) : 16,
+    validDates: req.body.validDates || 'Khởi hành hàng ngày',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+
+  combos.unshift(newCombo);
+
+  if (isMongoConnected && mongoDb) {
+    try {
+      await mongoDb.collection('combos').insertOne({ ...newCombo });
+    } catch (err) {
+      console.warn('⚠️ [Catalog Service] Lưu combo vào MongoDB lỗi:', err.message);
+    }
+  }
+
+  res.status(201).json({ success: true, message: 'Đã thêm gói combo thành công', data: newCombo });
+};
+
+const handleUpdateCombo = async (req, res) => {
+  const { id } = req.params;
+  const updateData = { ...req.body, updatedAt: new Date().toISOString() };
+  delete updateData._id;
+
+  if (updateData.title && !updateData.slug) {
+    updateData.slug = toVietnameseSlug(updateData.title);
+  }
+  if (updateData.price !== undefined) updateData.price = Number(updateData.price) || 0;
+  if (updateData.originalPrice !== undefined) updateData.originalPrice = Number(updateData.originalPrice) || 0;
+  if (updateData.hotelStars !== undefined) updateData.hotelStars = Number(updateData.hotelStars) || 5;
+  if (updateData.originalPrice > updateData.price) {
+    updateData.savings = updateData.originalPrice - updateData.price;
+    updateData.discountPercent = Math.round((updateData.savings / updateData.originalPrice) * 100);
+  }
+  if (updateData.image && (!Array.isArray(updateData.images) || updateData.images.length === 0)) {
+    updateData.images = [updateData.image];
+  }
+
+  const idx = combos.findIndex(c => matchTourInMemory(c, id));
+  if (idx !== -1) {
+    combos[idx] = { ...combos[idx], ...updateData, id: combos[idx].id };
+  }
+
+  let updated = idx !== -1 ? combos[idx] : null;
+  if (isMongoConnected && mongoDb) {
+    try {
+      const filter = buildTourFilterQuery(id);
+      await mongoDb.collection('combos').updateOne(filter, { $set: updateData });
+      const dbUpdated = await mongoDb.collection('combos').findOne(filter);
+      if (dbUpdated) updated = dbUpdated;
+    } catch (err) {
+      console.warn('⚠️ [Catalog Service] Cập nhật MongoDB combo lỗi:', err.message);
+    }
+  }
+
+  if (!updated) {
+    return res.status(404).json({ success: false, message: 'Không tìm thấy gói combo để cập nhật' });
+  }
+
+  res.json({ success: true, message: 'Cập nhật gói combo thành công', data: updated });
+};
+
+const handleDeleteCombo = async (req, res) => {
+  const { id } = req.params;
+  const beforeLen = combos.length;
+  combos = combos.filter(c => !matchTourInMemory(c, id));
+  let deletedCount = beforeLen - combos.length;
+
+  if (isMongoConnected && mongoDb) {
+    try {
+      const delRes = await mongoDb.collection('combos').deleteOne(buildTourFilterQuery(id));
+      deletedCount = Math.max(deletedCount, delRes.deletedCount || 0);
+    } catch (err) {
+      console.warn('⚠️ [Catalog Service] Xóa combo trong MongoDB lỗi:', err.message);
+    }
+  }
+
+  if (deletedCount === 0) {
+    return res.status(404).json({ success: false, message: 'Không tìm thấy gói combo để xóa' });
+  }
+
+  res.json({ success: true, message: 'Đã xóa gói combo thành công', deletedId: id });
+};
+
 app.get('/catalog/combos', handleGetCombos);
 app.get('/combos', handleGetCombos);
 app.get('/catalog/combos/:id', handleGetComboById);
 app.get('/combos/:id', handleGetComboById);
+app.post('/catalog/combos', handleCreateCombo);
+app.post('/combos', handleCreateCombo);
+app.put('/catalog/combos/:id', handleUpdateCombo);
+app.put('/combos/:id', handleUpdateCombo);
+app.delete('/catalog/combos/:id', handleDeleteCombo);
+app.delete('/combos/:id', handleDeleteCombo);
 
 // ==============================================================================
 // 3.5 HERO PROMO BANNERS API (QUẢN LÝ BANNER ĐỘNG CHO TRANG CHỦ & ADMIN)
@@ -2479,20 +2941,6 @@ const handleDeleteBanner = async (req, res) => {
   res.json({ success: true, message: 'Đã xóa banner thành công' });
 };
 
-const handleResetBanners = async (req, res) => {
-  banners = JSON.parse(JSON.stringify(defaultBanners));
-  if (isMongoConnected && mongoDb) {
-    try {
-      const coll = mongoDb.collection('banners');
-      await coll.deleteMany({});
-      for (const b of banners) {
-        await coll.insertOne({ ...b });
-      }
-    } catch (err) {}
-  }
-  res.json({ success: true, message: 'Đã khôi phục các banner mặc định', data: banners });
-};
-
 app.get('/catalog/banners', handleGetBanners);
 app.get('/banners', handleGetBanners);
 app.get('/catalog/banners/:id', handleGetBannerById);
@@ -2503,8 +2951,6 @@ app.put('/catalog/banners/:id', handleUpdateBanner);
 app.put('/banners/:id', handleUpdateBanner);
 app.delete('/catalog/banners/:id', handleDeleteBanner);
 app.delete('/banners/:id', handleDeleteBanner);
-app.post('/catalog/banners/reset', handleResetBanners);
-app.post('/banners/reset', handleResetBanners);
 
 // ==============================================================================
 // 4. HEALTH CHECK & ENTRY POINT

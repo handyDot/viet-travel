@@ -269,6 +269,11 @@ export default function DestinationCatalogView({
         </div>
       ) : activeCatalogTab === "destinations" ? (
         /* GRID 1: ĐỊA ĐIỂM DU LỊCH */
+        destinations.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-500 text-sm">
+            Chưa có địa điểm du lịch nào phù hợp trong cơ sở dữ liệu.
+          </div>
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {destinations.map((dest) => (
             <div
@@ -277,14 +282,17 @@ export default function DestinationCatalogView({
             >
               {/* Ảnh bìa & Huy hiệu */}
               <div className="relative h-52 overflow-hidden bg-slate-100">
-                <img
-                  src={
-                    dest.imageUrl ||
-                    "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=800"
-                  }
-                  alt={dest.name || "Điểm đến du lịch"}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
+                {dest.imageUrl ? (
+                  <img
+                    src={dest.imageUrl}
+                    alt={dest.name || "Điểm đến du lịch"}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-slate-400 text-xs">
+                    <i className="fa-regular fa-image text-2xl"></i>
+                  </div>
+                )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20"></div>
 
                 {/* Vùng miền badge */}
@@ -380,8 +388,14 @@ export default function DestinationCatalogView({
             </div>
           ))}
         </div>
+        )
       ) : (
         /* GRID 2: KHÁCH SẠN & RESORT */
+        hotels.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-500 text-sm">
+            Chưa có cơ sở lưu trú nào phù hợp trong cơ sở dữ liệu.
+          </div>
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {hotels.map((hotel) => (
             <div
@@ -389,15 +403,17 @@ export default function DestinationCatalogView({
               className="bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col group"
             >
               <div className="relative h-48 overflow-hidden bg-slate-100">
-                <img
-                  src={
-                    (hotel.images && hotel.images[0]) ||
-                    hotel.imageUrl ||
-                    "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800"
-                  }
-                  alt={hotel.name || "Khách sạn"}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
+                {(hotel.image || hotel.images?.[0] || hotel.imageUrl) ? (
+                  <img
+                    src={hotel.image || hotel.images?.[0] || hotel.imageUrl}
+                    alt={hotel.name || "Khách sạn"}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-slate-400 text-xs">
+                    <i className="fa-regular fa-image text-2xl"></i>
+                  </div>
+                )}
                 <div className="absolute top-3 left-3 bg-white/90 text-slate-800 text-[10px] font-bold px-2.5 py-1 rounded-full">
                   {hotel.city || hotel.destination || "Việt Nam"}
                 </div>
@@ -455,16 +471,8 @@ export default function DestinationCatalogView({
             </div>
           ))}
         </div>
+        )
       )}
-
-      {/* Hiển thị số lượng kết quả */}
-      {/* <div className="mt-6 text-center text-xs text-slate-400">
-        Hiển thị{" "}
-        {activeCatalogTab === "destinations"
-          ? destinations.length
-          : hotels.length}{" "}
-        kết quả từ Catalog DB (MongoDB)
-      </div> */}
     </section>
   );
 }

@@ -17,13 +17,13 @@ import {
   RoleSwitcherModal,
 } from "./components/auth";
 
-// 3. Catalog, Search & Travel Package Components
+// 3. Home, Marketing & Landing Page Sections
 import {
-  DestinationCatalogView,
+  HeroPromoBanners,
+  AboutUsSection,
   AllInclusiveToursSection,
   FlashSaleSection,
-  CombosSection,
-} from "./components/catalog";
+} from "./components/home";
 
 // 4. Booking & VietQR Payment Components
 import {
@@ -35,40 +35,39 @@ import {
 // 5. Intelligent AI Itinerary Generation Components
 import { ItineraryGeneratorModal } from "./components/itinerary";
 
-// 6. Home, Marketing & Landing Page Sections
-import { HeroPromoBanners, AboutUsSection } from "./components/home";
-
-// 7. Provider Portal & Management Components
-import { ProviderHeader, ProviderPortal } from "./components/provider";
-
-// 8. Admin Portal & System Oversight Components
+// 6. Admin Portal & System Oversight Components
 import { AdminPortal } from "./components/admin";
 
-// 9. Transport & Flight Components
+// 7. Transport & Flight Components
 import {
   FlightSearchWidget,
   FlightSearchResultsView,
   FlightBookingModal,
 } from "./components/transport";
 
-// 10. Hotel & Resort Components
+// 8. Hotel & Resort Components
 import { HotelSearchWidget, HotelSearchResultsView } from "./components/hotel";
 
-// 11. Tour Search & Listing Components
+// 9. Tour Search & Destination Catalog Components
 import {
+  DestinationCatalogView,
   TourSearchWidget,
   TourSearchResultsView,
   TourQuickViewModal,
 } from "./components/tour";
 
-// 12. Combo Deals Components
-import { ComboSearchWidget, ComboSearchResultsView } from "./components/combo";
+// 10. Combo Deals Components
+import {
+  CombosSection,
+  ComboSearchWidget,
+  ComboSearchResultsView,
+} from "./components/combo";
 
 export default function App() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Current Role: 'CONSUMER' | 'PROVIDER' | 'ADMIN'
+  // Current Role: 'CONSUMER' | 'ADMIN'
   const [currentRole, setCurrentRole] = useState("CONSUMER");
   const [showRoleSwitcherModal, setShowRoleSwitcherModal] = useState(false);
 
@@ -342,7 +341,7 @@ export default function App() {
     fetchBookingCount();
   }, [fetchBookingCount]);
 
-  // Poll system events count for Admin / Provider metrics
+  // Poll system events count for Admin metrics
   useEffect(() => {
     const checkEvents = () => {
       fetch("/api/v1/system/events")
@@ -371,8 +370,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    fetchTours();
-  }, [fetchTours]);
+    if (location.pathname === "/" || location.pathname === "/tours") {
+      fetchTours();
+    }
+  }, [fetchTours, location.pathname]);
 
   // Handle Booking Success -> opens VietQR Payment Modal
   const handleBookingSuccess = (newBooking) => {
@@ -485,14 +486,12 @@ export default function App() {
       if (token) localStorage.setItem("vietvoyage_token", token);
     } catch {}
     showToast(
-      `🎉 Xin chào ${user.fullName} (${user.role === "ADMIN" ? "Quản Trị Viên" : user.role === "PROVIDER" ? "Nhà Cung Cấp" : "Khách Hàng"})!`,
+      `🎉 Xin chào ${user.fullName} (${user.role === "ADMIN" ? "Quản Trị Viên" : "Khách Hàng"})!`,
     );
     setShowAuthModal(false);
 
     if (user.role === "ADMIN") {
       navigate("/admin", { replace: true });
-    } else if (user.role === "PROVIDER") {
-      navigate("/provider", { replace: true });
     } else {
       if (
         location.state?.backgroundLocation &&
@@ -591,9 +590,7 @@ export default function App() {
                       duration: "3N2Đ",
                       price: hotel.pricePerNight,
                       rating: hotel.stars,
-                      image:
-                        hotel.images[0] ||
-                        "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800",
+                      image: hotel.image || hotel.images?.[0] || "",
                       transport: "Xe đưa đón sân bay",
                     });
                   }}
@@ -601,8 +598,12 @@ export default function App() {
                 <AllInclusiveToursSection
                   onSelectTour={(t) => setSelectedTour(t)}
                   serverTours={serverTours}
+                  onViewMoreTours={handleNavigateTours}
                 />
-                <FlashSaleSection onSelectTour={(t) => setSelectedTour(t)} />
+                <FlashSaleSection
+                  onSelectTour={(t) => setSelectedTour(t)}
+                  serverTours={serverTours}
+                />
                 <CombosSection
                   onSelectTour={(t) => setSelectedTour(t)}
                   onViewMoreCombos={handleNavigateCombos}
@@ -770,10 +771,7 @@ export default function App() {
         <Route path="/forgot-password" element={<Navigate to="/" replace />} />
         <Route path="/reset-password" element={<Navigate to="/" replace />} />
 
-        {/* 6. PHÂN HỆ ĐỐI TÁC / NHÀ CUNG CẤP (/provider) - ĐÃ LƯỢC BỎ, CHUYỂN HƯỚNG VỀ TRANG CHỦ */}
-        <Route path="/provider/*" element={<Navigate to="/" replace />} />
-
-        {/* 7. PHÂN HỆ QUẢN TRỊ VIÊN HỆ THỐNG SOA (/admin & /admin/:tab) */}
+        {/* 6. PHÂN HỆ QUẢN TRỊ VIÊN HỆ THỐNG SOA (/admin & /admin/:tab) */}
         <Route
           path="/admin"
           element={

@@ -4,9 +4,6 @@ export * from './layout';
 // Authentication & Account Components
 export * from './auth';
 
-// Catalog & Search Components
-export * from './catalog';
-
 // Booking & Payment Components
 export * from './booking';
 
@@ -15,9 +12,6 @@ export * from './itinerary';
 
 // Home & Marketing Components
 export * from './home';
-
-// Provider Portal Components
-export * from './provider';
 
 // Admin Portal Components
 export * from './admin';

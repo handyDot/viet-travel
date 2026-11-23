@@ -7,6 +7,10 @@ import {
   Users,
   CreditCard,
   Sparkles,
+  Compass,
+  MapPin,
+  Building2,
+  Package,
   Home,
   FileCode,
   ExternalLink,
@@ -15,13 +19,23 @@ import {
 
 export const NAV_GROUPS = [
   {
-    id: "business",
-    label: "Quản lý nghiệp vụ",
+    id: "operations",
+    label: "Vận hành",
     items: [
       { id: "orders", label: "Đơn hàng", icon: ShoppingBag },
       { id: "transactions", label: "Giao dịch", icon: CreditCard },
-      { id: "banners", label: "Banner trang chủ", icon: Sparkles },
       { id: "users", label: "Người dùng", icon: Users },
+    ],
+  },
+  {
+    id: "catalog",
+    label: "Danh mục & Nội dung",
+    items: [
+      { id: "tours", label: "Tour du lịch", icon: Compass },
+      { id: "destinations", label: "Điểm đến", icon: MapPin },
+      { id: "hotels", label: "Khách sạn & Resort", icon: Building2 },
+      { id: "combos", label: "Combo tiết kiệm", icon: Package },
+      { id: "banners", label: "Banner trang chủ", icon: Sparkles },
     ],
   },
   {
@@ -40,7 +54,6 @@ export default function AdminSidebar({
   counts = {},
   fetchError = false,
   serviceCount = 0,
-  lastUpdated,
   onOpenRoleSwitcher,
   onNavigateHome,
   eventCount = 0,
@@ -49,7 +62,7 @@ export default function AdminSidebar({
     <aside className="w-full lg:w-64 xl:w-72 shrink-0 lg:sticky lg:top-4">
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:max-h-[calc(100vh-2rem)] overflow-hidden">
         {/* 1. Brand Logo (Cố định trên cùng) */}
-        <div className="flex items-center justify-between p-3 border-b border-slate-100 shrink-0">
+        <div className="flex items-center justify-between px-3 py-2.5 border-b border-slate-100 shrink-0">
           <div
             onClick={onNavigateHome}
             className="flex items-center gap-2.5 cursor-pointer group select-none"
@@ -88,7 +101,7 @@ export default function AdminSidebar({
         {/* 2. Navigation Groups (Đã nén khoảng cách dọc & ẩn thanh cuộn thô) */}
         <nav
           aria-label="Điều hướng quản trị"
-          className="flex lg:flex-col gap-1 lg:gap-2.5 overflow-x-auto lg:overflow-x-hidden lg:overflow-y-auto p-2.5 flex-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+          className="flex lg:flex-col gap-1 lg:gap-2 overflow-x-auto lg:overflow-x-hidden lg:overflow-y-auto p-2 flex-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
         >
           {NAV_GROUPS.map((group, gIdx) => (
             <div
@@ -98,7 +111,7 @@ export default function AdminSidebar({
               {gIdx > 0 && (
                 <div className="w-[1px] h-6 bg-slate-200 mx-1 lg:hidden shrink-0 self-center" />
               )}
-              <p className="hidden lg:block px-2.5 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 select-none">
+              <p className="hidden lg:block px-2.5 pt-0.5 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 select-none">
                 {group.label}
               </p>
               {group.items.map((item) => {
@@ -111,7 +124,7 @@ export default function AdminSidebar({
                     type="button"
                     onClick={() => onTabChange(item.id)}
                     aria-current={active ? "page" : undefined}
-                    className={`shrink-0 lg:w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-[13px] font-medium text-left transition-colors cursor-pointer ${
+                    className={`shrink-0 lg:w-full flex items-center gap-2.5 px-2.5 py-1 rounded-xl text-[13px] font-medium text-left transition-colors cursor-pointer ${
                       active
                         ? "bg-rose-50 text-rose-700 font-semibold"
                         : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
@@ -143,7 +156,7 @@ export default function AdminSidebar({
           ))}
 
           {/* Nhóm Lối tắt & Tài liệu */}
-          <div className="flex lg:flex-col gap-1 lg:space-y-0.5 shrink-0 lg:pt-2 lg:border-t lg:border-slate-100">
+          <div className="flex lg:flex-col gap-1 lg:space-y-0.5 shrink-0 lg:pt-1.5 lg:border-t lg:border-slate-100">
             <p className="hidden lg:block px-2.5 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 select-none">
               Lối tắt & Tài liệu
             </p>
@@ -151,7 +164,7 @@ export default function AdminSidebar({
             <button
               type="button"
               onClick={onNavigateHome}
-              className="shrink-0 lg:w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-[13px] font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors cursor-pointer"
+              className="shrink-0 lg:w-full flex items-center gap-2.5 px-2.5 py-1 rounded-xl text-[13px] font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors cursor-pointer"
             >
               <Home className="w-4 h-4 shrink-0 text-amber-500" />
               <span className="flex-1 text-left whitespace-nowrap">
@@ -163,7 +176,7 @@ export default function AdminSidebar({
               href="http://localhost:5000/api-docs"
               target="_blank"
               rel="noopener noreferrer"
-              className="shrink-0 lg:w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-[13px] font-medium text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 transition-colors"
+              className="shrink-0 lg:w-full flex items-center gap-2.5 px-2.5 py-1 rounded-xl text-[13px] font-medium text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 transition-colors"
             >
               <FileCode className="w-4 h-4 shrink-0 text-emerald-600" />
               <span className="flex-1 whitespace-nowrap">Swagger API Docs</span>
@@ -173,7 +186,7 @@ export default function AdminSidebar({
         </nav>
 
         {/* 3. Đáy Sidebar cố định: Trạng thái + Nút Đổi vai trò */}
-        <div className="hidden lg:block p-3 border-t border-slate-100 bg-slate-50/60 space-y-2 shrink-0">
+        <div className="hidden lg:block p-2.5 border-t border-slate-100 bg-slate-50/60 space-y-2 shrink-0">
           <div className="flex items-center justify-between gap-2 text-xs text-slate-500 px-0.5">
             <span className="flex items-center gap-1.5 min-w-0">
               <span
@@ -197,17 +210,11 @@ export default function AdminSidebar({
             )}
           </div>
 
-          {lastUpdated && (
-            <p className="text-[10px] text-slate-400 px-0.5 truncate">
-              Cập nhật lúc {lastUpdated.toLocaleTimeString("vi-VN")}
-            </p>
-          )}
-
           {onOpenRoleSwitcher && (
             <button
               type="button"
               onClick={onOpenRoleSwitcher}
-              className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer"
+              className="w-full flex items-center justify-center gap-2 px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer"
               title="Chuyển sang vai trò Khách hàng"
             >
               <ArrowLeftRight className="w-3.5 h-3.5" />

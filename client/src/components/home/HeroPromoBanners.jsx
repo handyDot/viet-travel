@@ -6,7 +6,8 @@ import React, {
   useMemo,
 } from "react";
 
-const SLIDE_DURATION_MS = 6000;
+const SLIDE_DURATION_MS = 5000;
+const SLIDE_TRANSITION_MS = 700;
 
 const TONE_STYLES = {
   amber: {
@@ -46,170 +47,6 @@ const TONE_STYLES = {
   },
 };
 
-const FALLBACK_BANNERS = [
-  {
-    id: "banner-1",
-    title: "Du Thuyền Vịnh Hạ Long – Huyền Bí Miền Di Sản Kỳ Quan",
-    subtitle:
-      "Hành trình nghỉ dưỡng 5 sao thưởng ngoạn hoàng hôn trên vịnh ngọc, ẩm thực hải sản thượng hạng và trải nghiệm chèo thuyền kayak.",
-    badge: "KHUYẾN MÃI MÙA VÀNG",
-    badgeIcon: "fa-bolt",
-    secondaryBadge: "★ Top 1 Vịnh Biển Đẹp Nhất Thế Giới",
-    dealBadge: "",
-    countdownSeconds: 8098,
-    accentTone: "amber",
-    bgGradient: "from-slate-900 via-amber-950 to-slate-900",
-    price: 3290000,
-    priceDisplay: "3.290.000 ₫",
-    priceLabel: "Giá trọn gói chỉ từ",
-    originalPrice: 4800000,
-    buttonText: "Khám phá ngay",
-    hotline: "1800 646 888",
-    image:
-      "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1600&q=85",
-    watermarkIcon: "fa-ship",
-    isActive: true,
-    sortOrder: 1,
-    tourId: 104,
-    tour: {
-      id: 104,
-      code: "NDHAN305",
-      title: "Khám Phá Vịnh Hạ Long – Du Thuyền 5 Sao – Đảo Cát Bà 3N2Đ",
-      location: "Hạ Long",
-      category: "Biển đảo",
-      price: 3290000,
-      originalPrice: 4800000,
-      duration: "3 ngày 2 đêm",
-      departure: "Hà Nội",
-      transport: "Xe & Du thuyền 5 sao",
-      rating: 4.95,
-      reviewsCount: 280,
-      availableSeats: 15,
-      tier: "Cao cấp",
-      esg: 90,
-      lei: 84,
-      image:
-        "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1200&q=80",
-      description:
-        "Hành trình nghỉ dưỡng trên du thuyền 5 sao đẳng cấp giữa kỳ quan thiên nhiên thế giới Vịnh Hạ Long, tham quan hang Sửng Sốt, chèo kayak vịnh Lan Hạ.",
-      highlights: [
-        "Nghỉ đêm trên du thuyền 5 sao giữa lòng kỳ quan",
-        "Chèo kayak len lỏi qua hang Luồn tuyệt mỹ",
-        "Tiệc Sunset Party ngắm hoàng hôn buông xuống vịnh",
-        "Ẩm thực hải sản thượng hạng trên du thuyền",
-      ],
-      departureDates: ["2026-12-10", "2026-12-18", "2026-12-25"],
-    },
-  },
-  {
-    id: "banner-2",
-    title: "Phú Quốc Sunset Sanato & Grand World Không Ngủ",
-    subtitle:
-      "Tận hưởng làn nước ngọc bích bãi Sao, ngắm hoàng hôn rực rỡ từ hồ bơi vô cực resort 5 sao và vé cáp treo Hòn Thơm miễn phí.",
-    badge: "THIÊN ĐƯỜNG NGHỈ DƯỠNG",
-    badgeIcon: "fa-sun",
-    secondaryBadge: "🔥 Giảm 1.000.000đ khi thanh toán VNPAY-QR",
-    dealBadge: "Tiết kiệm tới 35%",
-    discountNote: "(Tiết kiệm 35%)",
-    accentTone: "cyan",
-    bgGradient: "from-slate-900 via-sky-950 to-slate-900",
-    price: 2690000,
-    priceDisplay: "2.690.000 ₫",
-    priceLabel: "Giá combo chỉ từ",
-    originalPrice: 4150000,
-    buttonText: "Săn Deal Hot",
-    hotline: "1800 646 888",
-    image:
-      "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1600&q=85",
-    watermarkIcon: "fa-umbrella-beach",
-    isActive: true,
-    sortOrder: 2,
-    tourId: 105,
-    tour: {
-      id: 105,
-      code: "NDPQC401",
-      title: "Phú Quốc – Cáp Treo Hòn Thơm – Sunset Sanato & Grand World 4N3Đ",
-      location: "Phú Quốc",
-      category: "Biển đảo",
-      price: 2690000,
-      originalPrice: 4150000,
-      duration: "4 ngày 3 đêm",
-      departure: "TP. Hồ Chí Minh",
-      transport: "Máy bay khứ hồi & Xe đưa đón",
-      rating: 4.9,
-      reviewsCount: 390,
-      availableSeats: 18,
-      tier: "Cao cấp",
-      esg: 86,
-      lei: 82,
-      image:
-        "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1200&q=80",
-      description:
-        "Khám phá đảo ngọc Phú Quốc với cáp treo vượt biển Hòn Thơm, lặn ngắm san hô và nghỉ dưỡng resort 5 sao bên bờ biển.",
-      highlights: [
-        "Cáp treo Hòn Thơm & công viên nước Aquatopia",
-        "Nghỉ dưỡng resort 5 sao có hồ bơi vô cực",
-        "Check-in Sunset Sanato & Grand World không ngủ",
-      ],
-      departureDates: ["2026-12-12", "2026-12-20", "2027-01-04"],
-    },
-  },
-  {
-    id: "banner-3",
-    title: "Tokyo – Phú Sĩ – Kyoto – Mùa Hoa Anh Đào Rực Rỡ",
-    subtitle:
-      "Trải nghiệm văn hóa xứ sở mặt trời mọc, ngắm sắc hoa anh đào ngập tràn dưới chân núi Phú Sĩ tuyết trắng với dịch vụ hàng không 5 sao.",
-    badge: "TOUR QUỐC TẾ CAO CẤP",
-    badgeIcon: "fa-torii-gate",
-    secondaryBadge: "✈️ Bay cùng Vietnam Airlines / ANA",
-    dealBadge: "Bảo hiểm du lịch 1 tỷ VNĐ",
-    discountNote: "(Bao trọn visa & bảo hiểm)",
-    accentTone: "pink",
-    bgGradient: "from-slate-900 via-rose-950 to-slate-900",
-    price: 28900000,
-    priceDisplay: "28.900.000 ₫",
-    priceLabel: "Giá tour chỉ từ",
-    originalPrice: 32900000,
-    buttonText: "Đặt Tour Ngay",
-    hotline: "1800 646 888",
-    image:
-      "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1600&q=85",
-    watermarkIcon: "fa-plane",
-    isActive: true,
-    sortOrder: 3,
-    tourId: 106,
-    tour: {
-      id: 106,
-      code: "JPNTYO608",
-      title: "Tokyo – Phú Sĩ – Kyoto: Mùa Hoa Anh Đào Rực Rỡ 6N5Đ",
-      location: "Nhật Bản",
-      category: "Châu Á",
-      price: 28900000,
-      originalPrice: 32900000,
-      duration: "6 ngày 5 đêm",
-      departure: "Hà Nội / TP.HCM",
-      transport: "Vietnam Airlines / ANA 5 sao & Shinkansen",
-      rating: 4.98,
-      reviewsCount: 215,
-      availableSeats: 9,
-      tier: "Thượng lưu",
-      esg: 91,
-      lei: 90,
-      image:
-        "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80",
-      description:
-        "Hành trình khám phá Tokyo hiện đại, núi Phú Sĩ hùng vĩ và cố đô Kyoto cổ kính giữa mùa hoa anh đào Nhật Bản.",
-      highlights: [
-        "Bay thẳng Vietnam Airlines / ANA 5 sao",
-        "Bao trọn lệ phí visa & bảo hiểm 1 tỷ VNĐ",
-        "Trải nghiệm tàu siêu tốc Shinkansen & tắm Onsen",
-        "Thưởng thức bò Kobe & cua tuyết Hokkaido",
-      ],
-      departureDates: ["2026-12-22", "2027-01-15", "2027-03-20"],
-    },
-  },
-];
-
 function formatCountdown(totalSeconds) {
   const s = Math.max(0, Math.floor(totalSeconds));
   const hrs = Math.floor(s / 3600);
@@ -242,15 +79,15 @@ function inferTone(banner) {
 export default function HeroPromoBanners({ onSelectTour }) {
   const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [trackPos, setTrackPos] = useState(1);
+  const [isTransitioning, setIsTransitioning] = useState(true);
   const [tickSeconds, setTickSeconds] = useState(0);
 
-  const progressBarRef = useRef(null);
   const rafRef = useRef(null);
   const startTimeRef = useRef(0);
   const pausedElapsedRef = useRef(0);
-  const isPausedRef = useRef(false);
   const touchStartXRef = useRef(null);
+  const isAnimatingRef = useRef(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -261,15 +98,12 @@ export default function HeroPromoBanners({ onSelectTour }) {
         if (isMounted && data.success && Array.isArray(data.data)) {
           setBanners(data.data);
         } else if (isMounted) {
-          setBanners(FALLBACK_BANNERS);
+          setBanners([]);
         }
       } catch (err) {
-        console.warn(
-          "[HeroPromoBanners] Dùng fallback banner mặc định:",
-          err.message,
-        );
+        console.warn("[HeroPromoBanners] Không tải được banner từ máy chủ:", err.message);
         if (isMounted) {
-          setBanners(FALLBACK_BANNERS);
+          setBanners([]);
         }
       } finally {
         if (isMounted) setLoading(false);
@@ -290,7 +124,33 @@ export default function HeroPromoBanners({ onSelectTour }) {
   );
 
   const totalSlides = activeBanners.length;
-  const safeIndex = totalSlides > 0 ? currentIndex % totalSlides : 0;
+
+  // Build infinite-loop slide list: [lastClone, ...activeBanners, firstClone]
+  const trackSlides = useMemo(() => {
+    if (totalSlides <= 1) return activeBanners;
+    return [
+      { ...activeBanners[totalSlides - 1], __cloneKey: "clone-prev" },
+      ...activeBanners,
+      { ...activeBanners[0], __cloneKey: "clone-next" },
+    ];
+  }, [activeBanners, totalSlides]);
+
+  // Reset track position safely when banner list length changes
+  useEffect(() => {
+    setIsTransitioning(false);
+    setTrackPos(totalSlides > 1 ? 1 : 0);
+    isAnimatingRef.current = false;
+    if (totalSlides > 1) {
+      const raf = requestAnimationFrame(() => setIsTransitioning(true));
+      return () => cancelAnimationFrame(raf);
+    }
+    return undefined;
+  }, [totalSlides]);
+
+  const safeIndex =
+    totalSlides <= 1
+      ? 0
+      : (((trackPos - 1) % totalSlides) + totalSlides) % totalSlides;
 
   // Countdown timer tick (1s) for banners with countdownSeconds
   const hasCountdown = useMemo(
@@ -306,43 +166,90 @@ export default function HeroPromoBanners({ onSelectTour }) {
     return () => clearInterval(id);
   }, [hasCountdown]);
 
-  const showSlide = useCallback(
-    (index) => {
-      if (totalSlides <= 0) return;
-      const wrapped = ((index % totalSlides) + totalSlides) % totalSlides;
-      setCurrentIndex(wrapped);
-      pausedElapsedRef.current = 0;
-      startTimeRef.current = 0;
-      if (progressBarRef.current) {
-        progressBarRef.current.style.width = "0%";
+  const snapToPos = useCallback((targetPos) => {
+    setIsTransitioning(false);
+    setTrackPos(targetPos);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        setIsTransitioning(true);
+        isAnimatingRef.current = false;
+      });
+    });
+  }, []);
+
+  const handleTrackTransitionEnd = useCallback(
+    (e) => {
+      if (
+        e &&
+        (e.target !== e.currentTarget || e.propertyName !== "transform")
+      ) {
+        return;
+      }
+      if (totalSlides <= 1) {
+        isAnimatingRef.current = false;
+        return;
+      }
+      if (trackPos >= totalSlides + 1) {
+        snapToPos(1);
+      } else if (trackPos <= 0) {
+        snapToPos(totalSlides);
+      } else {
+        isAnimatingRef.current = false;
       }
     },
-    [totalSlides],
+    [totalSlides, trackPos, snapToPos],
   );
 
+  // Fallback timer in case transitionend is skipped (e.g. background tab or reduced motion)
+  useEffect(() => {
+    if (totalSlides <= 1 || !isTransitioning) return undefined;
+    const id = setTimeout(() => {
+      if (trackPos >= totalSlides + 1) {
+        snapToPos(1);
+      } else if (trackPos <= 0) {
+        snapToPos(totalSlides);
+      } else {
+        isAnimatingRef.current = false;
+      }
+    }, SLIDE_TRANSITION_MS + 80);
+    return () => clearTimeout(id);
+  }, [totalSlides, trackPos, isTransitioning, snapToPos]);
+
   const nextSlide = useCallback(() => {
-    showSlide(safeIndex + 1);
-  }, [safeIndex, showSlide]);
+    if (totalSlides <= 1 || isAnimatingRef.current) return;
+    isAnimatingRef.current = true;
+    pausedElapsedRef.current = 0;
+    startTimeRef.current = 0;
+    setIsTransitioning(true);
+    setTrackPos((prev) => (prev >= totalSlides + 1 ? 1 : prev + 1));
+  }, [totalSlides]);
 
   const prevSlide = useCallback(() => {
-    showSlide(safeIndex - 1);
-  }, [safeIndex, showSlide]);
+    if (totalSlides <= 1 || isAnimatingRef.current) return;
+    isAnimatingRef.current = true;
+    pausedElapsedRef.current = 0;
+    startTimeRef.current = 0;
+    setIsTransitioning(true);
+    setTrackPos((prev) => (prev <= 0 ? totalSlides : prev - 1));
+  }, [totalSlides]);
 
-  // Auto-play progress bar animation via requestAnimationFrame
+  // Auto-advance every 5s (pauses only when tab is hidden; hovering keeps running)
   useEffect(() => {
-    if (totalSlides <= 1) {
-      if (progressBarRef.current) progressBarRef.current.style.width = "100%";
-      return undefined;
-    }
+    if (totalSlides <= 1) return undefined;
 
     let cancelled = false;
     startTimeRef.current = 0;
     pausedElapsedRef.current = 0;
-    if (progressBarRef.current) progressBarRef.current.style.width = "0%";
+
+    const handleVisibilityChange = () => {
+      startTimeRef.current = 0;
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     const step = (timestamp) => {
       if (cancelled) return;
-      if (isPausedRef.current || document.hidden) {
+      if (document.hidden) {
+        startTimeRef.current = 0;
         rafRef.current = requestAnimationFrame(step);
         return;
       }
@@ -353,11 +260,6 @@ export default function HeroPromoBanners({ onSelectTour }) {
 
       const elapsed = timestamp - startTimeRef.current;
       pausedElapsedRef.current = elapsed;
-      const pct = Math.min((elapsed / SLIDE_DURATION_MS) * 100, 100);
-
-      if (progressBarRef.current) {
-        progressBarRef.current.style.width = `${pct}%`;
-      }
 
       if (elapsed >= SLIDE_DURATION_MS) {
         nextSlide();
@@ -371,17 +273,9 @@ export default function HeroPromoBanners({ onSelectTour }) {
     return () => {
       cancelled = true;
       cancelAnimationFrame(rafRef.current);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [safeIndex, totalSlides, nextSlide]);
-
-  const handleMouseEnter = () => {
-    isPausedRef.current = true;
-  };
-
-  const handleMouseLeave = () => {
-    isPausedRef.current = false;
-    startTimeRef.current = 0;
-  };
+  }, [trackPos, totalSlides, nextSlide]);
 
   const handleTouchStart = (e) => {
     touchStartXRef.current = e.touches?.[0]?.clientX ?? null;
@@ -446,16 +340,34 @@ export default function HeroPromoBanners({ onSelectTour }) {
     >
       <div
         id="hero-slider-container"
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
         className="relative overflow-hidden rounded-3xl shadow-xl min-h-[440px] md:min-h-[480px] lg:h-[480px] group select-none bg-slate-950"
       >
-        {/* Slides Wrapper */}
-        <div className="relative w-full h-full min-h-[440px] md:min-h-[480px] lg:h-[480px]">
-          {activeBanners.map((banner, idx) => {
-            const isSlideActive = idx === safeIndex;
+        {/* Slides Track (kéo sang trái mượt mà) */}
+        <div
+          onTransitionEnd={handleTrackTransitionEnd}
+          style={{ transform: `translate3d(-${trackPos * 100}%, 0, 0)` }}
+          className={`flex w-full h-full min-h-[440px] md:min-h-[480px] lg:h-[480px] will-change-transform ${
+            isTransitioning
+              ? "transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              : "transition-none"
+          }`}
+        >
+          {trackSlides.map((banner, idx) => {
+            const logicalIdx =
+              totalSlides <= 1
+                ? 0
+                : idx === 0
+                  ? totalSlides - 1
+                  : idx === totalSlides + 1
+                    ? 0
+                    : idx - 1;
+            const isSlideActive =
+              idx === trackPos ||
+              (totalSlides > 1 &&
+                logicalIdx === safeIndex &&
+                !banner.__cloneKey);
             const tone = inferTone(banner);
             const hasNumericPrice = Number(banner.price) > 0;
             const hasDiscount =
@@ -485,14 +397,14 @@ export default function HeroPromoBanners({ onSelectTour }) {
 
             return (
               <div
-                key={banner.id || idx}
-                data-index={idx}
+                key={
+                  banner.__cloneKey
+                    ? `${banner.id}-${banner.__cloneKey}`
+                    : banner.id || idx
+                }
+                data-index={logicalIdx}
                 onClick={() => handleBannerClick(banner)}
-                className={`hero-slide absolute inset-0 transition-opacity duration-700 ease-in-out cursor-pointer ${
-                  isSlideActive
-                    ? "opacity-100 pointer-events-auto z-10"
-                    : "opacity-0 pointer-events-none z-0"
-                }`}
+                className="hero-slide relative w-full shrink-0 h-full min-h-[440px] md:min-h-[480px] lg:h-[480px] cursor-pointer overflow-hidden"
               >
                 {/* Background Image with Ken-burns effect & gradient fallback */}
                 <div
@@ -668,15 +580,6 @@ export default function HeroPromoBanners({ onSelectTour }) {
             >
               <i className="fa-solid fa-chevron-right text-sm" />
             </button>
-
-            {/* Slim Auto-play Progress Bar along bottom */}
-            <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/20 z-30 overflow-hidden">
-              <div
-                ref={progressBarRef}
-                id="slide-progress"
-                className="h-full bg-brand-red w-0"
-              />
-            </div>
           </>
         )}
       </div>

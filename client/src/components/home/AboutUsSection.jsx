@@ -48,7 +48,7 @@ export default function AboutUsSection() {
                 VietVoyage
               </span>
               <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">
-                YOUR JOURNEY - YOUR VALUE
+                HÀNH TRÌNH VIỆT - GIÁ TRỊ VIỆT
               </span>
             </div>
           </div>

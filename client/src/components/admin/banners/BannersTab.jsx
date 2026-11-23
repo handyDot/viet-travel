@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Plus, RotateCcw, Eye, Edit3, Trash2, PhoneCall } from "lucide-react";
+import { Plus, Eye, Edit3, Trash2, PhoneCall } from "lucide-react";
 import TourQuickViewModal from "../../tour/TourQuickViewModal";
 import BannerFormModal from "./BannerFormModal";
 import {
@@ -79,32 +79,6 @@ export default function BannersTab({
     });
   };
 
-  const handleResetBanners = () => {
-    askConfirm({
-      title: "Khôi phục bộ banner mẫu?",
-      message:
-        "Toàn bộ banner hiện tại sẽ được thay bằng bộ mẫu ban đầu. Các thay đổi đã lưu sẽ mất.",
-      confirmLabel: "Khôi phục",
-      danger: true,
-      onConfirm: async () => {
-        try {
-          const res = await fetch("/api/v1/catalog/banners/reset", {
-            method: "POST",
-          });
-          const data = await res.json();
-          if (data.success) {
-            setBanners(data.data || []);
-            showBannerToast("Đã khôi phục bộ banner mẫu");
-          } else {
-            throw new Error(data.message || "Không khôi phục được");
-          }
-        } catch (err) {
-          showBannerToast(`❌ Không khôi phục được: ${err.message}`);
-        }
-      },
-    });
-  };
-
   const handleBannerSaved = (savedData, isEdit, savedTitle) => {
     if (isEdit) {
       setBanners((prev) =>
@@ -125,14 +99,6 @@ export default function BannersTab({
           {banners.filter((b) => b.isActive !== false).length} đang hiển thị
         </p>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleResetBanners}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-sm font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
-          >
-            <RotateCcw className="w-4 h-4 text-slate-500" />
-            <span>Khôi phục bộ mẫu</span>
-          </button>
           <button
             type="button"
             onClick={handleOpenCreateBanner}
