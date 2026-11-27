@@ -1,4 +1,3 @@
-export { default as AdminPortal } from "./AdminPortal";
 export { default as AdminSidebar } from "./AdminSidebar";
 export { default as ToursTab } from "./catalog/ToursTab";
 export { default as DestinationsTab } from "./catalog/DestinationsTab";

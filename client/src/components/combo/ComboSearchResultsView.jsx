@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { Link } from "react-router-dom";
 import ComboQuickViewModal from "./ComboQuickViewModal";
 
 export default function ComboSearchResultsView({
@@ -550,9 +551,15 @@ export default function ComboSearchResultsView({
                             <i className="fa-solid fa-award"></i>
                           </span>
                           <div>
-                            <h3 className="font-bold text-slate-900 text-sm sm:text-base leading-snug group-hover:text-blue-600 transition-colors">
-                              {combo.title}
-                            </h3>
+                            <Link
+                              to={`/combos/${combo.id}`}
+                              state={{ previewData: combo }}
+                              className="block"
+                            >
+                              <h3 className="font-bold text-slate-900 text-sm sm:text-base leading-snug group-hover:text-blue-600 transition-colors">
+                                {combo.title}
+                              </h3>
+                            </Link>
                             <div className="flex items-center gap-2 mt-1 text-xs text-slate-500">
                               <span className="text-amber-500 font-bold">
                                 {"★".repeat(combo.hotelStars || 5)}

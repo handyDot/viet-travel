@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import {
+  HorizontalCarousel,
+  CAROUSEL_CARD_CLASS,
+  LayeredPromoCard,
+} from '../layout';
 
-export default function CombosSection({ onSelectTour, onViewMoreCombos }) {
+export default function CombosSection({ onViewMoreCombos }) {
   const [filter, setFilter] = useState('Tất cả');
   const [combos, setCombos] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -28,12 +33,10 @@ export default function CombosSection({ onSelectTour, onViewMoreCombos }) {
   const formatPrice = (amount) =>
     new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount || 0);
 
-  const filteredCombos = combos
-    .filter((c) => {
-      if (filter === 'Tất cả') return true;
-      return c.comboType && c.comboType.includes(filter);
-    })
-    .slice(0, 4);
+  const filteredCombos = combos.filter((c) => {
+    if (filter === 'Tất cả') return true;
+    return c.comboType && c.comboType.includes(filter);
+  });
 
   if (!loading && combos.length === 0) return null;
 
@@ -85,72 +88,50 @@ export default function CombosSection({ onSelectTour, onViewMoreCombos }) {
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <HorizontalCarousel itemCount={filteredCombos.length}>
             {filteredCombos.map((combo) => (
-              <article
+              <LayeredPromoCard
                 key={combo.id}
-                className="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm card-hover-shadow flex flex-col justify-between"
+                className={CAROUSEL_CARD_CLASS}
+                image={combo.image}
+                imageAlt={combo.title}
+                detailTo={`/combos/${combo.id}`}
+                detailState={{ previewData: combo }}
+                topLeftBadge={
+                  <span className="inline-flex items-center gap-1 bg-rose-100 text-rose-700 text-[11px] font-bold px-3 py-1 rounded-full shadow-xs">
+                    <i className="fa-solid fa-fire text-brand-red"></i>
+                    <span>Ưu đãi nổi bật</span>
+                  </span>
+                }
+                bottomLeftOverlay={
+                  <span className="inline-flex items-center gap-1 bg-amber-50/95 text-amber-800 border border-amber-200 text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-xs">
+                    <i className="fa-solid fa-star text-amber-400 text-[10px]"></i>
+                    <span>{combo.hotelStars || combo.stars || 5} sao</span>
+                  </span>
+                }
+                title={combo.title}
+                metaLeft={
+                  <>
+                    <i className="fa-solid fa-location-dot text-slate-400"></i>
+                    <span className="truncate">{combo.departure || 'TP. Hồ Chí Minh'}</span>
+                  </>
+                }
+                metaRight={
+                  <>
+                    <i className={`fa-solid ${combo.vehicle === 'Máy bay' ? 'fa-plane' : 'fa-bus'} text-slate-400`}></i>
+                    <span>{combo.vehicle}</span>
+                  </>
+                }
+                priceLabel="Giá từ:"
+                priceText={formatPrice(combo.price)}
               >
-                <div>
-                  <div
-                    onClick={() => onSelectTour && onSelectTour(combo)}
-                    className="relative h-44 cursor-pointer"
-                  >
-                    <img
-                      alt={combo.title}
-                      className="w-full h-full object-cover"
-                      src={combo.image}
-                      loading="lazy"
-                    />
-                    <span className="absolute top-2.5 left-2.5 bg-rose-500 text-white text-[10px] font-bold px-2 py-0.5 rounded flex items-center gap-1 shadow-xs">
-                      <i className="fa-solid fa-fire text-amber-300"></i> Ưu đãi nổi bật
-                    </span>
-                  </div>
-
-                  <div className="p-4">
-                    <h3
-                      onClick={() => onSelectTour && onSelectTour(combo)}
-                      className="font-bold text-slate-900 text-sm line-clamp-2 hover:text-brand-blue cursor-pointer mb-2"
-                    >
-                      {combo.title}
-                    </h3>
-
-                    <div className="flex items-center gap-1 text-amber-400 text-xs mb-2">
-                      {[...Array(combo.hotelStars || combo.stars || 5)].map((_, i) => (
-                        <i key={i} className="fa-solid fa-star"></i>
-                      ))}
-                    </div>
-
-                    <div className="text-[11px] text-slate-500 space-y-1">
-                      <div>
-                        <i className="fa-solid fa-location-dot text-slate-400 mr-1"></i> {combo.departure || 'TP. Hồ Chí Minh'} •{' '}
-                        <i className={`fa-solid ${combo.vehicle === 'Máy bay' ? 'fa-plane' : 'fa-bus'} text-slate-400 mr-1`}></i> {combo.vehicle}
-                      </div>
-                      <div>
-                        <i className="fa-solid fa-hotel text-slate-400 mr-1"></i> {combo.hotel}
-                      </div>
-                    </div>
-                  </div>
+                <div className="flex items-center gap-1.5 text-[11px] text-slate-600 truncate">
+                  <i className="fa-solid fa-hotel text-slate-400 shrink-0"></i>
+                  <span className="truncate">{combo.hotel}</span>
                 </div>
-
-                <div className="p-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                  <div>
-                    <span className="text-[10px] text-slate-400 block font-medium">Giá từ:</span>
-                    <span className="text-base font-extrabold text-brand-blue">
-                      {formatPrice(combo.price)}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onSelectTour && onSelectTour(combo)}
-                    className="bg-brand-blue hover:bg-brand-darkBlue text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer"
-                  >
-                    Đặt ngay
-                  </button>
-                </div>
-              </article>
+              </LayeredPromoCard>
             ))}
-          </div>
+          </HorizontalCarousel>
         )}
       </div>
     </section>

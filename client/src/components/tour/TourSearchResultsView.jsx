@@ -1,37 +1,40 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { Link } from "react-router-dom";
 import TourQuickViewModal from "./TourQuickViewModal";
+import TourSearchWidget from "./TourSearchWidget";
 
-// Danh sách các điểm đến lọc nhanh tại Việt Nam
-const DESTINATION_FILTERS = [
-  "Tất cả điểm đến",
-  "Miền Tây",
-  "Đà Nẵng",
-  "Phú Quốc",
-  "Hạ Long",
-  "Đà Lạt",
-  "Nha Trang",
-  "Sa Pa",
-  "Vũng Tàu"
-];
-
-// Danh sách điểm khởi hành
-const DEPARTURE_FILTERS = [
+// Danh sách điểm khởi hành phổ biến
+const BASE_DEPARTURES = [
   "Tất cả",
   "TP. Hồ Chí Minh",
   "Vinh",
   "Hà Nội",
   "Đà Nẵng",
-  "Cần Thơ"
+  "Cần Thơ",
+  "Hải Phòng",
+  "Nha Trang",
 ];
+
+function normalizeViText(str = "") {
+  return String(str)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase()
+    .trim();
+}
 
 export default function TourSearchResultsView({
   searchParams = {},
   onBackToHome,
   onBookTour,
+  onUpdateSearch,
   onReopenSearch,
 }) {
-  // Tour list state từ Catalog Service Backend
+  // Tour list & destinations state từ Catalog Service Backend
   const [tours, setTours] = useState([]);
+  const [dbDestinations, setDbDestinations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState("list"); // 'list' | 'grid'
   const [sortBy, setSortBy] = useState("date_asc"); // 'date_asc' | 'price_asc' | 'price_desc' | 'rating_desc'
@@ -39,33 +42,78 @@ export default function TourSearchResultsView({
   // Modal xem nhanh
   const [quickViewTour, setQuickViewTour] = useState(null);
 
-  // Bộ lọc Sidebar
-  const [selectedCalendarDay, setSelectedCalendarDay] = useState(null); // VD: "2026-11-14"
+  // Bộ lọc đồng bộ với searchParams
+  const [selectedCalendarDay, setSelectedCalendarDay] = useState(null);
+  const [selectedDepartDate, setSelectedDepartDate] = useState(
+    searchParams.departDate || "",
+  );
   const [selectedDestination, setSelectedDestination] = useState(
     searchParams.destination && searchParams.destination !== "Tất cả"
       ? searchParams.destination
-      : "Tất cả điểm đến"
+      : "Tất cả điểm đến",
   );
   const [selectedDeparture, setSelectedDeparture] = useState(
-    searchParams.departure || "Tất cả"
+    searchParams.departure || "Tất cả",
   );
-  const [selectedTiers, setSelectedTiers] = useState([]); // ['Tiết kiệm', 'Tiêu chuẩn', 'Cao cấp']
-  const [selectedTransports, setSelectedTransports] = useState([]); // ['Xe', 'Máy bay']
-  const [selectedPriceRanges, setSelectedPriceRanges] = useState([]); // ['under_5m', '5m_10m', 'above_10m']
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    if (searchParams.departDate && /^\d{4}-\d{2}/.test(searchParams.departDate)) {
+      return searchParams.departDate.slice(0, 7);
+    }
+    return "2026-11";
+  });
+  const [selectedTiers, setSelectedTiers] = useState([]);
+  const [selectedTransports, setSelectedTransports] = useState([]);
+  const [selectedPriceRanges, setSelectedPriceRanges] = useState([]);
   const [esgLeiOnly, setEsgLeiOnly] = useState(false);
 
-  // Lấy dữ liệu thật từ Catalog Service Backend
+  // Đồng bộ khi searchParams thay đổi từ TourSearchWidget
   useEffect(() => {
+    setSelectedDestination(
+      searchParams.destination && searchParams.destination !== "Tất cả"
+        ? searchParams.destination
+        : "Tất cả điểm đến",
+    );
+    setSelectedDeparture(searchParams.departure || "Tất cả");
+    setSelectedDepartDate(searchParams.departDate || "");
+    setSelectedCalendarDay(null);
+    if (searchParams.departDate && /^\d{4}-\d{2}/.test(searchParams.departDate)) {
+      setCalendarMonth(searchParams.departDate.slice(0, 7));
+    }
+  }, [searchParams]);
+
+  // Lấy danh sách điểm đến động từ CSDL
+  useEffect(() => {
+    let isMounted = true;
+    fetch("/api/v1/catalog/destinations")
+      .then((res) => res.json())
+      .then((json) => {
+        if (isMounted && json.success && Array.isArray(json.data)) {
+          setDbDestinations(json.data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Lấy dữ liệu tour thật từ Catalog Service Backend theo bộ lọc hiện tại
+  useEffect(() => {
+    let isMounted = true;
     setLoading(true);
     const query = new URLSearchParams();
-    if (searchParams.departure && searchParams.departure !== "Tất cả") {
-      query.append("departure", searchParams.departure);
+    if (selectedDeparture && selectedDeparture !== "Tất cả") {
+      query.append("departure", selectedDeparture);
     }
-    if (searchParams.destination && searchParams.destination !== "Tất cả") {
-      query.append("destination", searchParams.destination);
+    if (
+      selectedDestination &&
+      selectedDestination !== "Tất cả" &&
+      selectedDestination !== "Tất cả điểm đến"
+    ) {
+      query.append("destination", selectedDestination);
     }
-    if (searchParams.departDate) {
-      query.append("departDate", searchParams.departDate);
+    if (selectedDepartDate) {
+      query.append("departDate", selectedDepartDate);
     }
     if (sortBy) {
       query.append("sortBy", sortBy);
@@ -77,6 +125,7 @@ export default function TourSearchResultsView({
         return res.json();
       })
       .then((json) => {
+        if (!isMounted) return;
         if (json.success && Array.isArray(json.data)) {
           setTours(json.data);
         } else {
@@ -84,21 +133,57 @@ export default function TourSearchResultsView({
         }
       })
       .catch(() => {
-        setTours([]);
+        if (isMounted) setTours([]);
       })
       .finally(() => {
-        setLoading(false);
+        if (isMounted) setLoading(false);
       });
-  }, [searchParams, sortBy]);
+
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedDeparture, selectedDestination, selectedDepartDate, sortBy]);
+
+  // Danh sách điểm đến hiển thị trong bộ lọc
+  const destinationOptions = useMemo(() => {
+    const set = new Set(["Tất cả điểm đến"]);
+    dbDestinations.forEach((d) => {
+      if (d?.name) set.add(d.name);
+    });
+    tours.forEach((t) => {
+      if (t?.destination) set.add(t.destination);
+      else if (t?.location) set.add(t.location);
+    });
+    if (
+      selectedDestination &&
+      selectedDestination !== "Tất cả" &&
+      selectedDestination !== "Tất cả điểm đến"
+    ) {
+      set.add(selectedDestination);
+    }
+    return Array.from(set);
+  }, [dbDestinations, tours, selectedDestination]);
+
+  // Danh sách điểm khởi hành hiển thị trong bộ lọc
+  const departureOptions = useMemo(() => {
+    const set = new Set(BASE_DEPARTURES);
+    tours.forEach((t) => {
+      if (t?.departure) set.add(t.departure);
+    });
+    if (selectedDeparture && selectedDeparture !== "Tất cả") {
+      set.add(selectedDeparture);
+    }
+    return Array.from(set);
+  }, [tours, selectedDeparture]);
 
   // Format tiền tệ VNĐ
   const formatPrice = (val) => {
     return new Intl.NumberFormat("vi-VN").format(val) + "₫";
   };
 
-  // Format hiển thị ngày: "08 thg 11, 2026"
+  // Format hiển thị ngày: "08 thg 11, 2026" hoặc "Tất cả ngày"
   const formatHeaderDate = (isoStr) => {
-    if (!isoStr) return "08 thg 11, 2026";
+    if (!isoStr) return "Tất cả ngày";
     const parts = isoStr.split("-");
     if (parts.length === 3) {
       return `${parts[2]} thg ${parts[1]}, ${parts[0]}`;
@@ -106,56 +191,75 @@ export default function TourSearchResultsView({
     return isoStr;
   };
 
-  // Tính số lượng tour khởi hành thực tế theo ngày từ cơ sở dữ liệu
+  // Đếm số tour thực tế theo từng ngày YYYY-MM-DD từ CSDL
   const calendarTourCounts = useMemo(() => {
     const counts = {};
     tours.forEach((t) => {
-      if (t.departureDates && Array.isArray(t.departureDates)) {
+      if (Array.isArray(t.departureDates)) {
         t.departureDates.forEach((d) => {
-          if (d.startsWith("2026-11-")) {
-            const dayNum = parseInt(d.split("-")[2], 10);
-            if (!Number.isNaN(dayNum)) {
-              counts[dayNum] = (counts[dayNum] || 0) + 1;
-            }
-          }
+          counts[d] = (counts[d] || 0) + 1;
         });
       }
     });
     return counts;
   }, [tours]);
 
-  // Bộ lọc tổng hợp cho danh sách tour hiển thị
+  // Cấu trúc lưới ngày theo tháng cho Interactive Calendar
+  const calendarGrid = useMemo(() => {
+    const [yStr, mStr] = calendarMonth.split("-");
+    const year = Number(yStr) || 2026;
+    const month = Number(mStr) || 11;
+    const daysInMonth = new Date(year, month, 0).getDate();
+    // Thứ 2 = 0 ... Chủ nhật = 6
+    const firstWeekday = (new Date(year, month - 1, 1).getDay() + 6) % 7;
+    const days = Array.from({ length: daysInMonth }, (_, i) => {
+      const dayNum = i + 1;
+      const iso = `${year}-${String(month).padStart(2, "0")}-${String(dayNum).padStart(2, "0")}`;
+      const isSunday = new Date(year, month - 1, dayNum).getDay() === 0;
+      return { dayNum, iso, isSunday, count: calendarTourCounts[iso] || 0 };
+    });
+    return { year, month, firstWeekday, days };
+  }, [calendarMonth, calendarTourCounts]);
+
+  const shiftCalendarMonth = (delta) => {
+    const [yStr, mStr] = calendarMonth.split("-");
+    const d = new Date(Number(yStr) || 2026, (Number(mStr) || 11) - 1 + delta, 1);
+    setCalendarMonth(
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`,
+    );
+  };
+
+  // Bộ lọc bổ sung phía client (lịch ngày cụ thể, tier, transport, price, ESG)
   const filteredTours = useMemo(() => {
     return tours.filter((t) => {
-      // 1. Lọc theo điểm đến
+      // 1. Lọc theo điểm đến (khớp không dấu phòng trường hợp filter client)
       if (
         selectedDestination &&
         selectedDestination !== "Tất cả điểm đến" &&
         selectedDestination !== "Tất cả"
       ) {
-        const destKey = selectedDestination.toLowerCase();
+        const destKey = normalizeViText(selectedDestination);
         const matchDest =
-          (t.destination && t.destination.toLowerCase().includes(destKey)) ||
-          (t.location && t.location.toLowerCase().includes(destKey)) ||
-          (t.title && t.title.toLowerCase().includes(destKey));
+          (t.destination && normalizeViText(t.destination).includes(destKey)) ||
+          (t.location && normalizeViText(t.location).includes(destKey)) ||
+          (t.title && normalizeViText(t.title).includes(destKey)) ||
+          (t.region && normalizeViText(t.region).includes(destKey));
         if (!matchDest) return false;
       }
 
       // 2. Lọc theo điểm khởi hành
       if (selectedDeparture && selectedDeparture !== "Tất cả") {
-        if (
-          !t.departure ||
-          !t.departure.toLowerCase().includes(selectedDeparture.toLowerCase())
-        ) {
+        const depKey = normalizeViText(selectedDeparture);
+        if (!t.departure || !normalizeViText(t.departure).includes(depKey)) {
           return false;
         }
       }
 
-      // 3. Lọc theo ngày trên Lịch Interactive Calendar
+      // 3. Lọc theo ngày cụ thể khi bấm trên lịch sidebar
       if (selectedCalendarDay) {
         if (!t.departureDates || !Array.isArray(t.departureDates)) return false;
         const hasDate = t.departureDates.some(
-          (d) => d === selectedCalendarDay || d.endsWith(`-${selectedCalendarDay}`)
+          (d) => d === selectedCalendarDay || d.endsWith(`-${selectedCalendarDay}`),
         );
         if (!hasDate) return false;
       }
@@ -200,15 +304,44 @@ export default function TourSearchResultsView({
     selectedPriceRanges,
   ]);
 
-  // Reset toàn bộ bộ lọc
+  // Reset toàn bộ bộ lọc (cả ngày đi & bộ lọc server)
   const handleResetFilters = () => {
     setSelectedCalendarDay(null);
+    setSelectedDepartDate("");
     setSelectedDestination("Tất cả điểm đến");
     setSelectedDeparture("Tất cả");
     setSelectedTiers([]);
     setSelectedTransports([]);
     setSelectedPriceRanges([]);
     setEsgLeiOnly(false);
+    if (onUpdateSearch) {
+      onUpdateSearch({
+        tripType: "domestic",
+        departure: "Tất cả",
+        destination: "Tất cả",
+        departDate: "",
+      });
+    }
+  };
+
+  // Cập nhật tìm kiếm ngay tại thanh trên cùng mà không rời khỏi /tours/search
+  const handleInlineSearch = (nextParams) => {
+    setSelectedDeparture(nextParams.departure || "Tất cả");
+    setSelectedDestination(
+      nextParams.destination && nextParams.destination !== "Tất cả"
+        ? nextParams.destination
+        : "Tất cả điểm đến",
+    );
+    setSelectedDepartDate(nextParams.departDate || "");
+    setSelectedCalendarDay(null);
+    if (nextParams.departDate && /^\d{4}-\d{2}/.test(nextParams.departDate)) {
+      setCalendarMonth(nextParams.departDate.slice(0, 7));
+    }
+    if (onUpdateSearch) {
+      onUpdateSearch(nextParams);
+    } else if (onReopenSearch) {
+      onReopenSearch();
+    }
   };
 
   const toggleTier = (tier) => {
@@ -238,72 +371,44 @@ export default function TourSearchResultsView({
     <div className="min-h-screen bg-[#f4f7fb] py-6 px-4 sm:px-6 lg:px-8 text-slate-800">
       <div className="max-w-7xl mx-auto space-y-6">
         {/* =========================================================================
-            1. THANH TÓM TẮT THÔNG TIN TÌM KIẾM TRÊN CÙNG (THEO ẢNH 2)
+            1. THANH TÌM KIẾM TRỰC TIẾP TRÊN CÙNG (CHO PHÉP CHỈNH SỬA NGAY TẠI CHỖ)
             ========================================================================= */}
-        <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="w-full flex-1 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-6 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
-            {/* Cột 1: Loại */}
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0 text-base">
-                <i className="fa-solid fa-flag"></i>
-              </div>
-              <div>
-                <div className="text-xs text-slate-400 font-medium">Loại</div>
-                <div className="text-sm font-bold text-blue-600">Trong nước</div>
-              </div>
-            </div>
-
-            {/* Cột 2: Điểm khởi hành */}
-            <div className="sm:pl-6 pt-2 sm:pt-0">
-              <div className="text-xs text-slate-400 font-medium">Điểm khởi hành</div>
-              <div className="text-sm font-bold text-blue-600 truncate">
-                {searchParams.departure || "Tất cả"}
-              </div>
-            </div>
-
-            {/* Cột 3: Điểm đến */}
-            <div className="sm:pl-6 pt-2 sm:pt-0">
-              <div className="text-xs text-slate-400 font-medium">Điểm đến</div>
-              <div className="text-sm font-bold text-blue-600 truncate">
-                {searchParams.destination && searchParams.destination !== "Tất cả"
-                  ? searchParams.destination
-                  : "Tất cả"}
-              </div>
-            </div>
-
-            {/* Cột 4: Ngày đi */}
-            <div className="sm:pl-6 pt-2 sm:pt-0">
-              <div className="text-xs text-slate-400 font-medium">Ngày đi</div>
-              <div className="text-sm font-bold text-blue-600">
-                {formatHeaderDate(searchParams.departDate)}
-              </div>
-            </div>
-          </div>
-
-          {/* Nút "Đổi tìm kiếm" */}
-          <button
-            type="button"
-            onClick={onReopenSearch}
-            className="w-full md:w-auto bg-[#0055d4] hover:bg-blue-700 active:bg-blue-800 text-white font-bold px-6 py-2.5 rounded-full flex items-center justify-center gap-2 shadow-md shadow-blue-500/20 transition-all hover:scale-[1.02] flex-shrink-0"
-          >
-            <i className="fa-solid fa-magnifying-glass text-xs"></i>
-            <span className="text-sm">Đổi tìm kiếm</span>
-          </button>
+        <div className="relative z-30">
+          <TourSearchWidget
+            initialValues={{
+              departure: selectedDeparture || "Tất cả",
+              destination:
+                selectedDestination && selectedDestination !== "Tất cả điểm đến"
+                  ? selectedDestination
+                  : "Tất cả",
+              departDate: selectedDepartDate || "",
+            }}
+            onSearch={handleInlineSearch}
+            standaloneHero={false}
+          />
         </div>
 
         {/* =========================================================================
-            2. THANH TIÊU ĐỀ KẾT QUẢ & ĐIỀU KHIỂN SẮP XẾP (THEO ẢNH 2)
+            2. THANH TIÊU ĐỀ KẾT QUẢ & ĐIỀU KHIỂN SẮP XẾP (SỐ LIỆU THẬT TỪ CSDL)
             ========================================================================= */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-2">
           <div>
             <div className="text-xl sm:text-2xl font-black text-slate-900 flex items-baseline gap-2">
               <span>Kết quả:</span>
               <span className="text-blue-600">
-                {filteredTours.length > 0 ? "313" : "0"} chương trình tour
+                {filteredTours.length} chương trình tour
               </span>
             </div>
             <div className="text-xs text-slate-500 italic mt-0.5">
-              3.378 tour đã lên lịch khởi hành
+              {filteredTours.reduce(
+                (acc, t) =>
+                  acc +
+                  (Array.isArray(t.departureDates) && t.departureDates.length > 0
+                    ? t.departureDates.length
+                    : 1),
+                0,
+              )}{" "}
+              lịch khởi hành phù hợp
             </div>
           </div>
 
@@ -357,9 +462,9 @@ export default function TourSearchResultsView({
             ========================================================================= */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* =======================================================================
-              CỘT TRÁI: SIDEBAR BỘ LỌC & LỊCH TƯƠNG TÁC (3.5 / 12 COLS)
+              CỘT TRÁI: SIDEBAR BỘ LỌC & LỊCH TƯƠNG TÁC (STICKY DƯỚI HEADER)
               ======================================================================= */}
-          <aside className="lg:col-span-4 xl:col-span-3 space-y-4">
+          <aside className="lg:col-span-4 xl:col-span-3 space-y-4 lg:sticky lg:top-36 lg:max-h-[calc(100vh-9.5rem)] lg:overflow-y-auto lg:pr-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-6">
               {/* Header Bộ lọc + Nút Đặt lại */}
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -376,32 +481,50 @@ export default function TourSearchResultsView({
                 </button>
               </div>
 
-              {/* 1. INTERACTIVE CALENDAR WIDGET: CHỌN NGÀY KHỞI HÀNH (CHUẨN ẢNH 2) */}
+              {/* 1. INTERACTIVE CALENDAR WIDGET: LỊCH KHỞI HÀNH THỰC TẾ */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="text-xs font-bold text-slate-800 uppercase tracking-wider">
                     Ngày khởi hành
                   </div>
-                  {selectedCalendarDay && (
+                  {(selectedCalendarDay || selectedDepartDate) && (
                     <button
-                      onClick={() => setSelectedCalendarDay(null)}
-                      className="text-[11px] text-blue-600 hover:underline font-semibold"
+                      type="button"
+                      onClick={() => {
+                        setSelectedCalendarDay(null);
+                        setSelectedDepartDate("");
+                      }}
+                      className="text-[11px] text-blue-600 hover:underline font-semibold cursor-pointer"
                     >
-                      Bỏ chọn ngày
+                      Tất cả ngày
                     </button>
                   )}
                 </div>
 
-                {/* Khung Lịch Tháng 11 / 2026 */}
+                {/* Khung Lịch Động theo Tháng */}
                 <div className="bg-slate-50/80 rounded-2xl p-3 border border-slate-100">
-                  {/* Month / Year header */}
                   <div className="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-200/60 text-xs font-bold text-slate-700">
+                    <button
+                      type="button"
+                      onClick={() => shiftCalendarMonth(-1)}
+                      className="w-6 h-6 rounded-lg hover:bg-slate-200/70 flex items-center justify-center text-slate-600 cursor-pointer"
+                      title="Tháng trước"
+                    >
+                      <i className="fa-solid fa-chevron-left text-[10px]"></i>
+                    </button>
                     <span className="flex items-center gap-1.5">
-                      <span>Tháng 11</span>
+                      <span>Tháng {calendarGrid.month}</span>
                       <span className="text-slate-300">|</span>
-                      <span>2026</span>
+                      <span>{calendarGrid.year}</span>
                     </span>
-                    <i className="fa-solid fa-circle-question text-slate-400 text-xs cursor-pointer hover:text-blue-600"></i>
+                    <button
+                      type="button"
+                      onClick={() => shiftCalendarMonth(1)}
+                      className="w-6 h-6 rounded-lg hover:bg-slate-200/70 flex items-center justify-center text-slate-600 cursor-pointer"
+                      title="Tháng sau"
+                    >
+                      <i className="fa-solid fa-chevron-right text-[10px]"></i>
+                    </button>
                   </div>
 
                   {/* Header các thứ trong tuần */}
@@ -415,411 +538,70 @@ export default function TourSearchResultsView({
                     <span className="text-red-500">CN</span>
                   </div>
 
-                  {/* Lưới các ngày trong tháng 11/2026 */}
-                  {/* Tháng 11/2026: ngày 1 bắt đầu vào Chủ Nhật (CN) */}
+                  {/* Lưới các ngày thực tế */}
                   <div className="grid grid-cols-7 gap-1 text-center text-xs">
-                    {/* 6 ô trống đầu tuần (Th 2 đến Th 7 trước ngày 01) */}
-                    <div className="p-1"></div>
-                    <div className="p-1"></div>
-                    <div className="p-1"></div>
-                    <div className="p-1"></div>
-                    <div className="p-1"></div>
-                    <div className="p-1"></div>
-                    {/* Ngày 1 CN */}
-                    <div className="p-1 text-slate-400 font-medium">1</div>
+                    {Array.from({ length: calendarGrid.firstWeekday }).map(
+                      (_, idx) => (
+                        <div key={`empty-${idx}`} className="p-1"></div>
+                      ),
+                    )}
 
-                    {/* Tuần 2: 2 - 8 */}
-                    <div className="p-1 text-slate-400">2</div>
-                    <div className="p-1 text-slate-400">3</div>
-                    <div className="p-1 text-slate-400">4</div>
-                    <div className="p-1 text-slate-400">5</div>
-                    <div className="p-1 text-slate-400">6</div>
-                    <div className="p-1 text-slate-400">7</div>
-                    {/* Ngày 8 */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedCalendarDay(
-                          selectedCalendarDay === "2026-11-08" ? null : "2026-11-08"
-                        )
+                    {calendarGrid.days.map((d) => {
+                      const isSelected = selectedCalendarDay === d.iso;
+                      if (d.count === 0) {
+                        return (
+                          <div
+                            key={d.iso}
+                            className={`p-1 ${d.isSunday ? "text-red-300" : "text-slate-400"}`}
+                          >
+                            {d.dayNum}
+                          </div>
+                        );
                       }
-                      className={`p-1 rounded-lg transition-all ${
-                        selectedCalendarDay === "2026-11-08"
-                          ? "bg-blue-600 text-white font-bold shadow-md"
-                          : "hover:bg-blue-50 text-slate-800"
-                      }`}
-                    >
-                      <div className="font-bold text-red-500">8</div>
-                      <div className="text-[8px] leading-tight text-red-400">2 tour</div>
-                    </button>
-
-                    {/* Tuần 3: 9 - 15 */}
-                    <div className="p-1 text-slate-400">9</div>
-                    {/* Ngày 10 */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedCalendarDay(
-                          selectedCalendarDay === "2026-11-10" ? null : "2026-11-10"
-                        )
-                      }
-                      className={`p-1 rounded-lg transition-all ${
-                        selectedCalendarDay === "2026-11-10"
-                          ? "bg-blue-600 text-white font-bold shadow-md"
-                          : "hover:bg-blue-50 text-slate-800"
-                      }`}
-                    >
-                      <div className="font-bold">10</div>
-                      <div className="text-[8px] leading-tight text-blue-600">2 tour</div>
-                    </button>
-                    {/* Ngày 11 */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedCalendarDay(
-                          selectedCalendarDay === "2026-11-11" ? null : "2026-11-11"
-                        )
-                      }
-                      className={`p-1 rounded-lg transition-all ${
-                        selectedCalendarDay === "2026-11-11"
-                          ? "bg-blue-600 text-white font-bold shadow-md"
-                          : "hover:bg-blue-50 text-slate-800"
-                      }`}
-                    >
-                      <div className="font-bold">11</div>
-                      <div className="text-[8px] leading-tight text-blue-600">8 tour</div>
-                    </button>
-                    {/* Ngày 12 */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedCalendarDay(
-                          selectedCalendarDay === "2026-11-12" ? null : "2026-11-12"
-                        )
-                      }
-                      className={`p-1 rounded-lg transition-all ${
-                        selectedCalendarDay === "2026-11-12"
-                          ? "bg-blue-600 text-white font-bold shadow-md"
-                          : "hover:bg-blue-50 text-slate-800"
-                      }`}
-                    >
-                      <div className="font-bold">12</div>
-                      <div className="text-[8px] leading-tight text-blue-600">11 tour</div>
-                    </button>
-                    {/* Ngày 13 */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedCalendarDay(
-                          selectedCalendarDay === "2026-11-13" ? null : "2026-11-13"
-                        )
-                      }
-                      className={`p-1 rounded-lg transition-all ${
-                        selectedCalendarDay === "2026-11-13"
-                          ? "bg-blue-600 text-white font-bold shadow-md"
-                          : "hover:bg-blue-50 text-slate-800"
-                      }`}
-                    >
-                      <div className="font-bold">13</div>
-                      <div className="text-[8px] leading-tight text-blue-600">21 tour</div>
-                    </button>
-                    {/* Ngày 14 */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedCalendarDay(
-                          selectedCalendarDay === "2026-11-14" ? null : "2026-11-14"
-                        )
-                      }
-                      className={`p-1 rounded-lg transition-all ${
-                        selectedCalendarDay === "2026-11-14"
-                          ? "bg-blue-600 text-white font-bold shadow-md"
-                          : "hover:bg-blue-50 text-slate-800"
-                      }`}
-                    >
-                      <div className="font-bold">14</div>
-                      <div className="text-[8px] leading-tight text-blue-600 font-semibold">39 tour</div>
-                    </button>
-                    {/* Ngày 15 */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedCalendarDay(
-                          selectedCalendarDay === "2026-11-15" ? null : "2026-11-15"
-                        )
-                      }
-                      className={`p-1 rounded-lg transition-all ${
-                        selectedCalendarDay === "2026-11-15"
-                          ? "bg-blue-600 text-white font-bold shadow-md"
-                          : "hover:bg-blue-50 text-slate-800"
-                      }`}
-                    >
-                      <div className="font-bold text-red-500">15</div>
-                      <div className="text-[8px] leading-tight text-red-500">15 tour</div>
-                    </button>
-
-                    {/* Tuần 4: 16 - 22 */}
-                    {/* Ngày 16 */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedCalendarDay(
-                          selectedCalendarDay === "2026-11-16" ? null : "2026-11-16"
-                        )
-                      }
-                      className={`p-1 rounded-lg ${
-                        selectedCalendarDay === "2026-11-16"
-                          ? "bg-blue-600 text-white font-bold"
-                          : "hover:bg-blue-50 text-slate-800"
-                      }`}
-                    >
-                      <div className="font-bold">16</div>
-                      <div className="text-[8px] text-blue-600">1 tour</div>
-                    </button>
-                    {/* Ngày 17 */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedCalendarDay(
-                          selectedCalendarDay === "2026-11-17" ? null : "2026-11-17"
-                        )
-                      }
-                      className={`p-1 rounded-lg ${
-                        selectedCalendarDay === "2026-11-17"
-                          ? "bg-blue-600 text-white font-bold"
-                          : "hover:bg-blue-50 text-slate-800"
-                      }`}
-                    >
-                      <div className="font-bold">17</div>
-                      <div className="text-[8px] text-blue-600">7 tour</div>
-                    </button>
-                    {/* Ngày 18 */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedCalendarDay(
-                          selectedCalendarDay === "2026-11-18" ? null : "2026-11-18"
-                        )
-                      }
-                      className={`p-1 rounded-lg ${
-                        selectedCalendarDay === "2026-11-18"
-                          ? "bg-blue-600 text-white font-bold"
-                          : "hover:bg-blue-50 text-slate-800"
-                      }`}
-                    >
-                      <div className="font-bold">18</div>
-                      <div className="text-[8px] text-blue-600">13 tour</div>
-                    </button>
-                    {/* Ngày 19 */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedCalendarDay(
-                          selectedCalendarDay === "2026-11-19" ? null : "2026-11-19"
-                        )
-                      }
-                      className={`p-1 rounded-lg ${
-                        selectedCalendarDay === "2026-11-19"
-                          ? "bg-blue-600 text-white font-bold"
-                          : "hover:bg-blue-50 text-slate-800"
-                      }`}
-                    >
-                      <div className="font-bold">19</div>
-                      <div className="text-[8px] text-blue-600">26 tour</div>
-                    </button>
-                    {/* Ngày 20 */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedCalendarDay(
-                          selectedCalendarDay === "2026-11-20" ? null : "2026-11-20"
-                        )
-                      }
-                      className={`p-1 rounded-lg ${
-                        selectedCalendarDay === "2026-11-20"
-                          ? "bg-blue-600 text-white font-bold"
-                          : "hover:bg-blue-50 text-slate-800"
-                      }`}
-                    >
-                      <div className="font-bold">20</div>
-                      <div className="text-[8px] text-blue-600">35 tour</div>
-                    </button>
-                    {/* Ngày 21 */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedCalendarDay(
-                          selectedCalendarDay === "2026-11-21" ? null : "2026-11-21"
-                        )
-                      }
-                      className={`p-1 rounded-lg ${
-                        selectedCalendarDay === "2026-11-21"
-                          ? "bg-blue-600 text-white font-bold"
-                          : "hover:bg-blue-50 text-slate-800"
-                      }`}
-                    >
-                      <div className="font-bold">21</div>
-                      <div className="text-[8px] text-blue-600">58 tour</div>
-                    </button>
-                    {/* Ngày 22 */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedCalendarDay(
-                          selectedCalendarDay === "2026-11-22" ? null : "2026-11-22"
-                        )
-                      }
-                      className={`p-1 rounded-lg ${
-                        selectedCalendarDay === "2026-11-22"
-                          ? "bg-blue-600 text-white font-bold"
-                          : "hover:bg-blue-50 text-slate-800"
-                      }`}
-                    >
-                      <div className="font-bold text-red-500">22</div>
-                      <div className="text-[8px] text-red-500">25 tour</div>
-                    </button>
-
-                    {/* Tuần 5: 23 - 29 */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedCalendarDay(
-                          selectedCalendarDay === "2026-11-23" ? null : "2026-11-23"
-                        )
-                      }
-                      className={`p-1 rounded-lg ${
-                        selectedCalendarDay === "2026-11-23"
-                          ? "bg-blue-600 text-white font-bold"
-                          : "hover:bg-blue-50 text-slate-800"
-                      }`}
-                    >
-                      <div className="font-bold">23</div>
-                      <div className="text-[8px] text-blue-600">4 tour</div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedCalendarDay(
-                          selectedCalendarDay === "2026-11-24" ? null : "2026-11-24"
-                        )
-                      }
-                      className={`p-1 rounded-lg ${
-                        selectedCalendarDay === "2026-11-24"
-                          ? "bg-blue-600 text-white font-bold"
-                          : "hover:bg-blue-50 text-slate-800"
-                      }`}
-                    >
-                      <div className="font-bold">24</div>
-                      <div className="text-[8px] text-blue-600">7 tour</div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedCalendarDay(
-                          selectedCalendarDay === "2026-11-25" ? null : "2026-11-25"
-                        )
-                      }
-                      className={`p-1 rounded-lg ${
-                        selectedCalendarDay === "2026-11-25"
-                          ? "bg-blue-600 text-white font-bold"
-                          : "hover:bg-blue-50 text-slate-800"
-                      }`}
-                    >
-                      <div className="font-bold">25</div>
-                      <div className="text-[8px] text-blue-600">19 tour</div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedCalendarDay(
-                          selectedCalendarDay === "2026-11-26" ? null : "2026-11-26"
-                        )
-                      }
-                      className={`p-1 rounded-lg ${
-                        selectedCalendarDay === "2026-11-26"
-                          ? "bg-blue-600 text-white font-bold"
-                          : "hover:bg-blue-50 text-slate-800"
-                      }`}
-                    >
-                      <div className="font-bold">26</div>
-                      <div className="text-[8px] text-blue-600">31 tour</div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedCalendarDay(
-                          selectedCalendarDay === "2026-11-27" ? null : "2026-11-27"
-                        )
-                      }
-                      className={`p-1 rounded-lg ${
-                        selectedCalendarDay === "2026-11-27"
-                          ? "bg-blue-600 text-white font-bold"
-                          : "hover:bg-blue-50 text-slate-800"
-                      }`}
-                    >
-                      <div className="font-bold">27</div>
-                      <div className="text-[8px] text-blue-600">45 tour</div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedCalendarDay(
-                          selectedCalendarDay === "2026-11-28" ? null : "2026-11-28"
-                        )
-                      }
-                      className={`p-1 rounded-lg ${
-                        selectedCalendarDay === "2026-11-28"
-                          ? "bg-blue-600 text-white font-bold"
-                          : "hover:bg-blue-50 text-slate-800"
-                      }`}
-                    >
-                      <div className="font-bold">28</div>
-                      <div className="text-[8px] text-blue-600">56 tour</div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedCalendarDay(
-                          selectedCalendarDay === "2026-11-29" ? null : "2026-11-29"
-                        )
-                      }
-                      className={`p-1 rounded-lg ${
-                        selectedCalendarDay === "2026-11-29"
-                          ? "bg-blue-600 text-white font-bold"
-                          : "hover:bg-blue-50 text-slate-800"
-                      }`}
-                    >
-                      <div className="font-bold text-red-500">29</div>
-                      <div className="text-[8px] text-red-500">24 tour</div>
-                    </button>
-
-                    {/* Tuần 6: 30 */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedCalendarDay(
-                          selectedCalendarDay === "2026-11-30" ? null : "2026-11-30"
-                        )
-                      }
-                      className={`p-1 rounded-lg ${
-                        selectedCalendarDay === "2026-11-30"
-                          ? "bg-blue-600 text-white font-bold"
-                          : "hover:bg-blue-50 text-slate-800"
-                      }`}
-                    >
-                      <div className="font-bold">30</div>
-                      <div className="text-[8px] text-blue-600">4 tour</div>
-                    </button>
+                      return (
+                        <button
+                          key={d.iso}
+                          type="button"
+                          onClick={() =>
+                            setSelectedCalendarDay(isSelected ? null : d.iso)
+                          }
+                          className={`p-1 rounded-lg transition-all cursor-pointer ${
+                            isSelected
+                              ? "bg-blue-600 text-white font-bold shadow-md"
+                              : "hover:bg-blue-50 text-slate-800"
+                          }`}
+                        >
+                          <div
+                            className={`font-bold ${
+                              !isSelected && d.isSunday ? "text-red-500" : ""
+                            }`}
+                          >
+                            {d.dayNum}
+                          </div>
+                          <div
+                            className={`text-[8px] leading-tight font-semibold ${
+                              isSelected
+                                ? "text-blue-100"
+                                : d.isSunday
+                                  ? "text-red-500"
+                                  : "text-blue-600"
+                            }`}
+                          >
+                            {d.count} tour
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
                 <div className="text-[11px] text-slate-400 flex items-center gap-1.5 px-1">
                   <i className="fa-solid fa-circle-info text-blue-500"></i>
-                  <span>Chọn ngày để lọc tour khởi hành</span>
+                  <span>Chọn ngày có lịch để lọc chính xác</span>
                 </div>
               </div>
 
-              {/* 2. TOGGLE ESG & LEI (THEO ẢNH 2) */}
+              {/* 2. TOGGLE ESG & LEI */}
               <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="w-6 h-6 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-xs">
@@ -848,8 +630,8 @@ export default function TourSearchResultsView({
                   onChange={(e) => setSelectedDestination(e.target.value)}
                   className="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl px-3 py-2 font-semibold focus:outline-none focus:border-blue-500 cursor-pointer"
                 >
-                  {DESTINATION_FILTERS.map((d, i) => (
-                    <option key={i} value={d}>
+                  {destinationOptions.map((d) => (
+                    <option key={d} value={d}>
                       {d}
                     </option>
                   ))}
@@ -862,9 +644,9 @@ export default function TourSearchResultsView({
                   Điểm khởi hành
                 </div>
                 <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
-                  {DEPARTURE_FILTERS.map((dep, idx) => (
+                  {departureOptions.map((dep) => (
                     <label
-                      key={idx}
+                      key={dep}
                       className="flex items-center gap-2.5 text-xs text-slate-700 hover:text-blue-600 cursor-pointer font-medium"
                     >
                       <input
@@ -1058,9 +840,15 @@ export default function TourSearchResultsView({
                             <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-xs flex-shrink-0 mt-0.5">
                               <i className="fa-solid fa-award"></i>
                             </span>
-                            <h3 className="font-bold text-slate-900 text-sm sm:text-base leading-snug group-hover:text-blue-600 transition-colors">
-                              {tour.title}
-                            </h3>
+                            <Link
+                              to={`/tours/${tour.id}`}
+                              state={{ previewData: tour }}
+                              className="block"
+                            >
+                              <h3 className="font-bold text-slate-900 text-sm sm:text-base leading-snug group-hover:text-blue-600 transition-colors">
+                                {tour.title}
+                              </h3>
+                            </Link>
                           </div>
 
                           {/* Dòng 2 & 3: Thuộc tính Mã chương trình, Điểm khởi hành, Thời gian, Phương tiện */}

@@ -5,9 +5,9 @@ import {
   findProvince,
   formatAddress,
   parseAddress,
-} from "../../data/vietnamLocations";
+} from "../data/vietnamLocations";
 
-export default function AccountView({
+export default function AccountPage({
   currentUser,
   onUpdateUser,
   onLogout,

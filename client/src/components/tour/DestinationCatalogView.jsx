@@ -1,8 +1,12 @@
 import React, { useState, useEffect } from "react";
+import {
+  HorizontalCarousel,
+  CAROUSEL_CARD_CLASS,
+  LayeredPromoCard,
+} from "../layout";
 
 export default function DestinationCatalogView({
   onSelectDestination,
-  onOpenAiItinerary,
   onSelectHotelForBooking,
 }) {
   // State data from Catalog Service
@@ -274,120 +278,63 @@ export default function DestinationCatalogView({
             Chưa có địa điểm du lịch nào phù hợp trong cơ sở dữ liệu.
           </div>
         ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <HorizontalCarousel itemCount={destinations.length}>
           {destinations.map((dest) => (
-            <div
+            <LayeredPromoCard
               key={dest.id || dest._id}
-              className="bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col group"
-            >
-              {/* Ảnh bìa & Huy hiệu */}
-              <div className="relative h-52 overflow-hidden bg-slate-100">
-                {dest.imageUrl ? (
-                  <img
-                    src={dest.imageUrl}
-                    alt={dest.name || "Điểm đến du lịch"}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-slate-400 text-xs">
-                    <i className="fa-regular fa-image text-2xl"></i>
-                  </div>
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20"></div>
-
-                {/* Vùng miền badge */}
-                <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-md text-slate-800 text-[10px] font-extrabold px-2.5 py-1 rounded-full uppercase tracking-wider shadow-xs">
-                  {dest.region || "Việt Nam"} {dest.province ? `• ${dest.province}` : ""}
-                </div>
-
-                {/* Rating badge */}
-                <div className="absolute top-3 right-3 bg-amber-500 text-slate-900 font-black text-xs px-2.5 py-1 rounded-full flex items-center gap-1 shadow-xs">
-                  <i className="fa-solid fa-star text-[10px]"></i>
+              className={CAROUSEL_CARD_CLASS}
+              image={dest.imageUrl}
+              imageAlt={dest.name || "Điểm đến du lịch"}
+              detailTo={`/destinations/${dest.id || dest._id}`}
+              detailState={{ previewData: dest }}
+              onDetailClick={() => {
+                if (onSelectDestination) onSelectDestination(dest);
+              }}
+              topLeftBadge={
+                <span className="inline-block bg-sky-100/95 text-sky-800 text-[11px] font-bold px-3 py-1 rounded-full shadow-xs">
+                  {dest.region || "Việt Nam"}
+                </span>
+              }
+              bottomLeftOverlay={
+                <span className="inline-flex items-center gap-1 bg-emerald-50/95 text-emerald-800 border border-emerald-200 text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-xs">
+                  <i className="fa-solid fa-star text-amber-500 text-[10px]"></i>
                   <span>{dest.rating || 5.0}</span>
-                </div>
-
-                {/* Giá ước tính */}
-                <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white text-xs">
-                  <span className="font-medium text-slate-200">
-                    Chi phí ước tính:
-                  </span>
-                  <span className="text-sm font-black text-amber-300">
-                    {formatVND(dest.estimatedCost || 2500000)}
-                  </span>
-                </div>
-              </div>
-
-              {/* Thông tin chi tiết */}
-              <div className="p-5 flex-1 flex flex-col justify-between">
-                <div>
-                  <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-brand-blue transition-colors">
-                    {dest.name}
-                  </h3>
-                  <p className="text-xs text-slate-500 line-clamp-2 mt-1.5 leading-relaxed">
-                    {dest.description || `Khám phá hành trình du lịch tuyệt đẹp tại ${dest.name}`}
-                  </p>
-
-                  {/* Danh sách địa danh nổi tiếng */}
-                  <div className="mt-3">
-                    <span className="text-[11px] font-bold text-slate-400 block mb-1 uppercase tracking-wider">
-                      Điểm tham quan tiêu biểu:
+                </span>
+              }
+              title={dest.name}
+              metaLeft={
+                <>
+                  <i className="fa-solid fa-location-dot text-slate-400"></i>
+                  <span className="truncate">{dest.province || dest.region || "Việt Nam"}</span>
+                </>
+              }
+              metaRight={
+                <>
+                  <i className="fa-regular fa-calendar-check text-slate-400"></i>
+                  <span>{dest.bestSeason || "Quanh năm"}</span>
+                </>
+              }
+              priceLabel="Chi phí ước tính:"
+              priceText={formatVND(dest.estimatedCost || 2500000)}
+            >
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                {(Array.isArray(dest.popularAttractions)
+                  ? dest.popularAttractions
+                  : []
+                )
+                  .slice(0, 4)
+                  .map((att, idx) => (
+                    <span
+                      key={idx}
+                      className="px-2 py-0.5 bg-sky-50/70 text-sky-800 text-[10px] font-semibold rounded border border-sky-200/80 whitespace-nowrap"
+                    >
+                      {att}
                     </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {(Array.isArray(dest.popularAttractions)
-                        ? dest.popularAttractions
-                        : []
-                      )
-                        .slice(0, 4)
-                        .map((att, idx) => (
-                          <span
-                            key={idx}
-                            className="px-2 py-0.5 bg-slate-100 text-slate-700 text-[10px] font-semibold rounded-md border border-slate-200/60"
-                          >
-                            {att}
-                          </span>
-                        ))}
-                    </div>
-                  </div>
-
-                  {/* Thời điểm lý tưởng */}
-                  <div className="mt-3 flex items-center gap-1.5 text-[11px] text-slate-500">
-                    <i className="fa-regular fa-calendar-check text-brand-blue"></i>
-                    <span>
-                      Mùa đẹp nhất: <strong>{dest.bestSeason || "Quanh năm"}</strong>
-                    </span>
-                  </div>
-                </div>
-
-                {/* Nút hành động */}
-                <div className="mt-5 pt-3 border-t border-slate-100 flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onOpenAiItinerary &&
-                      onOpenAiItinerary(dest.province || dest.name)
-                    }
-                    className="flex-1 py-2 px-3 bg-blue-50 hover:bg-blue-100 text-brand-blue font-bold text-xs rounded-xl border border-blue-200 transition flex items-center justify-center gap-1.5"
-                    title="Gọi Itinerary Service sinh lịch trình tự động"
-                  >
-                    <i className="fa-solid fa-wand-magic-sparkles text-brand-yellow"></i>
-                    <span>Sinh lịch trình AI</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (onSelectDestination) onSelectDestination(dest);
-                      setActiveCatalogTab("hotels");
-                    }}
-                    className="py-2 px-3.5 bg-brand-blue hover:bg-brand-darkBlue text-white font-bold text-xs rounded-xl shadow-xs transition"
-                  >
-                    Xem cơ sở
-                  </button>
-                </div>
+                  ))}
               </div>
-            </div>
+            </LayeredPromoCard>
           ))}
-        </div>
+        </HorizontalCarousel>
         )
       ) : (
         /* GRID 2: KHÁCH SẠN & RESORT */
@@ -396,81 +343,51 @@ export default function DestinationCatalogView({
             Chưa có cơ sở lưu trú nào phù hợp trong cơ sở dữ liệu.
           </div>
         ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <HorizontalCarousel itemCount={hotels.length}>
           {hotels.map((hotel) => (
-            <div
+            <LayeredPromoCard
               key={hotel.id || hotel._id}
-              className="bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col group"
-            >
-              <div className="relative h-48 overflow-hidden bg-slate-100">
-                {(hotel.image || hotel.images?.[0] || hotel.imageUrl) ? (
-                  <img
-                    src={hotel.image || hotel.images?.[0] || hotel.imageUrl}
-                    alt={hotel.name || "Khách sạn"}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-slate-400 text-xs">
-                    <i className="fa-regular fa-image text-2xl"></i>
-                  </div>
-                )}
-                <div className="absolute top-3 left-3 bg-white/90 text-slate-800 text-[10px] font-bold px-2.5 py-1 rounded-full">
+              className={CAROUSEL_CARD_CLASS}
+              image={hotel.image || hotel.images?.[0] || hotel.imageUrl}
+              imageAlt={hotel.name || "Khách sạn"}
+              detailTo={`/hotels/${hotel.id || hotel._id}`}
+              detailState={{ previewData: hotel }}
+              topLeftBadge={
+                <span className="inline-block bg-purple-100/95 text-purple-800 text-[11px] font-bold px-3 py-1 rounded-full shadow-xs">
                   {hotel.city || hotel.destination || "Việt Nam"}
-                </div>
-                <div className="absolute top-3 right-3 bg-amber-500 text-slate-900 font-black text-xs px-2 py-0.5 rounded-full flex items-center gap-1">
-                  <span>{hotel.stars || 5}</span>
-                  <i className="fa-solid fa-star text-[10px]"></i>
-                </div>
-              </div>
-
-              <div className="p-5 flex-1 flex flex-col justify-between">
-                <div>
-                  <h3 className="text-base font-extrabold text-slate-900 group-hover:text-brand-blue transition-colors">
-                    {hotel.name}
-                  </h3>
-                  <p className="text-xs text-slate-400 mt-1 flex items-center gap-1">
-                    <i className="fa-solid fa-location-dot text-brand-red text-[10px]"></i>
-                    <span className="truncate">{hotel.address || hotel.shortAddress || hotel.city || "Việt Nam"}</span>
-                  </p>
-
-                  <div className="mt-3 flex flex-wrap gap-1">
-                    {(Array.isArray(hotel.amenities) ? hotel.amenities : [])
-                      .slice(0, 3)
-                      .map((amenity, idx) => (
-                        <span
-                          key={idx}
-                          className="px-2 py-0.5 bg-slate-100 text-slate-600 text-[10px] font-medium rounded"
-                        >
-                          {amenity}
-                        </span>
-                      ))}
-                  </div>
-                </div>
-
-                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                  <div>
-                    <span className="text-[10px] text-slate-400 block">
-                      Giá mỗi đêm từ
+                </span>
+              }
+              bottomLeftOverlay={
+                <span className="inline-flex items-center gap-1 bg-emerald-50/95 text-emerald-800 border border-emerald-200 text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-xs">
+                  <i className="fa-solid fa-star text-amber-500 text-[10px]"></i>
+                  <span>{hotel.stars || 5} sao</span>
+                </span>
+              }
+              title={hotel.name}
+              metaLeft={
+                <>
+                  <i className="fa-solid fa-location-dot text-slate-400"></i>
+                  <span className="truncate">{hotel.address || hotel.shortAddress || hotel.city || "Việt Nam"}</span>
+                </>
+              }
+              priceLabel="Giá mỗi đêm từ:"
+              priceText={formatVND(hotel.pricePerNight || hotel.price)}
+            >
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                {(Array.isArray(hotel.amenities) ? hotel.amenities : [])
+                  .slice(0, 4)
+                  .map((amenity, idx) => (
+                    <span
+                      key={idx}
+                      className="px-2 py-0.5 bg-sky-50/70 text-sky-800 text-[10px] font-semibold rounded border border-sky-200/80 whitespace-nowrap"
+                    >
+                      {amenity}
                     </span>
-                    <span className="text-base font-black text-brand-blue">
-                      {formatVND(hotel.pricePerNight || hotel.price)}
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onSelectHotelForBooking && onSelectHotelForBooking(hotel)
-                    }
-                    className="py-2 px-4 bg-brand-blue hover:bg-brand-darkBlue text-white font-bold text-xs rounded-xl shadow-xs transition"
-                  >
-                    Đặt phòng ngay
-                  </button>
-                </div>
+                  ))}
               </div>
-            </div>
+            </LayeredPromoCard>
           ))}
-        </div>
+        </HorizontalCarousel>
         )
       )}
     </section>

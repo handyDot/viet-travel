@@ -60,6 +60,55 @@ const VNPAY_CONFIG = {
   vnp_ReturnUrl: process.env.VNPAY_RETURN_URL || 'http://localhost:5000/api/v1/payments/vnpay/return'
 };
 
+const isUuid = (val) =>
+  typeof val === 'string' &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val.trim());
+
+const toDeterministicUuid = (rawValue, seedPrefix = 'id') => {
+  if (rawValue === 'ORD-202611-001') return 'd0000000-0000-0000-0000-000000000001';
+  if (rawValue === 'usr_consumer_001') return 'c0000000-0000-0000-0000-000000000001';
+  if (isUuid(rawValue)) return rawValue.trim().toLowerCase();
+  const seed = `${seedPrefix}:${String(rawValue || 'default').trim().toLowerCase()}`;
+  const hash = crypto.createHash('md5').update(seed).digest('hex');
+  return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-a${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
+};
+
+const persistTransactionToDb = async (tx) => {
+  if (!isPostgresConnected) return;
+  try {
+    const orderUuid = toDeterministicUuid(tx.orderId, 'order');
+    const userUuid = toDeterministicUuid(tx.userId, 'user');
+    await pool.query(
+      `INSERT INTO transactions
+         (transaction_code, order_id, user_id, amount, currency, payment_method, bank_code, account_number, transaction_ref, status, gateway_response, completed_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12)
+       ON CONFLICT (transaction_code) DO UPDATE SET
+         amount = EXCLUDED.amount,
+         payment_method = EXCLUDED.payment_method,
+         transaction_ref = COALESCE(EXCLUDED.transaction_ref, transactions.transaction_ref),
+         status = EXCLUDED.status,
+         gateway_response = COALESCE(EXCLUDED.gateway_response, transactions.gateway_response),
+         completed_at = COALESCE(EXCLUDED.completed_at, transactions.completed_at)`,
+      [
+        tx.id,
+        orderUuid,
+        userUuid,
+        Number(tx.amount) || 0,
+        tx.currency || 'VND',
+        tx.paymentMethod || 'VIETQR',
+        tx.bankCode || 'MB_BANK',
+        tx.accountNumber || '090123456789',
+        tx.transactionRef || null,
+        tx.status || 'INITIATED',
+        JSON.stringify({ orderCode: tx.orderId, ...(tx.gatewayResponse || {}) }),
+        tx.completedAt ? new Date(tx.completedAt) : null
+      ]
+    );
+  } catch (e) {
+    console.warn('⚠️ Lỗi lưu PostgreSQL transaction:', e.message);
+  }
+};
+
 // =========================================================================
 // 📡 LẮNG NGHE SỰ KIỆN ORDER_CREATED TỪ BOOKING SERVICE (Redis Pub/Sub)
 // =========================================================================
@@ -85,30 +134,7 @@ eventBus.subscribe(
       };
       transactions.unshift(newTx);
       console.log(`📝 [Payment Service] Đã tạo bản ghi Transaction ${newTx.id} (Trạng thái: INITIATED)`);
-
-      // Lưu vào PostgreSQL nếu có kết nối
-      if (isPostgresConnected) {
-        try {
-          await pool.query(
-            `INSERT INTO transactions (transaction_code, order_id, user_id, amount, currency, payment_method, bank_code, account_number, status)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-             ON CONFLICT (transaction_code) DO NOTHING`,
-            [
-              newTx.id,
-              'd0000000-0000-0000-0000-000000000001',
-              'c0000000-0000-0000-0000-000000000001',
-              newTx.amount,
-              newTx.currency,
-              newTx.paymentMethod,
-              newTx.bankCode,
-              newTx.accountNumber,
-              newTx.status
-            ]
-          );
-        } catch (e) {
-          console.warn('⚠️ Lỗi lưu PostgreSQL transaction:', e.message);
-        }
-      }
+      await persistTransactionToDb(newTx);
     }
   },
   'PaymentService'
@@ -120,8 +146,11 @@ eventBus.subscribe(
 app.get('/payments/intent/:orderId', (req, res) => {
   const { orderId } = req.params;
   const tx = transactions.find(t => t.orderId === orderId);
+  const queryAmount = Number(req.query.amount);
 
-  const amount = tx ? tx.amount : 2850000;
+  const amount = tx
+    ? tx.amount
+    : (Number.isFinite(queryAmount) && queryAmount > 0 ? queryAmount : 2850000);
   const bankCode = 'MB'; // Ngân hàng Quân Đội
   const accountNo = '090123456789';
   const accountName = 'CONG TY CP DU LICH VIETVOYAGE';
@@ -178,16 +207,7 @@ app.post('/payments/process', async (req, res) => {
       tx.status = 'FAILED';
       tx.completedAt = new Date().toISOString();
 
-      if (isPostgresConnected) {
-        try {
-          await pool.query(
-            "UPDATE transactions SET status = 'FAILED', completed_at = NOW() WHERE transaction_code = $1",
-            [tx.id]
-          );
-        } catch (e) {
-          console.warn('⚠️ Lỗi update PostgreSQL:', e.message);
-        }
-      }
+      await persistTransactionToDb(tx);
 
       // 📢 PHÁT TÁN EVENT PAYMENT_FAILED ĐẾN REDIS PUB/SUB
       eventBus.publish(
@@ -213,16 +233,7 @@ app.post('/payments/process', async (req, res) => {
     tx.transactionRef = `FT${Date.now()}`;
     tx.completedAt = new Date().toISOString();
 
-    if (isPostgresConnected) {
-      try {
-        await pool.query(
-          "UPDATE transactions SET status = 'SUCCESS', transaction_ref = $1, completed_at = NOW() WHERE transaction_code = $2",
-          [tx.transactionRef, tx.id]
-        );
-      } catch (e) {
-        console.warn('⚠️ Lỗi update PostgreSQL:', e.message);
-      }
-    }
+    await persistTransactionToDb(tx);
 
     // 📢 PHÁT TÁN EVENT PAYMENT_SUCCESS ĐẾN REDIS PUB/SUB
     eventBus.publish(
@@ -307,7 +318,7 @@ app.post('/payments/vnpay/create-url', (req, res) => {
 });
 
 // GET /payments/vnpay/return (Xử lý callback trả về từ VNPay Sandbox)
-app.get('/payments/vnpay/return', (req, res) => {
+app.get('/payments/vnpay/return', async (req, res) => {
   const vnp_Params = req.query;
   const orderId = vnp_Params['vnp_TxnRef'];
   const responseCode = vnp_Params['vnp_ResponseCode'];
@@ -339,6 +350,8 @@ app.get('/payments/vnpay/return', (req, res) => {
     tx.transactionRef = transactionNo || `VNP_${Date.now()}`;
     tx.completedAt = new Date().toISOString();
   }
+
+  await persistTransactionToDb(tx);
 
   // PHÁT TÁN EVENT QUA REDIS PUB/SUB
   if (isSuccess) {

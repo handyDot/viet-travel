@@ -6,18 +6,18 @@ import {
   XCircle,
   AlertTriangle,
 } from "lucide-react";
-import AdminSidebar from "./AdminSidebar";
-import { ConfirmDialog } from "./adminShared";
-import OrdersTab from "./tabs/OrdersTab";
-import TransactionsTab from "./tabs/TransactionsTab";
-import UsersTab from "./tabs/UsersTab";
-import TopologyTab from "./tabs/TopologyTab";
-import EventsTab from "./tabs/EventsTab";
-import BannersTab from "./banners/BannersTab";
-import ToursTab from "./catalog/ToursTab";
-import DestinationsTab from "./catalog/DestinationsTab";
-import HotelsTab from "./catalog/HotelsTab";
-import CombosTab from "./catalog/CombosTab";
+import AdminSidebar from "../components/admin/AdminSidebar";
+import { ConfirmDialog } from "../components/admin/adminShared";
+import OrdersTab from "../components/admin/tabs/OrdersTab";
+import TransactionsTab from "../components/admin/tabs/TransactionsTab";
+import UsersTab from "../components/admin/tabs/UsersTab";
+import TopologyTab from "../components/admin/tabs/TopologyTab";
+import EventsTab from "../components/admin/tabs/EventsTab";
+import BannersTab from "../components/admin/banners/BannersTab";
+import ToursTab from "../components/admin/catalog/ToursTab";
+import DestinationsTab from "../components/admin/catalog/DestinationsTab";
+import HotelsTab from "../components/admin/catalog/HotelsTab";
+import CombosTab from "../components/admin/catalog/CombosTab";
 
 const VALID_TABS = [
   "topology",
@@ -88,7 +88,7 @@ const ENDPOINTS = [
   "/api/v1/catalog/combos?all=true",
 ];
 
-export default function AdminPortal({
+export default function AdminPage({
   currentUser,
   onOpenRoleSwitcher,
   onNavigateHome,

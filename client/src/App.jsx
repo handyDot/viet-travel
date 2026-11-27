@@ -7,61 +7,46 @@ import {
   Navigate,
 } from "react-router-dom";
 
-// 1. Layout & Navigation Components
+// 1. Pages (Route-level Views)
+import {
+  HomePage,
+  TourDetailPage,
+  DestinationDetailPage,
+  HotelDetailPage,
+  ComboDetailPage,
+  BookingPage,
+  PaymentPage,
+  AccountPage,
+  AdminPage,
+  TourSearchResultsPage,
+  HotelSearchResultsPage,
+  FlightSearchResultsPage,
+  ComboSearchResultsPage,
+} from "./pages";
+
+// 2. Layout & Navigation Components
 import { MainHeader, MainFooter } from "./components/layout";
 
-// 2. Authentication & Account Management Components
-import {
-  AuthModal,
-  AccountView,
-  RoleSwitcherModal,
-} from "./components/auth";
+// 3. Authentication & Account Modals
+import { AuthModal, RoleSwitcherModal } from "./components/auth";
 
-// 3. Home, Marketing & Landing Page Sections
-import {
-  HeroPromoBanners,
-  AboutUsSection,
-  AllInclusiveToursSection,
-  FlashSaleSection,
-} from "./components/home";
-
-// 4. Booking & VietQR Payment Components
-import {
-  BookingModal,
-  MyBookingsModal,
-  VietQRPaymentModal,
-} from "./components/booking";
+// 4. Booking & Cart Modals
+import { MyBookingsModal } from "./components/booking";
 
 // 5. Intelligent AI Itinerary Generation Components
 import { ItineraryGeneratorModal } from "./components/itinerary";
 
-// 6. Admin Portal & System Oversight Components
-import { AdminPortal } from "./components/admin";
+// 6. Transport & Flight Components
+import { FlightSearchWidget, FlightBookingModal } from "./components/transport";
 
-// 7. Transport & Flight Components
-import {
-  FlightSearchWidget,
-  FlightSearchResultsView,
-  FlightBookingModal,
-} from "./components/transport";
+// 7. Hotel & Resort Search Components
+import { HotelSearchWidget } from "./components/hotel";
 
-// 8. Hotel & Resort Components
-import { HotelSearchWidget, HotelSearchResultsView } from "./components/hotel";
+// 8. Tour Search & Quick View Components
+import { TourSearchWidget, TourQuickViewModal } from "./components/tour";
 
-// 9. Tour Search & Destination Catalog Components
-import {
-  DestinationCatalogView,
-  TourSearchWidget,
-  TourSearchResultsView,
-  TourQuickViewModal,
-} from "./components/tour";
-
-// 10. Combo Deals Components
-import {
-  CombosSection,
-  ComboSearchWidget,
-  ComboSearchResultsView,
-} from "./components/combo";
+// 9. Combo Search Components
+import { ComboSearchWidget } from "./components/combo";
 
 export default function App() {
   const navigate = useNavigate();
@@ -98,11 +83,9 @@ export default function App() {
   const [eventCount, setEventCount] = useState(0);
 
   // Modals state
-  const [selectedTour, setSelectedTour] = useState(null);
   const [introTour, setIntroTour] = useState(null);
   const [showBookingsModal, setShowBookingsModal] = useState(false);
   const [showItineraryModal, setShowItineraryModal] = useState(false);
-  const [paymentOrder, setPaymentOrder] = useState(null);
   const [bookingCount, setBookingCount] = useState(0);
 
   // Flight Search & Booking States
@@ -114,7 +97,6 @@ export default function App() {
     returnDate: "2026-11-09",
     passengers: { adults: 2, children: 0, infants: 0 },
   });
-  const [hasSearchedFlights, setHasSearchedFlights] = useState(false);
   const [flightBookingData, setFlightBookingData] = useState(null);
   const [showFlightBookingModal, setShowFlightBookingModal] = useState(false);
 
@@ -127,16 +109,14 @@ export default function App() {
     rooms: 1,
     guests: { adults: 2, children: 0 },
   });
-  const [hasSearchedHotels, setHasSearchedHotels] = useState(false);
 
-  // Tour Search & Booking States (Hình 1 & Hình 2)
+  // Tour Search & Booking States
   const [tourSearchParams, setTourSearchParams] = useState({
     tripType: "domestic",
     departure: "Tất cả",
     destination: "Tất cả",
-    departDate: "2026-11-08",
+    departDate: "",
   });
-  const [hasSearchedTours, setHasSearchedTours] = useState(false);
 
   // Combo Deals Search & Booking States
   const [comboSearchParams, setComboSearchParams] = useState({
@@ -146,7 +126,6 @@ export default function App() {
     departDate: "2026-11-08",
     duration: "3 ngày 2 đêm",
   });
-  const [hasSearchedCombos, setHasSearchedCombos] = useState(false);
 
   // Toast notification
   const [toastMessage, setToastMessage] = useState(null);
@@ -171,22 +150,18 @@ export default function App() {
   };
 
   const handleNavigateFlights = () => {
-    setHasSearchedFlights(false);
     navigate("/flights");
   };
 
   const handleNavigateHotels = () => {
-    setHasSearchedHotels(false);
     navigate("/hotels");
   };
 
   const handleNavigateTours = () => {
-    setHasSearchedTours(false);
     navigate("/tours");
   };
 
   const handleNavigateCombos = () => {
-    setHasSearchedCombos(false);
     navigate("/combos");
   };
 
@@ -198,49 +173,111 @@ export default function App() {
     navigate(tab ? `/admin/${tab}` : "/admin");
   };
 
-  // Handle Combo Deals Search
+  // Helper tạo query string sạch cho các trang kết quả tìm kiếm
+  const buildSearchPath = (basePath, entries) => {
+    const query = new URLSearchParams();
+    Object.entries(entries).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== "") {
+        query.set(k, String(v));
+      }
+    });
+    const qs = query.toString();
+    return qs ? `${basePath}?${qs}` : basePath;
+  };
+
+  // Handle Combo Deals Search -> /combos/search?...
   const handleComboSearch = (params) => {
     setComboSearchParams(params);
-    setHasSearchedCombos(true);
-    navigate("/combos");
+    navigate(
+      buildSearchPath("/combos/search", {
+        comboType: params.comboType,
+        departure: params.departure,
+        destination: params.destination,
+        departDate: params.departDate,
+        duration: params.duration,
+      }),
+    );
     showToast(
       `🎁 Đang tìm kiếm gói combo tiết kiệm từ ${params.departure} đến ${params.destination}...`,
     );
   };
 
-  // Handle Tour Search (Từ Widget Hình 1 -> Hình 2)
+  // Handle Tour Search -> /tours/search?...
   const handleTourSearch = (params) => {
     setTourSearchParams(params);
-    setHasSearchedTours(true);
-    navigate("/tours");
+    navigate(
+      buildSearchPath("/tours/search", {
+        departure: params.departure,
+        destination: params.destination,
+        departDate: params.departDate,
+      }),
+    );
     showToast(
       `🎯 Đang tìm kiếm tour du lịch khởi hành từ ${params.departure} đến ${params.destination}...`,
     );
   };
 
-  // Handle Flight Search (Từ Widget Hình 1 -> Hình 2)
+  // Handle Flight Search -> /flights/search?...
   const handleFlightSearch = (params) => {
     setFlightSearchParams(params);
-    setHasSearchedFlights(true);
-    navigate("/flights");
+    navigate(
+      buildSearchPath("/flights/search", {
+        tripType: params.tripType,
+        origin: params.origin,
+        destination: params.destination,
+        departDate: params.departDate,
+        returnDate: params.returnDate,
+        adults: params.passengers?.adults ?? 2,
+        children: params.passengers?.children ?? 0,
+        infants: params.passengers?.infants ?? 0,
+      }),
+    );
     showToast(
       `✈ Đang tìm kiếm chuyến bay từ ${params.origin} đến ${params.destination}...`,
     );
   };
 
-  // Handle Hotel Search (Từ Widget Hình 1 -> Hình 2)
+  // Handle Hotel Search -> /hotels/search?...
   const handleHotelSearch = (params) => {
     setHotelSearchParams(params);
-    setHasSearchedHotels(true);
-    navigate("/hotels");
+    navigate(
+      buildSearchPath("/hotels/search", {
+        destination: params.destination,
+        checkIn: params.checkIn,
+        checkOut: params.checkOut,
+        nights: params.nights ?? 1,
+        rooms: params.rooms ?? 1,
+        adults: params.guests?.adults ?? 2,
+        children: params.guests?.children ?? 0,
+      }),
+    );
     showToast(
       `🏨 Đang tìm kiếm khách sạn & resort tại ${params.destination}...`,
     );
   };
 
+  // Điều hướng sang trang Đặt chỗ (/booking/:type/:id hoặc /booking)
+  const navigateToBooking = (item, defaultType = "tour") => {
+    if (!item) return;
+    const itemType = item.bookingType || defaultType;
+    const bookingItem = { ...item, bookingType: itemType };
+    const targetPath = item.id
+      ? `/booking/${encodeURIComponent(itemType)}/${encodeURIComponent(item.id)}`
+      : "/booking";
+    navigate(targetPath, { state: { bookingItem } });
+  };
+
+  // Điều hướng sang trang Thanh toán VietQR (/payment/:orderId)
+  const navigateToPayment = (order) => {
+    if (!order?.id) return;
+    navigate(`/payment/${encodeURIComponent(order.id)}`, {
+      state: { order },
+    });
+  };
+
   // Handle Book Hotel
   const handleBookHotel = (hotelBooking) => {
-    setSelectedTour(hotelBooking);
+    navigateToBooking(hotelBooking, "hotel");
   };
 
   // Handle Book Flight
@@ -249,7 +286,7 @@ export default function App() {
     setShowFlightBookingModal(true);
   };
 
-  // Handle Flight Proceed Payment -> Chuyển sang VietQR Modal
+  // Handle Flight Proceed Payment -> Chuyển sang trang thanh toán VietQR (/payment/:orderId)
   const handleFlightProceedPayment = async (flightOrder) => {
     setShowFlightBookingModal(false);
     const items = [
@@ -264,6 +301,15 @@ export default function App() {
           new Date().toISOString().split("T")[0],
       },
     ];
+
+    let paymentTarget = {
+      id: flightOrder.id,
+      customerName: flightOrder.customerName,
+      customerPhone: flightOrder.customerPhone,
+      customerEmail: flightOrder.customerEmail,
+      totalAmount: flightOrder.totalAmount,
+      items,
+    };
 
     try {
       const res = await fetch("/api/v1/bookings/checkout", {
@@ -283,32 +329,17 @@ export default function App() {
       });
       const json = await res.json();
       if (json.success && json.data) {
-        setPaymentOrder(json.data);
-      } else {
-        setPaymentOrder({
-          id: flightOrder.id,
-          customerName: flightOrder.customerName,
-          customerPhone: flightOrder.customerPhone,
-          customerEmail: flightOrder.customerEmail,
-          totalAmount: flightOrder.totalAmount,
-          items,
-        });
+        paymentTarget = json.data;
       }
     } catch {
-      setPaymentOrder({
-        id: flightOrder.id,
-        customerName: flightOrder.customerName,
-        customerPhone: flightOrder.customerPhone,
-        customerEmail: flightOrder.customerEmail,
-        totalAmount: flightOrder.totalAmount,
-        items,
-      });
+      // fallback to local order payload
     }
 
     fetchBookingCount();
     showToast(
-      `🎉 Đã tạo đơn vé máy bay ${flightOrder.id}! Đang mở thanh toán VietQR...`,
+      `🎉 Đã tạo đơn vé máy bay ${flightOrder.id}! Đang chuyển sang trang thanh toán VietQR...`,
     );
+    navigateToPayment(paymentTarget);
   };
 
   // Lấy số lượng đơn hàng / giỏ hàng thực tế từ CSDL PostgreSQL (booking_db)
@@ -375,23 +406,15 @@ export default function App() {
     }
   }, [fetchTours, location.pathname]);
 
-  // Handle Booking Success -> opens VietQR Payment Modal
-  const handleBookingSuccess = (newBooking) => {
+  // Handle Booking Created -> sync cart badge and show toast (BookingPage handles navigation)
+  const handleBookingCreated = (newBooking) => {
     fetchBookingCount();
     showToast(
-      `🎉 Tạo đơn thành công: ${newBooking.id}! Đang mở cổng thanh toán VietQR Napas...`,
+      `🎉 Tạo đơn thành công: ${newBooking.id}! Vui lòng quét mã VietQR để hoàn tất.`,
     );
-    setSelectedTour(null);
-
-    setPaymentOrder({
-      id: newBooking.id,
-      totalAmount: newBooking.totalPrice || newBooking.totalAmount || 11990000,
-      customerName: newBooking.customerName,
-      status: "PENDING_PAYMENT",
-    });
   };
 
-  // Handle Itinerary Book
+  // Handle Itinerary Book -> chuyển sang trang thanh toán VietQR
   const handleBookItinerary = async (itineraryData) => {
     try {
       const res = await fetch("/api/v1/bookings/checkout", {
@@ -418,12 +441,12 @@ export default function App() {
       });
 
       const data = await res.json();
-      if (data.success) {
+      if (data.success && data.data) {
         fetchBookingCount();
         showToast(
           `🎉 Đã đặt lịch trình ${itineraryData.title}! Mã đơn: ${data.data.id}`,
         );
-        setPaymentOrder(data.data);
+        navigateToPayment(data.data);
       }
     } catch (err) {
       alert(err.message);
@@ -573,161 +596,289 @@ export default function App() {
             <>
               {renderCustomerHeader()}
               <main className="flex-1">
-                <HeroPromoBanners onSelectTour={(t) => setIntroTour(t)} />
-                <DestinationCatalogView
+                <HomePage
+                  serverTours={serverTours}
+                  onSelectIntroTour={(t) => setIntroTour(t)}
                   onSelectDestination={(dest) =>
                     showToast(`📍 Đã chọn điểm đến: ${dest.name}`)
                   }
-                  onOpenAiItinerary={(city) => {
-                    setSelectedCity(city);
-                    setShowItineraryModal(true);
+                  onBookHotel={(hotel) => {
+                    navigateToBooking(
+                      {
+                        id: hotel.id,
+                        bookingType: "hotel",
+                        name: hotel.name,
+                        title: `Kỳ nghỉ dưỡng tại ${hotel.name} (${hotel.stars || 4} sao)`,
+                        location: hotel.city,
+                        duration: "3N2Đ",
+                        price: hotel.pricePerNight,
+                        pricePerNight: hotel.pricePerNight,
+                        availableRooms: hotel.availableRooms,
+                        rating: hotel.stars,
+                        image: hotel.image || hotel.images?.[0] || "",
+                        amenities: hotel.amenities,
+                        transport: "Xe đưa đón sân bay",
+                      },
+                      "hotel",
+                    );
                   }}
-                  onSelectHotelForBooking={(hotel) => {
-                    setSelectedTour({
-                      id: hotel.id,
-                      title: `Kỳ nghỉ dưỡng tại ${hotel.name} (${hotel.stars} sao)`,
-                      location: hotel.city,
-                      duration: "3N2Đ",
-                      price: hotel.pricePerNight,
-                      rating: hotel.stars,
-                      image: hotel.image || hotel.images?.[0] || "",
-                      transport: "Xe đưa đón sân bay",
-                    });
-                  }}
-                />
-                <AllInclusiveToursSection
-                  onSelectTour={(t) => setSelectedTour(t)}
-                  serverTours={serverTours}
+                  onBookTour={(t) => navigateToBooking(t, "tour")}
+                  onBookCombo={(c) => navigateToBooking(c, "combo")}
                   onViewMoreTours={handleNavigateTours}
-                />
-                <FlashSaleSection
-                  onSelectTour={(t) => setSelectedTour(t)}
-                  serverTours={serverTours}
-                />
-                <CombosSection
-                  onSelectTour={(t) => setSelectedTour(t)}
                   onViewMoreCombos={handleNavigateCombos}
                 />
-                <AboutUsSection />
               </main>
               <MainFooter onNavigateAdmin={handleNavigateAdmin} />
             </>
           }
         />
 
-        {/* 2. TRANG TOUR DU LỊCH TRỌN GÓI (/tours) */}
+        {/* 2. TRANG TOUR DU LỊCH TRỌN GÓI (/tours, /tours/search, /tours/:id) */}
         <Route
           path="/tours"
           element={
             <>
               {renderCustomerHeader()}
               <main className="flex-1 bg-[#f8fafc] relative z-20">
-                {!hasSearchedTours ? (
-                  <TourSearchWidget
-                    initialValues={tourSearchParams}
-                    onSearch={handleTourSearch}
-                    standaloneHero={true}
-                  />
-                ) : (
-                  <TourSearchResultsView
-                    searchParams={tourSearchParams}
-                    onBackToHome={handleNavigateHome}
-                    onBookTour={(tour) => setSelectedTour(tour)}
-                    onReopenSearch={() => setHasSearchedTours(false)}
-                  />
-                )}
+                <TourSearchWidget
+                  initialValues={tourSearchParams}
+                  onSearch={handleTourSearch}
+                  standaloneHero={true}
+                />
+              </main>
+              <MainFooter onNavigateAdmin={handleNavigateAdmin} />
+            </>
+          }
+        />
+        <Route
+          path="/tours/search"
+          element={
+            <>
+              {renderCustomerHeader()}
+              <main className="flex-1 bg-[#f8fafc] relative z-20">
+                <TourSearchResultsPage
+                  fallbackParams={tourSearchParams}
+                  onBackToHome={handleNavigateHome}
+                  onBookTour={(tour) => navigateToBooking(tour, "tour")}
+                />
               </main>
               <MainFooter onNavigateAdmin={handleNavigateAdmin} />
             </>
           }
         />
 
-        {/* 2. TRANG VÉ MÁY BAY & XE (/flights) */}
+        <Route
+          path="/tours/:id"
+          element={
+            <>
+              {renderCustomerHeader()}
+              <main className="flex-1 bg-[#f4f7fb]">
+                <TourDetailPage
+                  onBookTour={(tour) => navigateToBooking(tour, "tour")}
+                  onOpenAiItinerary={(city) => {
+                    setSelectedCity(city);
+                    setShowItineraryModal(true);
+                  }}
+                />
+              </main>
+              <MainFooter onNavigateAdmin={handleNavigateAdmin} />
+            </>
+          }
+        />
+
+        <Route
+          path="/destinations/:id"
+          element={
+            <>
+              {renderCustomerHeader()}
+              <main className="flex-1 bg-[#f4f7fb]">
+                <DestinationDetailPage
+                  onOpenAiItinerary={(city) => {
+                    setSelectedCity(city);
+                    setShowItineraryModal(true);
+                  }}
+                  onBookTour={(tour) => navigateToBooking(tour, "tour")}
+                  onBookHotel={handleBookHotel}
+                />
+              </main>
+              <MainFooter onNavigateAdmin={handleNavigateAdmin} />
+            </>
+          }
+        />
+
+        {/* 2. TRANG VÉ MÁY BAY & XE (/flights & /flights/search) */}
         <Route
           path="/flights"
           element={
             <>
               {renderCustomerHeader()}
               <main className="flex-1 bg-[#f8fafc] relative z-20">
-                {!hasSearchedFlights ? (
-                  <FlightSearchWidget
-                    initialValues={flightSearchParams}
-                    onSearch={handleFlightSearch}
-                    standaloneHero={true}
-                  />
-                ) : (
-                  <FlightSearchResultsView
-                    searchParams={flightSearchParams}
-                    onBackToHome={handleNavigateHome}
-                    onBookFlight={handleBookFlight}
-                    onReopenSearch={() => setHasSearchedFlights(false)}
-                  />
-                )}
+                <FlightSearchWidget
+                  initialValues={flightSearchParams}
+                  onSearch={handleFlightSearch}
+                  standaloneHero={true}
+                />
+              </main>
+              <MainFooter onNavigateAdmin={handleNavigateAdmin} />
+            </>
+          }
+        />
+        <Route
+          path="/flights/search"
+          element={
+            <>
+              {renderCustomerHeader()}
+              <main className="flex-1 bg-[#f8fafc] relative z-20">
+                <FlightSearchResultsPage
+                  fallbackParams={flightSearchParams}
+                  onBackToHome={handleNavigateHome}
+                  onBookFlight={handleBookFlight}
+                />
               </main>
               <MainFooter onNavigateAdmin={handleNavigateAdmin} />
             </>
           }
         />
 
-        {/* 3. TRANG KHÁCH SẠN & RESORT (/hotels) */}
+        {/* 3. TRANG KHÁCH SẠN & RESORT (/hotels, /hotels/search, /hotels/:id) */}
         <Route
           path="/hotels"
           element={
             <>
               {renderCustomerHeader()}
               <main className="flex-1 bg-[#f8fafc] relative z-20">
-                {!hasSearchedHotels ? (
-                  <HotelSearchWidget
-                    initialValues={hotelSearchParams}
-                    onSearch={handleHotelSearch}
-                    standaloneHero={true}
-                  />
-                ) : (
-                  <HotelSearchResultsView
-                    searchParams={hotelSearchParams}
-                    onBackToHome={handleNavigateHome}
-                    onBookHotel={handleBookHotel}
-                    onReopenSearch={() => setHasSearchedHotels(false)}
-                  />
-                )}
+                <HotelSearchWidget
+                  initialValues={hotelSearchParams}
+                  onSearch={handleHotelSearch}
+                  standaloneHero={true}
+                />
+              </main>
+              <MainFooter onNavigateAdmin={handleNavigateAdmin} />
+            </>
+          }
+        />
+        <Route
+          path="/hotels/search"
+          element={
+            <>
+              {renderCustomerHeader()}
+              <main className="flex-1 bg-[#f8fafc] relative z-20">
+                <HotelSearchResultsPage
+                  fallbackParams={hotelSearchParams}
+                  onBackToHome={handleNavigateHome}
+                  onBookHotel={handleBookHotel}
+                />
+              </main>
+              <MainFooter onNavigateAdmin={handleNavigateAdmin} />
+            </>
+          }
+        />
+        <Route
+          path="/hotels/:id"
+          element={
+            <>
+              {renderCustomerHeader()}
+              <main className="flex-1 bg-[#f4f7fb]">
+                <HotelDetailPage onBookHotel={handleBookHotel} />
               </main>
               <MainFooter onNavigateAdmin={handleNavigateAdmin} />
             </>
           }
         />
 
-        {/* 4. TRANG COMBO TIẾT KIỆM (/combos) */}
+        {/* 4. TRANG COMBO TIẾT KIỆM (/combos, /combos/search, /combos/:id) */}
         <Route
           path="/combos"
           element={
             <>
               {renderCustomerHeader()}
               <main className="flex-1 bg-[#f8fafc] relative z-20">
-                {!hasSearchedCombos ? (
-                  <ComboSearchWidget
-                    initialValues={comboSearchParams}
-                    onSearch={handleComboSearch}
-                    standaloneHero={true}
-                  />
-                ) : (
-                  <ComboSearchResultsView
-                    searchParams={comboSearchParams}
-                    onBackToHome={handleNavigateHome}
-                    onBookCombo={(combo) => {
-                      setSelectedTour({
-                        id: combo.id,
-                        title: combo.title,
-                        location: combo.destination,
-                        duration: combo.duration,
-                        price: combo.price,
-                        rating: combo.hotelStars,
-                        image: combo.image,
-                        transport: combo.vehicle,
-                      });
-                    }}
-                    onReopenSearch={() => setHasSearchedCombos(false)}
-                  />
-                )}
+                <ComboSearchWidget
+                  initialValues={comboSearchParams}
+                  onSearch={handleComboSearch}
+                  standaloneHero={true}
+                />
+              </main>
+              <MainFooter onNavigateAdmin={handleNavigateAdmin} />
+            </>
+          }
+        />
+        <Route
+          path="/combos/search"
+          element={
+            <>
+              {renderCustomerHeader()}
+              <main className="flex-1 bg-[#f8fafc] relative z-20">
+                <ComboSearchResultsPage
+                  fallbackParams={comboSearchParams}
+                  onBackToHome={handleNavigateHome}
+                  onBookCombo={(combo) => navigateToBooking(combo, "combo")}
+                />
+              </main>
+              <MainFooter onNavigateAdmin={handleNavigateAdmin} />
+            </>
+          }
+        />
+        <Route
+          path="/combos/:id"
+          element={
+            <>
+              {renderCustomerHeader()}
+              <main className="flex-1 bg-[#f4f7fb]">
+                <ComboDetailPage
+                  onBookCombo={(combo) => navigateToBooking(combo, "combo")}
+                />
+              </main>
+              <MainFooter onNavigateAdmin={handleNavigateAdmin} />
+            </>
+          }
+        />
+
+        {/* 4.5 TRANG ĐẶT CHỖ & THANH TOÁN VIETQR (/booking, /booking/:type/:id, /payment/:orderId) */}
+        <Route
+          path="/booking"
+          element={
+            <>
+              {renderCustomerHeader()}
+              <main className="flex-1 bg-[#f4f7fb]">
+                <BookingPage
+                  currentUser={currentUser}
+                  onBookingCreated={handleBookingCreated}
+                />
+              </main>
+              <MainFooter onNavigateAdmin={handleNavigateAdmin} />
+            </>
+          }
+        />
+        <Route
+          path="/booking/:type/:id"
+          element={
+            <>
+              {renderCustomerHeader()}
+              <main className="flex-1 bg-[#f4f7fb]">
+                <BookingPage
+                  currentUser={currentUser}
+                  onBookingCreated={handleBookingCreated}
+                />
+              </main>
+              <MainFooter onNavigateAdmin={handleNavigateAdmin} />
+            </>
+          }
+        />
+        <Route
+          path="/payment/:orderId"
+          element={
+            <>
+              {renderCustomerHeader()}
+              <main className="flex-1 bg-[#f4f7fb]">
+                <PaymentPage
+                  onPaymentDone={(orderId) => {
+                    showToast(
+                      `✅ Đơn hàng ${orderId} đã được xác nhận thành công!`,
+                    );
+                    fetchBookingCount();
+                  }}
+                />
               </main>
               <MainFooter onNavigateAdmin={handleNavigateAdmin} />
             </>
@@ -741,7 +892,7 @@ export default function App() {
             <>
               {renderCustomerHeader()}
               <main className="flex-1 bg-[#f4f7fb]">
-                <AccountView
+                <AccountPage
                   currentUser={currentUser}
                   onUpdateUser={(updated) => {
                     setCurrentUser(updated);
@@ -754,7 +905,7 @@ export default function App() {
                     showToast("✅ Đã lưu cập nhật thông tin cá nhân!");
                   }}
                   onLogout={handleLogout}
-                  onOpenPayment={(order) => setPaymentOrder(order)}
+                  onOpenPayment={(order) => navigateToPayment(order)}
                   onNavigateHome={handleNavigateHome}
                   onNavigateAdmin={handleNavigateAdmin}
                 />
@@ -776,7 +927,7 @@ export default function App() {
           path="/admin"
           element={
             <main className="flex-1 bg-[#f4f7fb] flex flex-col min-h-screen">
-              <AdminPortal
+              <AdminPage
                 currentUser={currentUser}
                 onOpenRoleSwitcher={() => setShowRoleSwitcherModal(true)}
                 onNavigateHome={handleNavigateHome}
@@ -790,7 +941,7 @@ export default function App() {
           path="/admin/:tab"
           element={
             <main className="flex-1 bg-[#f4f7fb] flex flex-col min-h-screen">
-              <AdminPortal
+              <AdminPage
                 currentUser={currentUser}
                 onOpenRoleSwitcher={() => setShowRoleSwitcherModal(true)}
                 onNavigateHome={handleNavigateHome}
@@ -863,18 +1014,8 @@ export default function App() {
           onClose={() => setIntroTour(null)}
           onBookNow={(tour) => {
             setIntroTour(null);
-            setSelectedTour(tour);
+            navigateToBooking(tour, "tour");
           }}
-        />
-      )}
-
-      {/* Modal Đặt Tour (Booking Service) */}
-      {selectedTour && (
-        <BookingModal
-          tour={selectedTour}
-          currentUser={currentUser}
-          onClose={() => setSelectedTour(null)}
-          onBookingSuccess={handleBookingSuccess}
         />
       )}
 
@@ -884,19 +1025,6 @@ export default function App() {
         onClose={() => setShowItineraryModal(false)}
         onBookItinerary={handleBookItinerary}
       />
-
-      {/* Modal Quét Mã VietQR Napas (Payment Service) */}
-      {paymentOrder && (
-        <VietQRPaymentModal
-          order={paymentOrder}
-          isOpen={Boolean(paymentOrder)}
-          onClose={() => setPaymentOrder(null)}
-          onPaymentDone={(orderId) => {
-            showToast(`✅ Đơn hàng ${orderId} đã được xác nhận thành công!`);
-            fetchBookingCount();
-          }}
-        />
-      )}
 
       {/* Modal Đặt Vé Máy Bay */}
       {showFlightBookingModal && flightBookingData && (
@@ -914,7 +1042,7 @@ export default function App() {
         isOpen={showBookingsModal}
         onClose={() => setShowBookingsModal(false)}
         currentUser={currentUser}
-        onOpenPayment={(order) => setPaymentOrder(order)}
+        onOpenPayment={(order) => navigateToPayment(order)}
         onOrderUpdated={fetchBookingCount}
       />
 

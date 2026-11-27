@@ -380,9 +380,9 @@ export default function ComboSearchWidget({
   // Hiển thị Hero độc lập khi vào thẳng /combos
   if (standaloneHero) {
     return (
-      <section className="relative min-h-[440px] flex items-center justify-center px-4 py-16 overflow-hidden">
+      <section className="relative z-30 min-h-[460px] flex items-center justify-center px-4 py-16">
         {/* Nền resort & du thuyền sang trọng */}
-        <div className="absolute inset-0 z-0">
+        <div className="absolute inset-0 z-0 overflow-hidden">
           <img
             src="https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1920&q=80"
             alt="Combo Tiết Kiệm Nghỉ Dưỡng"

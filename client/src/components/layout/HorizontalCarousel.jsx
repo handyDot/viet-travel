@@ -1,0 +1,82 @@
+import React, { useRef, useState, useEffect, useCallback } from "react";
+
+/** Shared width classes ensuring 4 full cards fit per row on desktop with peek on mobile. */
+export const CAROUSEL_CARD_CLASS =
+  "w-[82vw] sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-3.75rem)/4)] shrink-0 snap-start";
+
+/** Horizontal card carousel with smooth prev/next navigation arrows. */
+export default function HorizontalCarousel({
+  children,
+  itemCount = 0,
+  className = "",
+}) {
+  const trackRef = useRef(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateArrows = useCallback(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+
+    // Delay slightly so newly filtered items finish laying out before measuring scrollWidth
+    const raf = requestAnimationFrame(updateArrows);
+    const observer = new ResizeObserver(updateArrows);
+    observer.observe(el);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      observer.disconnect();
+    };
+  }, [itemCount, updateArrows]);
+
+  const scrollByViewport = (direction) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const distance = Math.max(el.clientWidth * 0.78, 280);
+    el.scrollBy({
+      left: direction * distance,
+      behavior: "smooth",
+    });
+  };
+
+  return (
+    <div className={`relative group/carousel ${className}`}>
+      {canScrollLeft && (
+        <button
+          type="button"
+          onClick={() => scrollByViewport(-1)}
+          aria-label="Cuộn sang trái"
+          className="hidden sm:flex absolute left-0 top-1/2 -translate-y-1/2 -translate-x-3 lg:-translate-x-4 z-10 w-10 h-10 rounded-full bg-white/95 hover:bg-white text-slate-700 hover:text-brand-blue border border-slate-200 shadow-lg items-center justify-center transition cursor-pointer"
+        >
+          <i className="fa-solid fa-chevron-left text-sm"></i>
+        </button>
+      )}
+
+      <div
+        ref={trackRef}
+        onScroll={updateArrows}
+        className="flex gap-5 overflow-x-auto no-scrollbar scroll-smooth snap-x snap-mandatory py-1"
+      >
+        {children}
+      </div>
+
+      {canScrollRight && (
+        <button
+          type="button"
+          onClick={() => scrollByViewport(1)}
+          aria-label="Cuộn sang phải"
+          className="hidden sm:flex absolute right-0 top-1/2 -translate-y-1/2 translate-x-3 lg:translate-x-4 z-10 w-10 h-10 rounded-full bg-white/95 hover:bg-white text-slate-700 hover:text-brand-blue border border-slate-200 shadow-lg items-center justify-center transition cursor-pointer"
+        >
+          <i className="fa-solid fa-chevron-right text-sm"></i>
+        </button>
+      )}
+    </div>
+  );
+}

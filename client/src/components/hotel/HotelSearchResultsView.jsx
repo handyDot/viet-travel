@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import HotelSearchWidget from './HotelSearchWidget';
 
 // Bản đồ ảnh đại diện các thành phố / điểm đến nổi tiếng
@@ -576,11 +577,15 @@ export default function HotelSearchResultsView({
                   className="bg-white rounded-2xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow overflow-hidden p-4 sm:p-5 flex flex-col md:flex-row gap-5"
                 >
                   {/* Cột 1: Ảnh khách sạn + Sao vàng */}
-                  <div className="md:w-64 flex-shrink-0 relative rounded-xl overflow-hidden h-48 md:h-auto">
+                  <Link
+                    to={`/hotels/${hotel.id}`}
+                    state={{ previewData: hotel }}
+                    className="md:w-64 flex-shrink-0 relative rounded-xl overflow-hidden h-48 md:h-auto block group"
+                  >
                     <img
                       src={hotel.image}
                       alt={hotel.name}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       loading="lazy"
                     />
                     {/* Stars in ảnh */}
@@ -589,7 +594,7 @@ export default function HotelSearchResultsView({
                         <i key={i} className="fa-solid fa-star text-[10px]"></i>
                       ))}
                     </div>
-                  </div>
+                  </Link>
 
                   {/* Cột 2: Thông tin chi tiết */}
                   <div className="flex-1 flex flex-col justify-between">
@@ -597,12 +602,15 @@ export default function HotelSearchResultsView({
                       {/* Tiêu đề & Đánh giá badge */}
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <h4
-                            onClick={() => setSelectedHotelDetail(hotel)}
-                            className="text-base font-bold text-slate-900 hover:text-[#005baa] cursor-pointer transition"
+                          <Link
+                            to={`/hotels/${hotel.id}`}
+                            state={{ previewData: hotel }}
+                            className="inline-block"
                           >
-                            {hotel.name}
-                          </h4>
+                            <h4 className="text-base font-bold text-slate-900 hover:text-[#005baa] cursor-pointer transition">
+                              {hotel.name}
+                            </h4>
+                          </Link>
                           <p className="text-xs text-slate-500 flex items-center gap-1.5 mt-1">
                             <i className="fa-solid fa-location-dot text-[#005baa]"></i>
                             <span>{hotel.shortAddress || hotel.city}</span>

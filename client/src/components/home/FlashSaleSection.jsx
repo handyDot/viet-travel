@@ -1,4 +1,11 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  HorizontalCarousel,
+  CAROUSEL_CARD_CLASS,
+  LayeredPromoCard,
+} from '../layout';
+import { TourQuickViewModal } from '../tour';
 
 function formatShortDate(iso) {
   if (!iso || typeof iso !== 'string') return '';
@@ -7,7 +14,13 @@ function formatShortDate(iso) {
   return iso;
 }
 
-export default function FlashSaleSection({ onSelectTour, serverTours = [] }) {
+export default function FlashSaleSection({
+  onSelectTour,
+  serverTours = [],
+  onViewMoreTours,
+}) {
+  const [quickViewTour, setQuickViewTour] = useState(null);
+
   const flashDeals = useMemo(() => {
     const active = (serverTours || []).filter((t) => t.isActive !== false);
     const discounted = active
@@ -18,7 +31,7 @@ export default function FlashSaleSection({ onSelectTour, serverTours = [] }) {
         return pctB - pctA;
       });
     const source = discounted.length > 0 ? discounted : active;
-    return source.slice(0, 4).map((t) => ({
+    return source.slice(0, 12).map((t) => ({
       ...t,
       dateInfo: `${formatShortDate(t.departureDates?.[0]) || 'Khởi hành hàng tuần'} • ${t.duration || 'Trọn gói'}`,
       seatsLeft: t.availableSeats ?? 10,
@@ -52,86 +65,79 @@ export default function FlashSaleSection({ onSelectTour, serverTours = [] }) {
               </p>
             </div>
           </div>
-          <a
-            href="#tours"
+          <Link
+            to="/tours"
+            onClick={() => onViewMoreTours && onViewMoreTours()}
             className="self-start sm:self-center inline-flex items-center gap-2 text-xs font-bold bg-white text-brand-red px-5 py-2.5 rounded-full hover:bg-red-50 transition shadow-md whitespace-nowrap"
           >
             <span>Xem thêm ưu đãi</span>
             <i className="fa-solid fa-arrow-right text-[10px]"></i>
-          </a>
+          </Link>
         </div>
 
-        {/* Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+        {/* Horizontal Carousel */}
+        <HorizontalCarousel itemCount={flashDeals.length}>
           {flashDeals.map((deal) => (
-            <div
+            <LayeredPromoCard
               key={deal.id}
-              className="bg-white rounded-2xl overflow-hidden text-slate-800 shadow-md flex flex-col justify-between"
-            >
-              <div
-                onClick={() => onSelectTour && onSelectTour(deal)}
-                className="relative h-44 cursor-pointer"
-              >
-                <img
-                  alt={deal.title}
-                  className="w-full h-full object-cover"
-                  src={deal.image}
-                  loading="lazy"
-                />
-                {deal.discountPct > 0 && (
-                  <div className="absolute top-2.5 right-2.5 bg-red-600/90 text-white text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1 backdrop-blur-xs">
-                    <i className="fa-solid fa-tags text-amber-300"></i>
+              className={`${CAROUSEL_CARD_CLASS} text-slate-800`}
+              image={deal.image}
+              imageAlt={deal.title}
+              detailTo={`/tours/${deal.id}`}
+              detailState={{ previewData: deal }}
+              topLeftBadge={
+                deal.discountPct > 0 ? (
+                  <span className="inline-flex items-center gap-1 bg-rose-100 text-rose-700 text-[11px] font-bold px-3 py-1 rounded-full shadow-xs">
+                    <i className="fa-solid fa-tags text-brand-red"></i>
                     <span>Giảm {deal.discountPct}%</span>
-                  </div>
-                )}
-                <span className="absolute bottom-2 right-2 bg-black/60 text-white text-[10px] px-2 py-0.5 rounded">
-                  Xem nhanh
+                  </span>
+                ) : null
+              }
+              quickViewAction={{
+                label: 'Xem nhanh',
+                onClick: () => setQuickViewTour(deal),
+              }}
+              title={deal.title}
+              titleHoverClass="hover:text-brand-red"
+              metaLeft={
+                <>
+                  <i className="fa-solid fa-location-dot text-slate-400"></i>
+                  <span className="truncate">{deal.departure}</span>
+                </>
+              }
+              metaRight={
+                <span className="text-brand-red font-bold">
+                  Còn {deal.seatsLeft} chỗ
+                </span>
+              }
+              priceLabel="Giá ưu đãi:"
+              priceText={formatPrice(deal.price)}
+              originalPriceText={
+                Number(deal.originalPrice) > Number(deal.price)
+                  ? formatPrice(deal.originalPrice)
+                  : undefined
+              }
+              priceClass="text-brand-red"
+              ctaClass="bg-brand-red hover:bg-red-700"
+            >
+              <div className="flex items-center gap-1.5 text-[11px] text-rose-600 font-semibold overflow-x-auto no-scrollbar">
+                <span className="px-2 py-0.5 rounded border border-rose-300 bg-rose-50/40 whitespace-nowrap">
+                  {deal.dateInfo}
                 </span>
               </div>
-
-              <div className="p-4 flex-1 flex flex-col justify-between">
-                <div>
-                  <div className="text-[10px] text-slate-400 font-mono mb-1">{deal.code}</div>
-                  <h4
-                    onClick={() => onSelectTour && onSelectTour(deal)}
-                    className="font-bold text-sm text-slate-900 line-clamp-2 mb-2 hover:text-brand-red cursor-pointer"
-                  >
-                    {deal.title}
-                  </h4>
-                  <div className="text-[11px] text-slate-500 space-y-1 mb-3">
-                    <div className="flex items-center gap-1.5">
-                      <i className="fa-regular fa-calendar text-slate-400"></i> {deal.dateInfo}
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span><i className="fa-solid fa-location-dot text-slate-400"></i> {deal.departure}</span>
-                      <span className="text-brand-red font-bold">Còn {deal.seatsLeft} chỗ</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                  <div>
-                    {Number(deal.originalPrice) > Number(deal.price) && (
-                      <span className="line-through text-[11px] text-slate-400 block">
-                        {formatPrice(deal.originalPrice)}
-                      </span>
-                    )}
-                    <span className="text-base font-extrabold text-brand-red">
-                      {formatPrice(deal.price)}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onSelectTour && onSelectTour(deal)}
-                    className="bg-red-50 hover:bg-brand-red hover:text-white text-brand-red text-xs font-bold px-3 py-1.5 rounded-lg transition border border-red-200 cursor-pointer"
-                  >
-                    Đặt ngay
-                  </button>
-                </div>
-              </div>
-            </div>
+            </LayeredPromoCard>
           ))}
-        </div>
+        </HorizontalCarousel>
+
+        <TourQuickViewModal
+          tour={quickViewTour}
+          isOpen={Boolean(quickViewTour)}
+          onClose={() => setQuickViewTour(null)}
+          onBookNow={(t) => {
+            setQuickViewTour(null);
+            onSelectTour && onSelectTour(t);
+          }}
+        />
       </div>
     </section>
   );

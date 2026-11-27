@@ -1597,6 +1597,36 @@ const destinations = [
 // Hỗ trợ truy vấn trực tiếp CSDL MongoDB (catalog_db) kèm In-Memory Fallback
 // ==============================================================================
 
+function normalizeHotelRecord(h) {
+  return {
+    id: h.id,
+    name: h.name,
+    city: h.city || h.destination || 'Việt Nam',
+    destination: h.destination || h.city || 'Việt Nam',
+    address: h.address,
+    shortAddress: h.shortAddress || h.city || 'Việt Nam',
+    type: h.type || 'hotel',
+    stars: h.stars || 4,
+    rating: h.rating || 8.5,
+    ratingText: h.ratingText || (h.rating >= 9 ? 'Xuất sắc' : h.rating >= 8.5 ? 'Rất tốt' : 'Tuyệt vời'),
+    reviewsCount: h.reviewsCount || (h.reviews ? h.reviews.length * 50 + 120 : 350),
+    pricePerNight: h.pricePerNight,
+    image: h.image || (h.images && h.images[0]) || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800',
+    images: h.images || [h.image || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800'],
+    tags: h.tags || ['Bữa sáng miễn phí', 'Điều hòa', 'Wifi tốc độ cao'],
+    amenities: h.amenities || ['Bữa sáng miễn phí', 'Điều hòa', 'Wifi miễn phí', 'Hồ bơi ngoài trời'],
+    description: h.description || `Khách sạn nghỉ dưỡng cao cấp tại ${h.city || 'Việt Nam'}.`,
+    featured: Boolean(h.featured),
+    isActive: h.isActive !== false,
+    availableRooms: h.availableRooms ?? 10,
+    roomsAvailable: h.roomsAvailable || [
+      { id: `${h.id}_r1`, name: 'Phòng Deluxe Hướng Biển / Phố', bed: '1 giường đôi lớn', capacity: '2 người lớn', price: h.pricePerNight },
+      { id: `${h.id}_r2`, name: 'Phòng Suite Sang Trọng', bed: '1 giường King siêu rộng', capacity: '2 người lớn + 1 trẻ em', price: Math.round((h.pricePerNight || 0) * 1.5) }
+    ],
+    reviews: h.reviews || []
+  };
+}
+
 // 1.1 READ LIST (Lấy danh sách Khách sạn có lọc đa tiêu chí)
 app.get('/catalog/hotels', async (req, res) => {
   const { city, destination, type, stars, minStars, minPrice, maxPrice, minRating, q, sortBy, amenities, all, scope } = req.query;
@@ -1649,33 +1679,7 @@ app.get('/catalog/hotels', async (req, res) => {
       else if (sortBy === 'rating_desc') sortObj.rating = -1;
 
       const rawHotels = await mongoDb.collection('hotels').find(query).sort(sortObj).toArray();
-      const normalizedData = rawHotels.map(h => ({
-        id: h.id,
-        name: h.name,
-        city: h.city || h.destination || 'Việt Nam',
-        destination: h.destination || h.city || 'Việt Nam',
-        address: h.address,
-        shortAddress: h.shortAddress || h.city || 'Việt Nam',
-        type: h.type || 'hotel',
-        stars: h.stars || 4,
-        rating: h.rating || 8.5,
-        ratingText: h.ratingText || (h.rating >= 9 ? 'Xuất sắc' : h.rating >= 8.5 ? 'Rất tốt' : 'Tuyệt vời'),
-        reviewsCount: h.reviewsCount || 350,
-        pricePerNight: h.pricePerNight,
-        image: h.image || (h.images && h.images[0]) || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800',
-        images: h.images || [h.image || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800'],
-        tags: h.tags || ['Bữa sáng miễn phí', 'Điều hòa', 'Wifi tốc độ cao'],
-        amenities: h.amenities || ['Bữa sáng miễn phí', 'Điều hòa', 'Wifi miễn phí', 'Hồ bơi ngoài trời'],
-        description: h.description || `Khách sạn nghỉ dưỡng cao cấp tại ${h.city}.`,
-        featured: Boolean(h.featured),
-        isActive: h.isActive !== false,
-        availableRooms: h.availableRooms ?? 10,
-        roomsAvailable: h.roomsAvailable || [
-          { id: `${h.id}_r1`, name: 'Phòng Deluxe Hướng Biển / Phố', bed: '1 giường đôi lớn', capacity: '2 người lớn', price: h.pricePerNight },
-          { id: `${h.id}_r2`, name: 'Phòng Suite Sang Trọng', bed: '1 giường King siêu rộng', capacity: '2 người lớn + 1 trẻ em', price: Math.round(h.pricePerNight * 1.5) }
-        ],
-        reviews: h.reviews || []
-      }));
+      const normalizedData = rawHotels.map(normalizeHotelRecord);
 
       return res.json({
         success: true,
@@ -1762,33 +1766,7 @@ app.get('/catalog/hotels', async (req, res) => {
   }
 
   // Chuẩn hóa dữ liệu trả về cho Frontend
-  const normalizedData = results.map(h => ({
-    id: h.id,
-    name: h.name,
-    city: h.city || h.destination || 'Việt Nam',
-    destination: h.destination || h.city || 'Việt Nam',
-    address: h.address,
-    shortAddress: h.shortAddress || h.city || 'Việt Nam',
-    type: h.type || 'hotel',
-    stars: h.stars || 4,
-    rating: h.rating || 8.5,
-    ratingText: h.ratingText || (h.rating >= 9 ? 'Xuất sắc' : h.rating >= 8.5 ? 'Rất tốt' : 'Tuyệt vời'),
-    reviewsCount: h.reviewsCount || (h.reviews ? h.reviews.length * 50 + 120 : 350),
-    pricePerNight: h.pricePerNight,
-    image: h.image || (h.images && h.images[0]) || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800',
-    images: h.images || [h.image || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800'],
-    tags: h.tags || ['Bữa sáng miễn phí', 'Điều hòa', 'Wifi tốc độ cao'],
-    amenities: h.amenities || ['Bữa sáng miễn phí', 'Điều hòa', 'Wifi miễn phí', 'Hồ bơi ngoài trời'],
-    description: h.description || `Khách sạn nghỉ dưỡng cao cấp tại ${h.city}.`,
-    featured: Boolean(h.featured),
-    isActive: h.isActive !== false,
-    availableRooms: h.availableRooms ?? 10,
-    roomsAvailable: h.roomsAvailable || [
-      { id: `${h.id}_r1`, name: 'Phòng Deluxe Hướng Biển / Phố', bed: '1 giường đôi lớn', capacity: '2 người lớn', price: h.pricePerNight },
-      { id: `${h.id}_r2`, name: 'Phòng Suite Sang Trọng', bed: '1 giường King siêu rộng', capacity: '2 người lớn + 1 trẻ em', price: Math.round(h.pricePerNight * 1.5) }
-    ],
-    reviews: h.reviews || []
-  }));
+  const normalizedData = results.map(normalizeHotelRecord);
 
   res.json({
     success: true,
@@ -1805,13 +1783,15 @@ app.get('/catalog/hotels/:id', async (req, res) => {
   if (isMongoConnected && mongoDb) {
     try {
       const dbHotel = await mongoDb.collection('hotels').findOne({ id: req.params.id });
-      if (dbHotel) return res.json({ success: true, source: 'MongoDB (catalog_db)', data: dbHotel });
+      if (dbHotel) {
+        return res.json({ success: true, source: 'MongoDB (catalog_db)', data: normalizeHotelRecord(dbHotel) });
+      }
     } catch (e) {}
   }
 
   const hotel = hotels.find(h => h.id === req.params.id);
   if (!hotel) return res.status(404).json({ success: false, message: 'Không tìm thấy khách sạn' });
-  res.json({ success: true, source: 'In-Memory Fallback', data: hotel });
+  res.json({ success: true, source: 'In-Memory Fallback', data: normalizeHotelRecord(hotel) });
 });
 
 // 1.3 CREATE (Thêm Khách sạn mới)
@@ -2253,13 +2233,18 @@ app.delete('/catalog/restaurants/:id', (req, res) => {
 // 3.6 TOUR PACKAGES API (Quản lý Tour Du Lịch Việt Nam chuẩn SOA - MongoDB + Fallback)
 // ==============================================================================
 
-function toVietnameseSlug(text = '') {
+function normalizeVietnameseText(text = '') {
   return String(text)
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/đ/g, 'd')
     .replace(/Đ/g, 'D')
     .toLowerCase()
+    .trim();
+}
+
+function toVietnameseSlug(text = '') {
+  return normalizeVietnameseText(text)
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '');
 }
@@ -2321,43 +2306,58 @@ const handleGetTours = async (req, res) => {
 
   let results = includeAll ? [...sourceTours] : sourceTours.filter(t => t.isActive !== false);
 
-  // 1. Lọc điểm khởi hành
+  // 1. Lọc điểm khởi hành (không phân biệt dấu)
   if (departure && departure !== 'all' && departure !== 'Tất cả') {
-    const depKey = departure.trim().toLowerCase();
-    results = results.filter(t => t.departure && t.departure.toLowerCase().includes(depKey));
+    const depKey = normalizeVietnameseText(departure);
+    results = results.filter(
+      t => t.departure && normalizeVietnameseText(t.departure).includes(depKey)
+    );
   }
 
-  // 2. Lọc điểm đến / vị trí
+  // 2. Lọc điểm đến / vị trí (hỗ trợ cả tiếng Việt có dấu và không dấu)
   const destFilter = destination || location;
-  if (destFilter && destFilter !== 'all' && destFilter !== 'Tất cả') {
-    const destKey = destFilter.trim().toLowerCase();
+  if (destFilter && destFilter !== 'all' && destFilter !== 'Tất cả' && destFilter !== 'Tất cả điểm đến') {
+    const destKey = normalizeVietnameseText(destFilter);
     results = results.filter(t =>
-      (t.destination && t.destination.toLowerCase().includes(destKey)) ||
-      (t.location && t.location.toLowerCase().includes(destKey)) ||
-      (t.title && t.title.toLowerCase().includes(destKey))
+      (t.destination && normalizeVietnameseText(t.destination).includes(destKey)) ||
+      (t.location && normalizeVietnameseText(t.location).includes(destKey)) ||
+      (t.title && normalizeVietnameseText(t.title).includes(destKey)) ||
+      (t.region && normalizeVietnameseText(t.region).includes(destKey))
     );
   }
 
   // 3. Lọc theo vùng miền Việt Nam
   if (region && region !== 'all' && region !== 'Tất cả') {
-    const regKey = region.trim().toLowerCase();
-    results = results.filter(t => t.region && t.region.toLowerCase() === regKey);
+    const regKey = normalizeVietnameseText(region);
+    results = results.filter(t => t.region && normalizeVietnameseText(t.region) === regKey);
   }
 
-  // 4. Lọc ngày đi / ngày khởi hành
+  // 4. Lọc ngày đi / ngày khởi hành (hỗ trợ ngày chính xác hoặc các lịch khởi hành từ ngày đã chọn trở đi)
   const dateFilter = departDate || date;
-  if (dateFilter) {
-    let targetDay = dateFilter;
-    if (dateFilter.includes('/')) {
-      const parts = dateFilter.split('/');
+  let normalizedTargetDay = '';
+  if (dateFilter && dateFilter !== 'all') {
+    let targetDay = String(dateFilter).trim();
+    if (targetDay.includes('/')) {
+      const parts = targetDay.split('/');
       if (parts.length === 3) {
         targetDay = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
       } else if (parts.length === 2) {
         targetDay = `${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
       }
     }
+    normalizedTargetDay = targetDay;
+    const isExactOnly = req.query.exactDate === 'true' || req.query.exactDate === '1';
+
     results = results.filter(t => {
-      if (!t.departureDates || !Array.isArray(t.departureDates)) return true;
+      if (!t.departureDates || !Array.isArray(t.departureDates) || t.departureDates.length === 0) {
+        return true;
+      }
+      if (isExactOnly) {
+        return t.departureDates.some(d => d === targetDay || d.includes(targetDay));
+      }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(targetDay)) {
+        return t.departureDates.some(d => d >= targetDay);
+      }
       return t.departureDates.some(d => d.includes(targetDay) || targetDay.includes(d));
     });
   }
@@ -2385,15 +2385,15 @@ const handleGetTours = async (req, res) => {
     results = results.filter(t => t.category && t.category.toLowerCase() === category.toLowerCase());
   }
 
-  // 9. Từ khóa tìm kiếm tự do
+  // 9. Từ khóa tìm kiếm tự do (không phân biệt dấu)
   if (search) {
-    const s = search.toLowerCase();
+    const s = normalizeVietnameseText(search);
     results = results.filter(t =>
-      (t.title && t.title.toLowerCase().includes(s)) ||
-      (t.location && t.location.toLowerCase().includes(s)) ||
-      (t.destination && t.destination.toLowerCase().includes(s)) ||
-      (t.code && t.code.toLowerCase().includes(s)) ||
-      (t.region && t.region.toLowerCase().includes(s))
+      (t.title && normalizeVietnameseText(t.title).includes(s)) ||
+      (t.location && normalizeVietnameseText(t.location).includes(s)) ||
+      (t.destination && normalizeVietnameseText(t.destination).includes(s)) ||
+      (t.code && normalizeVietnameseText(t.code).includes(s)) ||
+      (t.region && normalizeVietnameseText(t.region).includes(s))
     );
   }
 
@@ -2420,11 +2420,14 @@ const handleGetTours = async (req, res) => {
   } else if (sortBy === 'newest') {
     results.sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
   } else if (sortBy === 'date_asc' || !sortBy) {
-    results.sort((a, b) => {
-      const firstA = a.departureDates && a.departureDates[0] ? new Date(a.departureDates[0]).getTime() : 0;
-      const firstB = b.departureDates && b.departureDates[0] ? new Date(b.departureDates[0]).getTime() : 0;
-      return firstA - firstB;
-    });
+    const getSortDate = (t) => {
+      if (!Array.isArray(t.departureDates) || t.departureDates.length === 0) return 0;
+      const candidate = normalizedTargetDay && /^\d{4}-\d{2}-\d{2}$/.test(normalizedTargetDay)
+        ? t.departureDates.find(d => d >= normalizedTargetDay) || t.departureDates[0]
+        : t.departureDates[0];
+      return new Date(candidate).getTime() || 0;
+    };
+    results.sort((a, b) => getSortDate(a) - getSortDate(b));
   }
 
   res.json({
@@ -2680,7 +2683,7 @@ const handleGetComboById = async (req, res) => {
     }
   } catch (err) {}
 
-  const combo = combos.find(c => c.id === Number(id) || c.code === id || c.slug === id);
+  const combo = combos.find(c => matchTourInMemory(c, id));
   if (!combo) {
     return res.status(404).json({ success: false, message: 'Không tìm thấy gói combo tiết kiệm' });
   }

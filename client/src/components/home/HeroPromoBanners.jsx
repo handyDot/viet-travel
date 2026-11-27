@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useMemo,
 } from "react";
+import { useNavigate } from "react-router-dom";
 
 const SLIDE_DURATION_MS = 5000;
 const SLIDE_TRANSITION_MS = 700;
@@ -77,6 +78,7 @@ function inferTone(banner) {
 }
 
 export default function HeroPromoBanners({ onSelectTour }) {
+  const navigate = useNavigate();
   const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(true);
   const [trackPos, setTrackPos] = useState(1);
@@ -101,7 +103,10 @@ export default function HeroPromoBanners({ onSelectTour }) {
           setBanners([]);
         }
       } catch (err) {
-        console.warn("[HeroPromoBanners] Không tải được banner từ máy chủ:", err.message);
+        console.warn(
+          "[HeroPromoBanners] Không tải được banner từ máy chủ:",
+          err.message,
+        );
         if (isMounted) {
           setBanners([]);
         }
@@ -315,6 +320,13 @@ export default function HeroPromoBanners({ onSelectTour }) {
         "Hướng dẫn viên nhiệt tình",
       ].filter(Boolean),
     };
+    const targetTourId = banner.tour?.id || banner.tourId;
+    if (targetTourId) {
+      navigate(`/tours/${encodeURIComponent(targetTourId)}`, {
+        state: { previewData: tourPayload },
+      });
+      return;
+    }
     if (onSelectTour) {
       onSelectTour(tourPayload);
     }
