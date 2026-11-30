@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { Eye, Image as ImageIcon } from "lucide-react";
 
 /**
  * Reusable "Card within a Card" shell with a full-bleed cover image,
@@ -50,7 +51,7 @@ export default function LayeredPromoCard({
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-slate-400 text-xs">
-              <i className="fa-regular fa-image text-2xl"></i>
+              <ImageIcon className="w-7 h-7" />
             </div>
           )}
         </Link>
@@ -79,7 +80,7 @@ export default function LayeredPromoCard({
             }}
             className="absolute bottom-10 right-3 z-10 bg-slate-900/80 hover:bg-slate-900 text-white text-[11px] font-semibold px-3 py-1 rounded-full backdrop-blur-xs flex items-center gap-1.5 shadow-sm transition cursor-pointer"
           >
-            <i className="fa-regular fa-eye text-amber-300 text-[11px]"></i>
+            <Eye className="w-3.5 h-3.5 text-amber-300" />
             <span>{quickViewAction.label || "Xem nhanh"}</span>
           </button>
         ) : (
@@ -89,7 +90,7 @@ export default function LayeredPromoCard({
             onClick={onDetailClick}
             className="absolute bottom-10 right-3 z-10 bg-slate-900/80 hover:bg-slate-900 text-white text-[11px] font-semibold px-3 py-1 rounded-full backdrop-blur-xs flex items-center gap-1.5 shadow-sm transition"
           >
-            <i className="fa-regular fa-eye text-amber-300 text-[11px]"></i>
+            <Eye className="w-3.5 h-3.5 text-amber-300" />
             <span>Chi tiết</span>
           </Link>
         )}

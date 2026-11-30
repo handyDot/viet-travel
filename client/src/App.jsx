@@ -34,7 +34,7 @@ import { AuthModal, RoleSwitcherModal } from "./components/auth";
 import { MyBookingsModal } from "./components/booking";
 
 // 5. Intelligent AI Itinerary Generation Components
-import { ItineraryGeneratorModal } from "./components/itinerary";
+import { AiAssistantWidget } from "./components/itinerary";
 
 // 6. Transport & Flight Components
 import { FlightSearchWidget, FlightBookingModal } from "./components/transport";
@@ -85,7 +85,6 @@ export default function App() {
   // Modals state
   const [introTour, setIntroTour] = useState(null);
   const [showBookingsModal, setShowBookingsModal] = useState(false);
-  const [showItineraryModal, setShowItineraryModal] = useState(false);
   const [bookingCount, setBookingCount] = useState(0);
 
   // Flight Search & Booking States
@@ -165,8 +164,8 @@ export default function App() {
     navigate("/combos");
   };
 
-  const handleOpenAccount = () => {
-    navigate("/account");
+  const handleOpenAccount = (tab = "profile") => {
+    navigate(tab ? `/account/${tab}` : "/account/profile");
   };
 
   const handleNavigateAdmin = (tab = "") => {
@@ -414,45 +413,6 @@ export default function App() {
     );
   };
 
-  // Handle Itinerary Book -> chuyển sang trang thanh toán VietQR
-  const handleBookItinerary = async (itineraryData) => {
-    try {
-      const res = await fetch("/api/v1/bookings/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customerName: currentUser?.fullName || "Khách hàng",
-          customerEmail: currentUser?.email || "",
-          customerPhone: currentUser?.phone || "0000000000",
-          userId: currentUser?.id,
-          items: [
-            {
-              itemType: "ITINERARY",
-              itemId: `itin_${Date.now()}`,
-              itemName: itineraryData.title,
-              unitPrice: itineraryData.price,
-              quantity: 1,
-              checkInDate: new Date(Date.now() + 7 * 86400000)
-                .toISOString()
-                .split("T")[0],
-            },
-          ],
-        }),
-      });
-
-      const data = await res.json();
-      if (data.success && data.data) {
-        fetchBookingCount();
-        showToast(
-          `🎉 Đã đặt lịch trình ${itineraryData.title}! Mã đơn: ${data.data.id}`,
-        );
-        navigateToPayment(data.data);
-      }
-    } catch (err) {
-      alert(err.message);
-    }
-  };
-
   // Nhận diện các đường dẫn Authentication của React Router
   const isAuthRoute =
     location.pathname === "/login" ||
@@ -558,7 +518,6 @@ export default function App() {
       onSearchChange={setSearchTerm}
       bookingCount={bookingCount}
       onOpenBookings={() => setShowBookingsModal(true)}
-      onOpenAiAssistant={() => setShowItineraryModal(true)}
       selectedCity={selectedCity}
       onSelectCity={setSelectedCity}
       onOpenRoleSwitcher={() => setShowRoleSwitcherModal(true)}
@@ -576,11 +535,35 @@ export default function App() {
     />
   );
 
+  const renderAccountElement = () => (
+    <>
+      {renderCustomerHeader()}
+      <main className="flex-1 bg-[#f4f7fb]">
+        <AccountPage
+          currentUser={currentUser}
+          onUpdateUser={(updated) => {
+            setCurrentUser(updated);
+            try {
+              localStorage.setItem(
+                "vietvoyage_user",
+                JSON.stringify(updated),
+              );
+            } catch {}
+            showToast("✅ Đã lưu cập nhật thông tin cá nhân!");
+          }}
+          onOpenPayment={(order) => navigateToPayment(order)}
+          onNavigateHome={handleNavigateHome}
+        />
+      </main>
+      <MainFooter onNavigateAdmin={handleNavigateAdmin} />
+    </>
+  );
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#f4f7fb] text-slate-800 font-sans antialiased selection:bg-[#005baa] selection:text-white">
+    <div className="min-h-screen flex flex-col bg-[#f4f7fb] text-slate-800 antialiased selection:bg-[#005baa] selection:text-white">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-16 right-6 z-50 bg-slate-900 text-white text-xs sm:text-sm font-semibold px-5 py-3.5 rounded-2xl shadow-2xl border border-slate-700 animate-in slide-in-from-bottom-5 duration-300 flex items-center gap-2">
+        <div className="fixed top-24 right-6 z-50 bg-slate-900 text-white text-xs sm:text-sm font-semibold px-5 py-3.5 rounded-2xl shadow-2xl border border-slate-700 animate-in fade-in slide-in-from-top-3 duration-300 flex items-center gap-2">
           <span>{toastMessage}</span>
         </div>
       )}
@@ -675,10 +658,6 @@ export default function App() {
               <main className="flex-1 bg-[#f4f7fb]">
                 <TourDetailPage
                   onBookTour={(tour) => navigateToBooking(tour, "tour")}
-                  onOpenAiItinerary={(city) => {
-                    setSelectedCity(city);
-                    setShowItineraryModal(true);
-                  }}
                 />
               </main>
               <MainFooter onNavigateAdmin={handleNavigateAdmin} />
@@ -693,10 +672,6 @@ export default function App() {
               {renderCustomerHeader()}
               <main className="flex-1 bg-[#f4f7fb]">
                 <DestinationDetailPage
-                  onOpenAiItinerary={(city) => {
-                    setSelectedCity(city);
-                    setShowItineraryModal(true);
-                  }}
                   onBookTour={(tour) => navigateToBooking(tour, "tour")}
                   onBookHotel={handleBookHotel}
                 />
@@ -885,35 +860,9 @@ export default function App() {
           }
         />
 
-        {/* 5. TRANG QUẢN LÝ TÀI KHOẢN CÁ NHÂN (/account) */}
-        <Route
-          path="/account"
-          element={
-            <>
-              {renderCustomerHeader()}
-              <main className="flex-1 bg-[#f4f7fb]">
-                <AccountPage
-                  currentUser={currentUser}
-                  onUpdateUser={(updated) => {
-                    setCurrentUser(updated);
-                    try {
-                      localStorage.setItem(
-                        "vietvoyage_user",
-                        JSON.stringify(updated),
-                      );
-                    } catch {}
-                    showToast("✅ Đã lưu cập nhật thông tin cá nhân!");
-                  }}
-                  onLogout={handleLogout}
-                  onOpenPayment={(order) => navigateToPayment(order)}
-                  onNavigateHome={handleNavigateHome}
-                  onNavigateAdmin={handleNavigateAdmin}
-                />
-              </main>
-              <MainFooter onNavigateAdmin={handleNavigateAdmin} />
-            </>
-          }
-        />
+        {/* 5. TRANG QUẢN LÝ TÀI KHOẢN CÁ NHÂN (/account & /account/:tab) */}
+        <Route path="/account" element={renderAccountElement()} />
+        <Route path="/account/:tab" element={renderAccountElement()} />
 
         {/* 5. PHÂN HỆ XÁC THỰC: ĐÃ ĐỒNG BỘ HOÀN TOÀN SANG POPUP MODAL NỐI REACT ROUTER */}
         <Route path="/auth" element={<Navigate to="/" replace />} />
@@ -1019,13 +968,6 @@ export default function App() {
         />
       )}
 
-      {/* Modal Sinh Lịch Trình Tự Động (Itinerary Service) */}
-      <ItineraryGeneratorModal
-        isOpen={showItineraryModal}
-        onClose={() => setShowItineraryModal(false)}
-        onBookItinerary={handleBookItinerary}
-      />
-
       {/* Modal Đặt Vé Máy Bay */}
       {showFlightBookingModal && flightBookingData && (
         <FlightBookingModal
@@ -1053,6 +995,9 @@ export default function App() {
         initialTab={isAuthRoute ? getAuthTabFromPath() : authInitialTab}
         onLoginSuccess={handleLoginSuccess}
       />
+
+      {/* Widget AI Trợ lý du lịch nổi góc dưới phải (Demo UI) */}
+      <AiAssistantWidget />
     </div>
   );
 }

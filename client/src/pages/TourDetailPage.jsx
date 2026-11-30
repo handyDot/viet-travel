@@ -9,7 +9,6 @@ import {
   Star,
   CalendarCheck,
   Check,
-  Sparkles,
   ShieldCheck,
   Award,
 } from "lucide-react";
@@ -26,7 +25,7 @@ function formatShortDate(iso) {
   return iso;
 }
 
-export default function TourDetailPage({ onBookTour, onOpenAiItinerary }) {
+export default function TourDetailPage({ onBookTour }) {
   const { id } = useParams();
   const location = useLocation();
   const { item: tour, loading, error } = useCatalogDetail(
@@ -353,19 +352,6 @@ export default function TourDetailPage({ onBookTour, onOpenAiItinerary }) {
               >
                 Đặt tour ngay
               </button>
-
-              {onOpenAiItinerary && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onOpenAiItinerary(tour.destination || tour.location || "")
-                  }
-                  className="w-full py-3 px-4 rounded-2xl bg-blue-50 hover:bg-blue-100 text-brand-blue font-bold text-xs border border-blue-200 transition flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <Sparkles className="w-4 h-4 text-amber-500" />
-                  <span>Gợi ý thêm lịch trình AI</span>
-                </button>
-              )}
             </div>
 
             <div className="pt-3 border-t border-slate-100 flex items-start gap-2 text-[11px] text-slate-500 leading-relaxed">

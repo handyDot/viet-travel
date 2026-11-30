@@ -1,4 +1,15 @@
 import React, { useState, useRef, useEffect } from "react";
+import {
+  ArrowLeftRight,
+  Baby,
+  CalendarDays,
+  ChevronDown,
+  MapPin,
+  Search,
+  User,
+  Users,
+  X,
+} from "lucide-react";
 
 export default function FlightSearchWidget({
   onSearch,
@@ -166,7 +177,7 @@ export default function FlightSearchWidget({
 
   const widgetContent = (
     <div
-      className={`w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 ${standaloneHero ? "pt-2 sm:pt-4 pb-4" : "py-2"} font-sans relative z-10`}
+      className={`w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 ${standaloneHero ? "pt-2 sm:pt-4 pb-4" : "py-2"} relative z-10`}
       data-purpose="flight-search-widget"
     >
       {/* Main White Search Card */}
@@ -206,14 +217,14 @@ export default function FlightSearchWidget({
             >
               <span className="text-slate-500">Hành khách:</span>
               <span className="flex items-center gap-1 font-semibold text-slate-900">
-                <i className="fa-solid fa-person text-[#005baa]"></i>{" "}
+                <User className="w-3.5 h-3.5 text-[#005baa]" />
                 {passengers.adults}
-                <i className="fa-solid fa-child text-slate-400 ml-1"></i>{" "}
+                <Users className="w-3.5 h-3.5 text-slate-400 ml-1" />
                 {passengers.children}
-                <i className="fa-solid fa-baby text-slate-400 ml-1"></i>{" "}
+                <Baby className="w-3.5 h-3.5 text-slate-400 ml-1" />
                 {passengers.infants}
               </span>
-              <i className="fa-solid fa-chevron-down text-xs text-slate-400 ml-1"></i>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400 ml-1" />
             </button>
 
             {/* Passenger Popover */}
@@ -328,7 +339,7 @@ export default function FlightSearchWidget({
             {/* Origin */}
             <div ref={originPickerRef} className="flex-1 flex items-center gap-2.5 relative">
               <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center shadow-xs text-slate-400">
-                <i className="fa-solid fa-location-dot text-sm"></i>
+                <MapPin className="w-4 h-4" />
               </div>
               <div className="flex-1">
                 <span className="block text-[11px] text-slate-500 font-medium">
@@ -347,9 +358,10 @@ export default function FlightSearchWidget({
                 <button
                   type="button"
                   onClick={() => setOrigin("")}
-                  className="w-4 h-4 rounded-full border border-slate-300 text-slate-400 hover:text-slate-600 flex items-center justify-center text-[10px]"
+                  className="w-4 h-4 rounded-full border border-slate-300 text-slate-400 hover:text-slate-600 flex items-center justify-center"
+                  aria-label="Xóa điểm đi"
                 >
-                  ✕
+                  <X className="w-2.5 h-2.5" />
                 </button>
               )}
 
@@ -394,7 +406,7 @@ export default function FlightSearchWidget({
               className="w-8 h-8 rounded-full bg-[#10b981] hover:bg-emerald-600 text-white flex items-center justify-center shadow-md mx-2 transition-transform hover:scale-110 flex-shrink-0"
               title="Đổi chiều bay"
             >
-              <i className="fa-solid fa-arrow-right-arrow-left text-xs"></i>
+              <ArrowLeftRight className="w-3.5 h-3.5" />
             </button>
 
             {/* Destination */}
@@ -416,9 +428,10 @@ export default function FlightSearchWidget({
                 <button
                   type="button"
                   onClick={() => setDestination("")}
-                  className="w-4 h-4 rounded-full border border-slate-300 text-slate-400 hover:text-slate-600 flex items-center justify-center text-[10px]"
+                  className="w-4 h-4 rounded-full border border-slate-300 text-slate-400 hover:text-slate-600 flex items-center justify-center"
+                  aria-label="Xóa điểm đến"
                 >
-                  ✕
+                  <X className="w-2.5 h-2.5" />
                 </button>
               )}
 
@@ -460,7 +473,7 @@ export default function FlightSearchWidget({
           {/* Box 2: Date Picker Group (Col 7 to 10) */}
           <div className="lg:col-span-4 border border-slate-200 rounded-full bg-slate-50/70 hover:bg-white hover:border-[#005baa] transition flex items-center px-4 py-2">
             <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center shadow-xs text-slate-400 mr-2.5 flex-shrink-0">
-              <i className="fa-regular fa-calendar-days text-sm"></i>
+              <CalendarDays className="w-4 h-4" />
             </div>
 
             {/* Ngày đi */}
@@ -503,7 +516,7 @@ export default function FlightSearchWidget({
               onClick={handleSearchSubmit}
               className="w-full h-[52px] bg-[#005baa] hover:bg-[#004888] active:scale-[0.99] text-white font-bold rounded-full shadow-lg shadow-blue-500/20 flex items-center justify-center gap-2 transition duration-200 text-sm tracking-wide"
             >
-              <i className="fa-solid fa-magnifying-glass text-sm"></i>
+              <Search className="w-4 h-4" />
               <span>Tìm kiếm</span>
             </button>
           </div>

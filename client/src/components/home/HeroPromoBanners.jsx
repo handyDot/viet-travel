@@ -6,6 +6,15 @@ import React, {
   useMemo,
 } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  PhoneCall,
+  Tags,
+} from "lucide-react";
+import { DynamicIcon } from "../layout";
 
 const SLIDE_DURATION_MS = 5000;
 const SLIDE_TRANSITION_MS = 700;
@@ -449,8 +458,9 @@ export default function HeroPromoBanners({ onSelectTour }) {
                         className={`inline-flex items-center gap-1.5 bg-gradient-to-r ${tone.primaryBadge} font-black text-xs px-3.5 py-1.5 rounded-full shadow-lg tracking-wider uppercase`}
                       >
                         {banner.badgeIcon && (
-                          <i
-                            className={`fa-solid ${banner.badgeIcon} text-[11px]`}
+                          <DynamicIcon
+                            name={banner.badgeIcon}
+                            className="w-3.5 h-3.5"
                           />
                         )}
                         <span>{banner.badge}</span>
@@ -470,8 +480,8 @@ export default function HeroPromoBanners({ onSelectTour }) {
                   <div className="flex items-center gap-3 ml-auto">
                     {banner.hotline && (
                       <div className="hidden sm:inline-flex items-center gap-2 bg-black/40 backdrop-blur-md border border-white/20 text-white text-xs px-3.5 py-1.5 rounded-full">
-                        <i
-                          className={`fa-solid fa-phone-volume ${tone.phoneIcon} animate-pulse`}
+                        <PhoneCall
+                          className={`w-3.5 h-3.5 ${tone.phoneIcon} animate-pulse`}
                         />
                         <span>{banner.hotline} (24/7)</span>
                       </div>
@@ -479,7 +489,7 @@ export default function HeroPromoBanners({ onSelectTour }) {
 
                     {remainingCountdown > 0 ? (
                       <div className="inline-flex items-center gap-1.5 bg-red-600/90 backdrop-blur-md text-white font-bold text-xs px-3 py-1.5 rounded-full shadow-md">
-                        <i className="fa-regular fa-clock" />
+                        <Clock className="w-3.5 h-3.5" />
                         <span>Kết thúc sau</span>
                         <span className="font-mono text-yellow-300">
                           {formatCountdown(remainingCountdown)}
@@ -489,7 +499,7 @@ export default function HeroPromoBanners({ onSelectTour }) {
                       <div
                         className={`inline-flex items-center gap-1.5 ${tone.dealBadge} backdrop-blur-md text-white font-bold text-xs px-3 py-1.5 rounded-full shadow-md`}
                       >
-                        <i className="fa-solid fa-tags" />
+                        <Tags className="w-3.5 h-3.5" />
                         <span>{rightBadgeText}</span>
                       </div>
                     ) : null}
@@ -555,7 +565,7 @@ export default function HeroPromoBanners({ onSelectTour }) {
                       className="glow-btn inline-flex items-center gap-2.5 bg-brand-red hover:bg-brand-redDark text-white font-bold text-sm px-6 py-3.5 rounded-full shadow-xl hover:scale-105 transition-all duration-300 cursor-pointer"
                     >
                       <span>{banner.buttonText || "Khám phá ngay"}</span>
-                      <i className="fa-solid fa-arrow-right text-xs" />
+                      <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
@@ -577,7 +587,7 @@ export default function HeroPromoBanners({ onSelectTour }) {
               }}
               className="absolute left-4 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-black/35 hover:bg-black/70 backdrop-blur-md text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 border border-white/20 hover:scale-110 cursor-pointer"
             >
-              <i className="fa-solid fa-chevron-left text-sm" />
+              <ChevronLeft className="w-5 h-5" />
             </button>
 
             <button
@@ -590,7 +600,7 @@ export default function HeroPromoBanners({ onSelectTour }) {
               }}
               className="absolute right-4 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-black/35 hover:bg-black/70 backdrop-blur-md text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 border border-white/20 hover:scale-110 cursor-pointer"
             >
-              <i className="fa-solid fa-chevron-right text-sm" />
+              <ChevronRight className="w-5 h-5" />
             </button>
           </>
         )}

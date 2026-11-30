@@ -1,5 +1,23 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
+import {
+  ArrowUp,
+  Award,
+  Bus,
+  Check,
+  Clock,
+  Compass,
+  Eye,
+  IdCard,
+  LayoutGrid,
+  List,
+  Luggage,
+  Phone,
+  PlaneTakeoff,
+  Search,
+  SlidersHorizontal,
+  Star,
+} from "lucide-react";
 import ComboQuickViewModal from "./ComboQuickViewModal";
 
 export default function ComboSearchResultsView({
@@ -238,7 +256,7 @@ export default function ComboSearchResultsView({
             onClick={onReopenSearch}
             className="w-full md:w-auto bg-[#0055d4] hover:bg-blue-700 active:bg-blue-800 text-white font-bold px-6 py-2.5 rounded-full flex items-center justify-center gap-2 shadow-md shadow-blue-500/20 transition-all hover:scale-[1.02] flex-shrink-0"
           >
-            <i className="fa-solid fa-magnifying-glass text-xs"></i>
+            <Search className="w-3.5 h-3.5" />
             <span className="text-sm">Đổi tìm kiếm</span>
           </button>
         </div>
@@ -284,7 +302,7 @@ export default function ComboSearchResultsView({
                 }`}
                 title="Dạng lưới"
               >
-                <i className="fa-solid fa-grip text-sm"></i>
+                <LayoutGrid className="w-4 h-4" />
               </button>
               <button
                 type="button"
@@ -296,7 +314,7 @@ export default function ComboSearchResultsView({
                 }`}
                 title="Dạng danh sách"
               >
-                <i className="fa-solid fa-bars text-sm"></i>
+                <List className="w-4 h-4" />
               </button>
             </div>
           </div>
@@ -311,7 +329,7 @@ export default function ComboSearchResultsView({
             <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-6">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2 font-bold text-slate-800 text-base">
-                  <i className="fa-solid fa-sliders text-blue-600"></i>
+                  <SlidersHorizontal className="w-4 h-4 text-blue-600" />
                   <span>Bộ lọc Combo</span>
                 </div>
                 <button
@@ -477,8 +495,8 @@ export default function ComboSearchResultsView({
               </div>
             ) : filteredCombos.length === 0 ? (
               <div className="bg-white rounded-3xl p-12 text-center shadow-sm border border-slate-200/80 space-y-4">
-                <div className="w-16 h-16 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center text-2xl mx-auto">
-                  <i className="fa-solid fa-suitcase-rolling"></i>
+                <div className="w-16 h-16 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+                  <Luggage className="w-7 h-7" />
                 </div>
                 <h3 className="text-lg font-bold text-slate-800">
                   Không tìm thấy gói combo phù hợp với bộ lọc
@@ -522,9 +540,9 @@ export default function ComboSearchResultsView({
                       <div className="absolute bottom-3 left-3">
                         <span className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/95 text-slate-800 shadow-sm backdrop-blur-sm border border-slate-200 flex items-center gap-1.5">
                           {combo.vehicle === "Máy bay" ? (
-                            <i className="fa-solid fa-plane-up text-blue-600"></i>
+                            <PlaneTakeoff className="w-3.5 h-3.5 text-blue-600" />
                           ) : (
-                            <i className="fa-solid fa-van-shuttle text-blue-600"></i>
+                            <Bus className="w-3.5 h-3.5 text-blue-600" />
                           )}
                           <span>{combo.vehicle}</span>
                           {combo.airline && <span className="text-slate-400 font-normal">({combo.airline})</span>}
@@ -537,7 +555,7 @@ export default function ComboSearchResultsView({
                         onClick={() => setQuickViewCombo(combo)}
                         className="absolute bottom-3 right-3 bg-black/65 hover:bg-black/85 text-white text-[11px] font-semibold px-3 py-1 rounded-full flex items-center gap-1.5 backdrop-blur-sm transition-colors shadow-sm"
                       >
-                        <i className="fa-regular fa-eye text-xs"></i>
+                        <Eye className="w-3.5 h-3.5" />
                         <span>Xem nhanh</span>
                       </button>
                     </div>
@@ -547,8 +565,8 @@ export default function ComboSearchResultsView({
                       <div className="space-y-1.5">
                         {/* Tiêu đề & Sao */}
                         <div className="flex items-start gap-2">
-                          <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-xs flex-shrink-0 mt-0.5">
-                            <i className="fa-solid fa-award"></i>
+                          <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <Award className="w-3.5 h-3.5" />
                           </span>
                           <div>
                             <Link
@@ -575,25 +593,25 @@ export default function ComboSearchResultsView({
                         {/* Thuộc tính combo */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-1.5 gap-x-4 text-xs text-slate-600 pt-1">
                           <div className="flex items-center gap-2">
-                            <i className="fa-regular fa-id-badge text-slate-400 w-3.5"></i>
+                            <IdCard className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                             <span>
                               Mã combo: <strong className="text-slate-800">{combo.code}</strong>
                             </span>
                           </div>
                           <div className="flex items-center gap-2">
-                            <i className="fa-regular fa-compass text-slate-400 w-3.5"></i>
+                            <Compass className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                             <span>
                               Khởi hành: <strong className="text-slate-800">{combo.departure}</strong>
                             </span>
                           </div>
                           <div className="flex items-center gap-2">
-                            <i className="fa-regular fa-clock text-slate-400 w-3.5"></i>
+                            <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                             <span>
                               Thời gian: <strong className="text-slate-800">{combo.duration}</strong>
                             </span>
                           </div>
                           <div className="flex items-center gap-2">
-                            <i className="fa-solid fa-star text-amber-500 w-3.5"></i>
+                            <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500 shrink-0" />
                             <span>
                               Đánh giá: <strong className="text-slate-800">{combo.rating} ({combo.reviewsCount}+)</strong>
                             </span>
@@ -608,7 +626,7 @@ export default function ComboSearchResultsView({
                                 key={i}
                                 className="px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-100 rounded text-[11px] font-medium flex items-center gap-1"
                               >
-                                <i className="fa-solid fa-check text-[9px] text-blue-500"></i>
+                                <Check className="w-3 h-3 text-blue-500" />
                                 {inc}
                               </span>
                             ))}
@@ -651,21 +669,21 @@ export default function ComboSearchResultsView({
       </div>
 
       {/* Floating Action Buttons */}
-      <div className="fixed bottom-6 right-6 z-40 flex flex-col gap-3">
+      <div className="fixed bottom-6 left-6 z-40 flex flex-col gap-3">
         <button
           type="button"
           onClick={scrollToTop}
           className="w-11 h-11 rounded-full bg-blue-600 hover:bg-blue-700 text-white shadow-xl flex items-center justify-center transition-transform hover:scale-110 active:scale-95"
           title="Lên đầu trang"
         >
-          <i className="fa-solid fa-arrow-up text-sm"></i>
+          <ArrowUp className="w-4 h-4" />
         </button>
         <a
           href="tel:19001839"
           className="w-11 h-11 rounded-full bg-blue-600 hover:bg-blue-700 text-white shadow-xl flex items-center justify-center transition-transform hover:scale-110 active:scale-95 animate-pulse"
           title="Hotline tư vấn Combo"
         >
-          <i className="fa-solid fa-phone text-sm"></i>
+          <Phone className="w-4 h-4" />
         </a>
       </div>
 

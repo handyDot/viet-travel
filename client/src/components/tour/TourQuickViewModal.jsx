@@ -1,4 +1,13 @@
 import React from "react";
+import {
+  Award,
+  CalendarCheck,
+  Check,
+  Info,
+  Sparkles,
+  Star,
+  X,
+} from "lucide-react";
 
 export default function TourQuickViewModal({ tour, isOpen, onClose, onBookNow }) {
   if (!isOpen || !tour) return null;
@@ -24,7 +33,7 @@ export default function TourQuickViewModal({ tour, isOpen, onClose, onBookNow })
             onClick={onClose}
             className="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors"
           >
-            <i className="fa-solid fa-xmark text-base"></i>
+            <X className="w-4 h-4" />
           </button>
 
           {/* Badges on image */}
@@ -41,7 +50,7 @@ export default function TourQuickViewModal({ tour, isOpen, onClose, onBookNow })
 
           <div className="absolute bottom-4 left-4 right-4 text-white">
             <div className="text-xs font-semibold text-amber-300 flex items-center gap-1.5 mb-1">
-              <i className="fa-solid fa-award"></i>
+              <Award className="w-3.5 h-3.5 shrink-0" />
               Mã: {tour.code || "NDSGN846"} • Khởi hành từ {tour.departure || "TP. Hồ Chí Minh"}
             </div>
             <h3 className="text-lg sm:text-xl font-bold leading-snug drop-shadow-md">
@@ -65,7 +74,7 @@ export default function TourQuickViewModal({ tour, isOpen, onClose, onBookNow })
             <div>
               <div className="text-xs text-slate-400 font-medium">Đánh giá</div>
               <div className="font-bold text-amber-600 flex items-center gap-1">
-                <i className="fa-solid fa-star text-xs"></i>
+                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
                 {tour.rating || 4.9} ({tour.reviewsCount || 100}+)
               </div>
             </div>
@@ -78,7 +87,7 @@ export default function TourQuickViewModal({ tour, isOpen, onClose, onBookNow })
           {/* Description */}
           <div>
             <h4 className="font-bold text-slate-900 mb-1.5 flex items-center gap-2">
-              <i className="fa-solid fa-circle-info text-blue-600"></i>
+              <Info className="w-4 h-4 text-blue-600 shrink-0" />
               Mô tả hành trình
             </h4>
             <p className="text-slate-600 leading-relaxed text-xs sm:text-sm">
@@ -90,13 +99,13 @@ export default function TourQuickViewModal({ tour, isOpen, onClose, onBookNow })
           {tour.highlights && tour.highlights.length > 0 && (
             <div>
               <h4 className="font-bold text-slate-900 mb-2 flex items-center gap-2">
-                <i className="fa-solid fa-wand-magic-sparkles text-amber-500"></i>
+                <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
                 Trải nghiệm nổi bật
               </h4>
               <ul className="space-y-1.5">
                 {tour.highlights.map((h, i) => (
                   <li key={i} className="flex items-start gap-2 text-xs sm:text-sm text-slate-700">
-                    <i className="fa-solid fa-check text-emerald-500 mt-1 flex-shrink-0 text-xs"></i>
+                    <Check className="w-3.5 h-3.5 text-emerald-500 mt-1 flex-shrink-0" />
                     <span>{h}</span>
                   </li>
                 ))}
@@ -108,7 +117,7 @@ export default function TourQuickViewModal({ tour, isOpen, onClose, onBookNow })
           {tour.departureDates && tour.departureDates.length > 0 && (
             <div>
               <h4 className="font-bold text-slate-900 mb-2 flex items-center gap-2">
-                <i className="fa-regular fa-calendar-check text-red-500"></i>
+                <CalendarCheck className="w-4 h-4 text-red-500 shrink-0" />
                 Lịch khởi hành sắp tới
               </h4>
               <div className="flex flex-wrap gap-2">

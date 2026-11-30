@@ -1,4 +1,15 @@
 import React from "react";
+import {
+  AlertCircle,
+  Award,
+  Bus,
+  Check,
+  CheckCircle2,
+  Hotel,
+  PlaneTakeoff,
+  Star,
+  X,
+} from "lucide-react";
 
 export default function ComboQuickViewModal({ combo, isOpen, onClose, onBookNow }) {
   if (!isOpen || !combo) return null;
@@ -24,7 +35,7 @@ export default function ComboQuickViewModal({ combo, isOpen, onClose, onBookNow 
             onClick={onClose}
             className="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors"
           >
-            <i className="fa-solid fa-xmark text-base"></i>
+            <X className="w-4 h-4" />
           </button>
 
           {/* Badges on image */}
@@ -33,14 +44,14 @@ export default function ComboQuickViewModal({ combo, isOpen, onClose, onBookNow 
               -{combo.discountPercent || 30}% Tiết kiệm {formatPrice(combo.savings || 1500000)}
             </span>
             <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-white/95 text-slate-800 shadow-sm flex items-center gap-1">
-              <i className="fa-solid fa-hotel text-amber-500"></i>
+              <Hotel className="w-3.5 h-3.5 text-amber-500" />
               {combo.hotelStars || 5} Sao
             </span>
           </div>
 
           <div className="absolute bottom-4 left-4 right-4 text-white">
             <div className="text-xs font-semibold text-amber-300 flex items-center gap-1.5 mb-1">
-              <i className="fa-solid fa-award"></i>
+              <Award className="w-3.5 h-3.5 shrink-0" />
               Mã: {combo.code || "CB-501"} • Khởi hành từ {combo.departure || "TP. Hồ Chí Minh"}
             </div>
             <h3 className="text-lg sm:text-xl font-bold leading-snug drop-shadow-md">
@@ -61,9 +72,9 @@ export default function ComboQuickViewModal({ combo, isOpen, onClose, onBookNow 
               <div className="text-xs text-slate-400 font-medium">Phương tiện</div>
               <div className="font-bold text-slate-800 flex items-center gap-1.5">
                 {combo.vehicle === "Máy bay" ? (
-                  <i className="fa-solid fa-plane-up text-blue-600 text-xs"></i>
+                  <PlaneTakeoff className="w-3.5 h-3.5 text-blue-600" />
                 ) : (
-                  <i className="fa-solid fa-van-shuttle text-blue-600 text-xs"></i>
+                  <Bus className="w-3.5 h-3.5 text-blue-600" />
                 )}
                 <span>{combo.vehicle || "Máy bay"}</span>
               </div>
@@ -77,7 +88,7 @@ export default function ComboQuickViewModal({ combo, isOpen, onClose, onBookNow 
             <div>
               <div className="text-xs text-slate-400 font-medium">Đánh giá</div>
               <div className="font-bold text-amber-600 flex items-center gap-1">
-                <i className="fa-solid fa-star text-xs"></i>
+                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
                 {combo.rating || 4.9} ({combo.reviewsCount || 150}+)
               </div>
             </div>
@@ -86,7 +97,7 @@ export default function ComboQuickViewModal({ combo, isOpen, onClose, onBookNow 
           {/* Dịch vụ & Quyền lợi bao gồm */}
           <div>
             <h4 className="font-bold text-slate-900 mb-2.5 flex items-center gap-2">
-              <i className="fa-solid fa-circle-check text-emerald-500"></i>
+              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
               Dịch vụ bao gồm trong gói Combo
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -96,26 +107,26 @@ export default function ComboQuickViewModal({ combo, isOpen, onClose, onBookNow 
                     key={idx}
                     className="flex items-start gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100 text-xs text-slate-700"
                   >
-                    <i className="fa-solid fa-check text-emerald-500 mt-0.5 flex-shrink-0"></i>
+                    <Check className="w-3.5 h-3.5 text-emerald-500 mt-0.5 flex-shrink-0" />
                     <span>{item}</span>
                   </div>
                 ))
               ) : (
                 <>
                   <div className="flex items-start gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100 text-xs text-slate-700">
-                    <i className="fa-solid fa-check text-emerald-500 mt-0.5"></i>
+                    <Check className="w-3.5 h-3.5 text-emerald-500 mt-0.5 shrink-0" />
                     <span>Vé máy bay hoặc xe đưa đón khứ hồi trọn gói</span>
                   </div>
                   <div className="flex items-start gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100 text-xs text-slate-700">
-                    <i className="fa-solid fa-check text-emerald-500 mt-0.5"></i>
+                    <Check className="w-3.5 h-3.5 text-emerald-500 mt-0.5 shrink-0" />
                     <span>Đêm nghỉ tại khách sạn / resort 4-5 sao</span>
                   </div>
                   <div className="flex items-start gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100 text-xs text-slate-700">
-                    <i className="fa-solid fa-check text-emerald-500 mt-0.5"></i>
+                    <Check className="w-3.5 h-3.5 text-emerald-500 mt-0.5 shrink-0" />
                     <span>Buffet sáng mỗi ngày cho toàn bộ khách</span>
                   </div>
                   <div className="flex items-start gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100 text-xs text-slate-700">
-                    <i className="fa-solid fa-check text-emerald-500 mt-0.5"></i>
+                    <Check className="w-3.5 h-3.5 text-emerald-500 mt-0.5 shrink-0" />
                     <span>Xe đón tiễn sân bay theo lịch trình</span>
                   </div>
                 </>
@@ -126,7 +137,7 @@ export default function ComboQuickViewModal({ combo, isOpen, onClose, onBookNow 
           {/* Lưu ý & Điều kiện áp dụng */}
           <div className="bg-amber-50/70 border border-amber-100 p-3.5 rounded-2xl text-xs text-amber-900 space-y-1">
             <div className="font-bold flex items-center gap-1.5 text-amber-800">
-              <i className="fa-solid fa-circle-exclamation"></i>
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               Chính sách & Điều kiện áp dụng:
             </div>
             <p className="leading-relaxed text-[11px] text-amber-800/90">

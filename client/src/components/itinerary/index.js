@@ -1,2 +1,2 @@
-export { default as ItineraryGeneratorModal } from './ItineraryGeneratorModal';
+export { default as AiAssistantWidget } from './AiAssistantWidget';
 

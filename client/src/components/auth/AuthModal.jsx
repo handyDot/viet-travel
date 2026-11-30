@@ -1,5 +1,26 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  History,
+  KeyRound,
+  Loader2,
+  Lock,
+  LogIn,
+  MailOpen,
+  RotateCw,
+  Send,
+  ShieldCheck,
+  Timer,
+  X,
+} from "lucide-react";
+import { BrandLogo } from "../layout";
 import PasswordStrengthBar, {
   calcPasswordStrength,
 } from "./PasswordStrengthBar";
@@ -464,7 +485,7 @@ export default function AuthModal({
           className="absolute top-4 right-4 z-20 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition cursor-pointer"
           aria-label="Đóng"
         >
-          <i className="fa-solid fa-xmark text-sm"></i>
+          <X className="w-4 h-4" />
         </button>
 
         <div className="p-5 sm:p-7">
@@ -495,13 +516,13 @@ export default function AuthModal({
           {/* Thông báo Alert */}
           {errorMessage && (
             <div className="mb-3 p-2.5 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2 animate-in fade-in">
-              <i className="fa-solid fa-circle-exclamation shrink-0 text-sm"></i>
+              <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorMessage}</span>
             </div>
           )}
           {successMessage && (
             <div className="mb-3 p-2.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs flex items-center gap-2 animate-in fade-in">
-              <i className="fa-solid fa-circle-check shrink-0 text-sm"></i>
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{successMessage}</span>
             </div>
           )}
@@ -513,7 +534,7 @@ export default function AuthModal({
               {resetSuccessNotice && (
                 <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center justify-between gap-2 animate-in fade-in">
                   <div className="flex items-center gap-2">
-                    <i className="fa-solid fa-circle-check text-emerald-600 text-sm shrink-0"></i>
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                     <span className="font-medium">{resetSuccessNotice}</span>
                   </div>
                   <button
@@ -522,7 +543,7 @@ export default function AuthModal({
                     className="text-slate-400 hover:text-slate-600 text-xs cursor-pointer p-0.5"
                     title="Đóng thông báo"
                   >
-                    <i className="fa-solid fa-xmark"></i>
+                    <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
               )}
@@ -594,9 +615,11 @@ export default function AuthModal({
                     className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 cursor-pointer"
                     title={showLoginPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                   >
-                    <i
-                      className={`fa-solid ${showLoginPassword ? "fa-eye-slash" : "fa-eye"} text-xs`}
-                    ></i>
+                    {showLoginPassword ? (
+                      <EyeOff className="w-3.5 h-3.5" />
+                    ) : (
+                      <Eye className="w-3.5 h-3.5" />
+                    )}
                   </button>
                 </div>
               </div>
@@ -622,13 +645,13 @@ export default function AuthModal({
               >
                 {isLoading ? (
                   <>
-                    <i className="fa-solid fa-circle-notch fa-spin"></i>
+                    <Loader2 className="w-4 h-4 animate-spin" />
                     <span>Đang đăng nhập...</span>
                   </>
                 ) : (
                   <>
                     <span>Đăng nhập ngay</span>
-                    <i className="fa-solid fa-arrow-right text-xs"></i>
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </>
                 )}
               </button>
@@ -683,7 +706,9 @@ export default function AuthModal({
                     )
                   }
                 >
-                  <i className="fa-brands fa-facebook text-[#1877F2] text-sm"></i>
+                  <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-[#1877F2] text-white shrink-0">
+                    <BrandLogo brand="facebook" className="w-2.5 h-2.5" />
+                  </span>
                   <span>Facebook</span>
                 </button>
 
@@ -697,7 +722,7 @@ export default function AuthModal({
                     )
                   }
                 >
-                  <i className="fa-brands fa-apple text-slate-900 text-sm"></i>
+                  <BrandLogo brand="apple" className="w-3.5 h-3.5 text-slate-900" />
                   <span>Apple</span>
                 </button>
               </div>
@@ -891,9 +916,11 @@ export default function AuthModal({
                       className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
                       title={showRegPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                     >
-                      <i
-                        className={`fa-solid ${showRegPassword ? "fa-eye-slash" : "fa-eye"} text-xs`}
-                      ></i>
+                      {showRegPassword ? (
+                        <EyeOff className="w-3.5 h-3.5" />
+                      ) : (
+                        <Eye className="w-3.5 h-3.5" />
+                      )}
                     </button>
                   </div>
                 </div>
@@ -925,9 +952,11 @@ export default function AuthModal({
                         showRegConfirmPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"
                       }
                     >
-                      <i
-                        className={`fa-solid ${showRegConfirmPassword ? "fa-eye-slash" : "fa-eye"} text-xs`}
-                      ></i>
+                      {showRegConfirmPassword ? (
+                        <EyeOff className="w-3.5 h-3.5" />
+                      ) : (
+                        <Eye className="w-3.5 h-3.5" />
+                      )}
                     </button>
                   </div>
                 </div>
@@ -975,7 +1004,7 @@ export default function AuthModal({
               >
                 {isLoading ? (
                   <>
-                    <i className="fa-solid fa-circle-notch fa-spin"></i>
+                    <Loader2 className="w-4 h-4 animate-spin" />
                     <span>Đang tạo tài khoản...</span>
                   </>
                 ) : (
@@ -1084,12 +1113,12 @@ export default function AuthModal({
                   >
                     {isLoading ? (
                       <>
-                        <i className="fa-solid fa-circle-notch fa-spin"></i>
+                        <Loader2 className="w-4 h-4 animate-spin" />
                         <span>Đang gửi mã OTP đến email...</span>
                       </>
                     ) : (
                       <>
-                        <i className="fa-solid fa-paper-plane text-xs"></i>
+                        <Send className="w-3.5 h-3.5" />
                         <span>Gửi mã xác thực OTP</span>
                       </>
                     )}
@@ -1109,7 +1138,7 @@ export default function AuthModal({
                       }}
                       className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-brand-blue transition cursor-pointer"
                     >
-                      <i className="fa-solid fa-arrow-left text-[11px]"></i>
+                      <ArrowLeft className="w-3 h-3" />
                       <span>Quay lại Đăng nhập</span>
                     </button>
                   </div>
@@ -1124,7 +1153,7 @@ export default function AuthModal({
                 >
                   <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200/70 text-xs text-slate-700">
                     <div className="flex items-start gap-2.5">
-                      <i className="fa-solid fa-envelope-open-text text-brand-blue shrink-0 text-sm mt-0.5"></i>
+                      <MailOpen className="w-4 h-4 text-brand-blue shrink-0 mt-0.5" />
                       <p className="text-[11.5px] leading-relaxed text-slate-600">
                         Mã OTP đã được gửi đến{" "}
                         <strong className="text-slate-900 font-semibold">
@@ -1145,9 +1174,9 @@ export default function AuthModal({
                         Nhập mã xác thực OTP
                       </label>
                       <span
-                        className={`text-[11.5px] font-bold ${otpTimer > 60 ? "text-brand-blue" : "text-rose-600 animate-pulse"}`}
+                        className={`text-[11.5px] font-bold inline-flex items-center gap-1 ${otpTimer > 60 ? "text-brand-blue" : "text-rose-600 animate-pulse"}`}
                       >
-                        <i className="fa-solid fa-stopwatch mr-1"></i>
+                        <Timer className="w-3.5 h-3.5" />
                         {formatOtpTimer(otpTimer)}
                       </span>
                     </div>
@@ -1177,12 +1206,12 @@ export default function AuthModal({
                   >
                     {isLoading ? (
                       <>
-                        <i className="fa-solid fa-circle-notch fa-spin"></i>
+                        <Loader2 className="w-4 h-4 animate-spin" />
                         <span>Đang kiểm tra...</span>
                       </>
                     ) : (
                       <>
-                        <i className="fa-solid fa-shield-check text-xs"></i>
+                        <ShieldCheck className="w-3.5 h-3.5" />
                         <span>Xác nhận mã OTP</span>
                       </>
                     )}
@@ -1198,7 +1227,7 @@ export default function AuthModal({
                       }}
                       className="font-bold text-slate-600 hover:text-brand-blue transition cursor-pointer flex items-center gap-1"
                     >
-                      <i className="fa-solid fa-arrow-left text-[10px]"></i>
+                      <ArrowLeft className="w-3 h-3" />
                       <span>Đổi email khác</span>
                     </button>
 
@@ -1208,7 +1237,7 @@ export default function AuthModal({
                       disabled={isLoading}
                       className="font-bold text-brand-blue hover:text-brand-darkBlue hover:underline transition cursor-pointer flex items-center gap-1"
                     >
-                      <i className="fa-solid fa-rotate-right text-[10px]"></i>
+                      <RotateCw className="w-3 h-3" />
                       <span>Gửi lại mã OTP</span>
                     </button>
                   </div>
@@ -1222,7 +1251,7 @@ export default function AuthModal({
                   className="space-y-3 animate-in fade-in"
                 >
                   <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center gap-2">
-                    <i className="fa-solid fa-key text-brand-blue text-xs shrink-0"></i>
+                    <KeyRound className="w-3.5 h-3.5 text-brand-blue shrink-0" />
                     <span>
                       Đổi mật khẩu cho tài khoản:{" "}
                       <strong className="text-slate-900">{forgotEmail}</strong>
@@ -1259,9 +1288,11 @@ export default function AuthModal({
                             showResetPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"
                           }
                         >
-                          <i
-                            className={`fa-solid ${showResetPassword ? "fa-eye-slash" : "fa-eye"} text-xs`}
-                          ></i>
+                          {showResetPassword ? (
+                            <EyeOff className="w-3.5 h-3.5" />
+                          ) : (
+                            <Eye className="w-3.5 h-3.5" />
+                          )}
                         </button>
                       </div>
                     </div>
@@ -1299,9 +1330,11 @@ export default function AuthModal({
                               : "Hiện mật khẩu"
                           }
                         >
-                          <i
-                            className={`fa-solid ${showResetConfirmPassword ? "fa-eye-slash" : "fa-eye"} text-xs`}
-                          ></i>
+                          {showResetConfirmPassword ? (
+                            <EyeOff className="w-3.5 h-3.5" />
+                          ) : (
+                            <Eye className="w-3.5 h-3.5" />
+                          )}
                         </button>
                       </div>
                     </div>
@@ -1320,12 +1353,12 @@ export default function AuthModal({
                   >
                     {isLoading ? (
                       <>
-                        <i className="fa-solid fa-circle-notch fa-spin"></i>
+                        <Loader2 className="w-4 h-4 animate-spin" />
                         <span>Đang cập nhật...</span>
                       </>
                     ) : (
                       <>
-                        <i className="fa-solid fa-check text-xs"></i>
+                        <Check className="w-3.5 h-3.5" />
                         <span>Xác nhận đổi mật khẩu</span>
                       </>
                     )}
@@ -1345,7 +1378,7 @@ export default function AuthModal({
                       }}
                       className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-brand-blue transition cursor-pointer"
                     >
-                      <i className="fa-solid fa-arrow-left text-[11px]"></i>
+                      <ArrowLeft className="w-3 h-3" />
                       <span>Quay lại Đăng nhập</span>
                     </button>
                   </div>
@@ -1356,7 +1389,7 @@ export default function AuthModal({
               {forgotStep === "success" && (
                 <div className="py-6 text-center space-y-4 animate-in zoom-in-95 duration-200">
                   <div className="w-14 h-14 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
-                    <i className="fa-solid fa-check text-2xl"></i>
+                    <Check className="w-7 h-7" />
                   </div>
                   <div className="space-y-1">
                     <h3 className="text-lg sm:text-xl font-black text-slate-900">
@@ -1374,12 +1407,12 @@ export default function AuthModal({
                       onClick={handleGoToLoginAfterReset}
                       className="w-full py-2.5 px-6 rounded-xl bg-brand-blue hover:bg-brand-darkBlue text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] cursor-pointer"
                     >
-                      <i className="fa-solid fa-right-to-bracket text-xs"></i>
+                      <LogIn className="w-3.5 h-3.5" />
                       <span>Đăng nhập ngay</span>
                     </button>
 
                     <p className="text-[11.5px] text-slate-400 flex items-center justify-center gap-1.5">
-                      <i className="fa-solid fa-clock-rotate-left text-xs text-slate-400"></i>
+                      <History className="w-3.5 h-3.5 text-slate-400" />
                       <span>
                         Tự động chuyển về màn hình đăng nhập sau{" "}
                         <strong className="text-brand-blue font-bold">
@@ -1397,11 +1430,11 @@ export default function AuthModal({
           {/* Bảo mật & Chứng chỉ an toàn */}
           <div className="mt-3.5 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-slate-500 text-[10.5px]">
             <div className="flex items-center gap-1.5">
-              <i className="fa-solid fa-lock text-emerald-600 text-xs"></i>
+              <Lock className="w-3.5 h-3.5 text-emerald-600" />
               <span>Bảo mật thông tin tài khoản an toàn tuyệt đối</span>
             </div>
             <div className="flex items-center gap-1.5 font-bold text-brand-blue">
-              <i className="fa-solid fa-shield-heart text-xs"></i>
+              <ShieldCheck className="w-3.5 h-3.5" />
               <span>An toàn thông tin 100%</span>
             </div>
           </div>

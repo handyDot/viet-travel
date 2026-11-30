@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ArrowRight, Bus, Flame, Hotel, MapPin, Plane, Star } from 'lucide-react';
 import {
   HorizontalCarousel,
   CAROUSEL_CARD_CLASS,
@@ -58,7 +59,7 @@ export default function CombosSection({ onViewMoreCombos }) {
             className="inline-flex items-center gap-2 text-brand-blue hover:text-brand-darkBlue font-bold text-sm bg-white px-4 py-2 rounded-full border border-slate-200 shadow-xs hover:border-brand-blue transition cursor-pointer"
           >
             <span>Xem thêm</span>
-            <i className="fa-solid fa-arrow-right text-xs"></i>
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
 
@@ -99,26 +100,30 @@ export default function CombosSection({ onViewMoreCombos }) {
                 detailState={{ previewData: combo }}
                 topLeftBadge={
                   <span className="inline-flex items-center gap-1 bg-rose-100 text-rose-700 text-[11px] font-bold px-3 py-1 rounded-full shadow-xs">
-                    <i className="fa-solid fa-fire text-brand-red"></i>
+                    <Flame className="w-3 h-3 text-brand-red" />
                     <span>Ưu đãi nổi bật</span>
                   </span>
                 }
                 bottomLeftOverlay={
                   <span className="inline-flex items-center gap-1 bg-amber-50/95 text-amber-800 border border-amber-200 text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-xs">
-                    <i className="fa-solid fa-star text-amber-400 text-[10px]"></i>
+                    <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                     <span>{combo.hotelStars || combo.stars || 5} sao</span>
                   </span>
                 }
                 title={combo.title}
                 metaLeft={
                   <>
-                    <i className="fa-solid fa-location-dot text-slate-400"></i>
+                    <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     <span className="truncate">{combo.departure || 'TP. Hồ Chí Minh'}</span>
                   </>
                 }
                 metaRight={
                   <>
-                    <i className={`fa-solid ${combo.vehicle === 'Máy bay' ? 'fa-plane' : 'fa-bus'} text-slate-400`}></i>
+                    {combo.vehicle === 'Máy bay' ? (
+                      <Plane className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    ) : (
+                      <Bus className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    )}
                     <span>{combo.vehicle}</span>
                   </>
                 }
@@ -126,7 +131,7 @@ export default function CombosSection({ onViewMoreCombos }) {
                 priceText={formatPrice(combo.price)}
               >
                 <div className="flex items-center gap-1.5 text-[11px] text-slate-600 truncate">
-                  <i className="fa-solid fa-hotel text-slate-400 shrink-0"></i>
+                  <Hotel className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   <span className="truncate">{combo.hotel}</span>
                 </div>
               </LayeredPromoCard>

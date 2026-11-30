@@ -1,4 +1,5 @@
 import React from 'react';
+import { Clock, MapPin, Star } from 'lucide-react';
 import { LayeredPromoCard } from '../layout';
 
 export default function TourCard({ tour, onSelectTour }) {
@@ -21,7 +22,7 @@ export default function TourCard({ tour, onSelectTour }) {
       bottomLeftOverlay={
         tour.rating ? (
           <span className="inline-flex items-center gap-1 bg-emerald-50/95 text-emerald-800 border border-emerald-200 text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-xs">
-            <i className="fa-solid fa-star text-amber-400 text-[10px]"></i>
+            <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
             <span>{tour.rating}</span>
           </span>
         ) : null
@@ -29,13 +30,13 @@ export default function TourCard({ tour, onSelectTour }) {
       title={tour.title}
       metaLeft={
         <>
-          <i className="fa-solid fa-location-dot text-slate-400"></i>
+          <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
           <span className="truncate">{tour.departure || tour.location}</span>
         </>
       }
       metaRight={
         <>
-          <i className="fa-regular fa-clock text-slate-400"></i>
+          <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
           <span>{tour.duration}</span>
         </>
       }

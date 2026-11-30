@@ -1,4 +1,5 @@
 import React from 'react';
+import { Check, Shield, User, UserCog, Users, X } from 'lucide-react';
 
 export default function RoleSwitcherModal({ isOpen, onClose, currentRole, onSelectRole }) {
   if (!isOpen) return null;
@@ -9,7 +10,7 @@ export default function RoleSwitcherModal({ isOpen, onClose, currentRole, onSele
       title: 'Chưa Đăng Nhập (Khách vãng lai)',
       account: 'Chế độ công khai (Khách vãng lai)',
       badge: 'Khách vãng lai & Tra cứu tour',
-      icon: 'fa-regular fa-circle-user',
+      Icon: Users,
       color: 'border-slate-400 bg-slate-50/70 text-slate-700',
       btnColor: 'bg-slate-700 hover:bg-slate-800 text-white',
       features: [
@@ -24,7 +25,7 @@ export default function RoleSwitcherModal({ isOpen, onClose, currentRole, onSele
       title: 'Khách Hàng (Customer)',
       account: 'Nguyễn Văn An (khachhang@gmail.com)',
       badge: 'Giao diện đặt tour & khách hàng',
-      icon: 'fa-regular fa-user',
+      Icon: User,
       color: 'border-brand-blue bg-blue-50/40 text-brand-blue',
       btnColor: 'bg-brand-blue hover:bg-brand-darkBlue text-white',
       features: [
@@ -40,7 +41,7 @@ export default function RoleSwitcherModal({ isOpen, onClose, currentRole, onSele
       title: 'Quản Trị Viên (Admin & System Architect)',
       account: 'Trần Quản Trị (admin@dulich.vn)',
       badge: 'Trung tâm quản trị SOA & Microservices',
-      icon: 'fa-solid fa-shield-halved',
+      Icon: Shield,
       color: 'border-rose-500 bg-rose-50/40 text-rose-700',
       btnColor: 'bg-rose-600 hover:bg-rose-700 text-white',
       features: [
@@ -60,7 +61,7 @@ export default function RoleSwitcherModal({ isOpen, onClose, currentRole, onSele
         <div className="bg-slate-900 px-6 py-5 text-white flex items-center justify-between border-b border-slate-800">
           <div>
             <div className="flex items-center gap-2">
-              <i className="fa-solid fa-users-gear text-brand-yellow"></i>
+              <UserCog className="w-5 h-5 text-brand-yellow" />
               <h3 className="text-lg font-black tracking-tight">Chuyển Đổi Vai Trò Người Dùng (RBAC)</h3>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
@@ -71,7 +72,7 @@ export default function RoleSwitcherModal({ isOpen, onClose, currentRole, onSele
             onClick={onClose}
             className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center transition-colors text-slate-300"
           >
-            <i className="fa-solid fa-xmark"></i>
+            <X className="w-4 h-4" />
           </button>
         </div>
 
@@ -79,6 +80,7 @@ export default function RoleSwitcherModal({ isOpen, onClose, currentRole, onSele
         <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
           {roles.map((r) => {
             const isCurrent = currentRole === r.id;
+            const RoleIcon = r.Icon;
             return (
               <div
                 key={r.id}
@@ -88,10 +90,10 @@ export default function RoleSwitcherModal({ isOpen, onClose, currentRole, onSele
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
                   <div className="flex items-center gap-3">
-                    <div className={`w-11 h-11 rounded-xl flex items-center justify-center text-lg ${
+                    <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${
                       isCurrent ? 'bg-white shadow-xs' : 'bg-slate-100 text-slate-600'
                     }`}>
-                      <i className={r.icon}></i>
+                      <RoleIcon className="w-5 h-5" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
@@ -128,7 +130,7 @@ export default function RoleSwitcherModal({ isOpen, onClose, currentRole, onSele
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-slate-600">
                     {r.features.map((f, idx) => (
                       <div key={idx} className="flex items-start gap-1.5">
-                        <i className="fa-solid fa-check text-emerald-600 text-[11px] mt-0.5"></i>
+                        <Check className="w-3.5 h-3.5 text-emerald-600 mt-0.5 shrink-0" />
                         <span>{f}</span>
                       </div>
                     ))}

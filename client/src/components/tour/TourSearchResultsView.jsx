@@ -1,5 +1,22 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
+import {
+  ArrowUp,
+  Award,
+  Bus,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Compass,
+  Eye,
+  IdCard,
+  Info,
+  LayoutGrid,
+  List,
+  Phone,
+  Plane,
+  SlidersHorizontal,
+} from "lucide-react";
 import TourQuickViewModal from "./TourQuickViewModal";
 import TourSearchWidget from "./TourSearchWidget";
 
@@ -439,7 +456,7 @@ export default function TourSearchResultsView({
                 }`}
                 title="Xem dạng lưới"
               >
-                <i className="fa-solid fa-grip text-sm"></i>
+                <LayoutGrid className="w-4 h-4" />
               </button>
               <button
                 type="button"
@@ -451,7 +468,7 @@ export default function TourSearchResultsView({
                 }`}
                 title="Xem dạng danh sách"
               >
-                <i className="fa-solid fa-bars text-sm"></i>
+                <List className="w-4 h-4" />
               </button>
             </div>
           </div>
@@ -464,12 +481,12 @@ export default function TourSearchResultsView({
           {/* =======================================================================
               CỘT TRÁI: SIDEBAR BỘ LỌC & LỊCH TƯƠNG TÁC (STICKY DƯỚI HEADER)
               ======================================================================= */}
-          <aside className="lg:col-span-4 xl:col-span-3 space-y-4 lg:sticky lg:top-36 lg:max-h-[calc(100vh-9.5rem)] lg:overflow-y-auto lg:pr-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+          <aside className="lg:col-span-4 xl:col-span-3 space-y-4 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-6">
               {/* Header Bộ lọc + Nút Đặt lại */}
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2 font-bold text-slate-800 text-base">
-                  <i className="fa-solid fa-sliders text-blue-600"></i>
+                  <SlidersHorizontal className="w-4 h-4 text-blue-600" />
                   <span>Bộ lọc</span>
                 </div>
                 <button
@@ -510,7 +527,7 @@ export default function TourSearchResultsView({
                       className="w-6 h-6 rounded-lg hover:bg-slate-200/70 flex items-center justify-center text-slate-600 cursor-pointer"
                       title="Tháng trước"
                     >
-                      <i className="fa-solid fa-chevron-left text-[10px]"></i>
+                      <ChevronLeft className="w-3.5 h-3.5" />
                     </button>
                     <span className="flex items-center gap-1.5">
                       <span>Tháng {calendarGrid.month}</span>
@@ -523,7 +540,7 @@ export default function TourSearchResultsView({
                       className="w-6 h-6 rounded-lg hover:bg-slate-200/70 flex items-center justify-center text-slate-600 cursor-pointer"
                       title="Tháng sau"
                     >
-                      <i className="fa-solid fa-chevron-right text-[10px]"></i>
+                      <ChevronRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
 
@@ -596,7 +613,7 @@ export default function TourSearchResultsView({
                 </div>
 
                 <div className="text-[11px] text-slate-400 flex items-center gap-1.5 px-1">
-                  <i className="fa-solid fa-circle-info text-blue-500"></i>
+                  <Info className="w-3.5 h-3.5 text-blue-500 shrink-0" />
                   <span>Chọn ngày có lịch để lọc chính xác</span>
                 </div>
               </div>
@@ -604,8 +621,8 @@ export default function TourSearchResultsView({
               {/* 2. TOGGLE ESG & LEI */}
               <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-xs">
-                    <i className="fa-solid fa-award"></i>
+                  <div className="w-6 h-6 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center">
+                    <Award className="w-3.5 h-3.5" />
                   </div>
                   <span className="text-sm font-bold text-slate-800">ESG & LEI</span>
                 </div>
@@ -763,8 +780,8 @@ export default function TourSearchResultsView({
               </div>
             ) : filteredTours.length === 0 ? (
               <div className="bg-white rounded-3xl p-12 text-center shadow-sm border border-slate-200/80 space-y-4">
-                <div className="w-16 h-16 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center text-2xl mx-auto">
-                  <i className="fa-solid fa-compass"></i>
+                <div className="w-16 h-16 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
+                  <Compass className="w-7 h-7" />
                 </div>
                 <h3 className="text-lg font-bold text-slate-800">
                   Không tìm thấy tour phù hợp với bộ lọc hiện tại
@@ -827,7 +844,7 @@ export default function TourSearchResultsView({
                           onClick={() => setQuickViewTour(tour)}
                           className="absolute bottom-3 right-3 bg-black/65 hover:bg-black/85 text-white text-[11px] font-semibold px-3 py-1 rounded-full flex items-center gap-1.5 backdrop-blur-sm transition-colors shadow-sm"
                         >
-                          <i className="fa-regular fa-eye text-xs"></i>
+                          <Eye className="w-3.5 h-3.5" />
                           <span>Xem nhanh</span>
                         </button>
                       </div>
@@ -837,8 +854,8 @@ export default function TourSearchResultsView({
                         {/* Dòng 1: Tiêu đề tour kèm Huy hiệu vàng */}
                         <div className="space-y-1.5">
                           <div className="flex items-start gap-2">
-                            <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-xs flex-shrink-0 mt-0.5">
-                              <i className="fa-solid fa-award"></i>
+                            <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center flex-shrink-0 mt-0.5">
+                              <Award className="w-3.5 h-3.5" />
                             </span>
                             <Link
                               to={`/tours/${tour.id}`}
@@ -854,21 +871,21 @@ export default function TourSearchResultsView({
                           {/* Dòng 2 & 3: Thuộc tính Mã chương trình, Điểm khởi hành, Thời gian, Phương tiện */}
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-1.5 gap-x-4 text-xs text-slate-600 pt-1">
                             <div className="flex items-center gap-2">
-                              <i className="fa-regular fa-id-badge text-slate-400 w-3.5"></i>
+                              <IdCard className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                               <span>
                                 Mã chương trình:{" "}
                                 <strong className="text-slate-800">{tour.code || "NDSGN846"}</strong>
                               </span>
                             </div>
                             <div className="flex items-center gap-2">
-                              <i className="fa-regular fa-compass text-slate-400 w-3.5"></i>
+                              <Compass className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                               <span>
                                 Điểm khởi hành:{" "}
                                 <strong className="text-slate-800">{tour.departure || "TP. Hồ Chí Minh"}</strong>
                               </span>
                             </div>
                             <div className="flex items-center gap-2">
-                              <i className="fa-regular fa-clock text-slate-400 w-3.5"></i>
+                              <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                               <span>
                                 Thời gian:{" "}
                                 <strong className="text-slate-800">{tour.duration || "4 ngày 3 đêm"}</strong>
@@ -876,9 +893,9 @@ export default function TourSearchResultsView({
                             </div>
                             <div className="flex items-center gap-2">
                               {tour.transport === "Máy bay" ? (
-                                <i className="fa-solid fa-plane text-slate-400 w-3.5"></i>
+                                <Plane className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                               ) : (
-                                <i className="fa-solid fa-van-shuttle text-slate-400 w-3.5"></i>
+                                <Bus className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                               )}
                               <span>
                                 Phương tiện:{" "}
@@ -922,8 +939,8 @@ export default function TourSearchResultsView({
                                 );
                               })}
                               {tour.departureDates.length > 5 && (
-                                <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center text-[10px] cursor-pointer hover:bg-slate-200">
-                                  <i className="fa-solid fa-chevron-right"></i>
+                                <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center cursor-pointer hover:bg-slate-200">
+                                  <ChevronRight className="w-3 h-3" />
                                 </span>
                               )}
                             </div>
@@ -960,7 +977,7 @@ export default function TourSearchResultsView({
       {/* =========================================================================
           4. NÚT NỔI HỖ TRỢ & CUỘN LÊN ĐẦU TRANG (FLOATING ACTION BUTTONS)
           ========================================================================= */}
-      <div className="fixed bottom-6 right-6 z-40 flex flex-col gap-3">
+      <div className="fixed bottom-6 left-6 z-40 flex flex-col gap-3">
         {/* Nút Cuộn lên đầu trang */}
         <button
           type="button"
@@ -968,7 +985,7 @@ export default function TourSearchResultsView({
           className="w-11 h-11 rounded-full bg-blue-600 hover:bg-blue-700 text-white shadow-xl flex items-center justify-center transition-transform hover:scale-110 active:scale-95"
           title="Lên đầu trang"
         >
-          <i className="fa-solid fa-arrow-up text-sm"></i>
+          <ArrowUp className="w-4 h-4" />
         </button>
 
         {/* Nút Hotline / Gọi tư vấn */}
@@ -977,7 +994,7 @@ export default function TourSearchResultsView({
           className="w-11 h-11 rounded-full bg-blue-600 hover:bg-blue-700 text-white shadow-xl flex items-center justify-center transition-transform hover:scale-110 active:scale-95 animate-pulse"
           title="Gọi tổng đài tư vấn du lịch"
         >
-          <i className="fa-solid fa-phone text-sm"></i>
+          <Phone className="w-4 h-4" />
         </a>
       </div>
 

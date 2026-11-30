@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Plane, PlaneLanding, PlaneTakeoff, QrCode, X } from 'lucide-react';
 
 export default function FlightBookingModal({
   isOpen,
@@ -60,8 +61,8 @@ export default function FlightBookingModal({
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-slate-100">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#005baa] flex items-center justify-center font-bold text-lg">
-              ✈
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#005baa] flex items-center justify-center">
+              <Plane className="w-5 h-5" />
             </div>
             <div>
               <h2 className="text-lg font-black text-slate-900">Xác nhận đặt vé máy bay</h2>
@@ -73,9 +74,9 @@ export default function FlightBookingModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center text-sm transition"
+            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition"
           >
-            ✕
+            <X className="w-4 h-4" />
           </button>
         </div>
 
@@ -87,7 +88,7 @@ export default function FlightBookingModal({
               <div className="bg-blue-50/60 border border-blue-100 rounded-2xl p-4 text-xs">
                 <div className="flex justify-between items-center mb-2">
                   <span className="font-bold text-[#005baa] flex items-center gap-1.5 uppercase tracking-wider text-[11px]">
-                    <i className="fa-solid fa-plane-departure"></i> Chiều đi ({outbound.departureAirport} → {outbound.arrivalAirport})
+                    <PlaneTakeoff className="w-3.5 h-3.5" /> Chiều đi ({outbound.departureAirport} → {outbound.arrivalAirport})
                   </span>
                   <span className="font-semibold text-slate-700">{outbound.airline} • {outbound.flightNumber}</span>
                 </div>
@@ -99,7 +100,7 @@ export default function FlightBookingModal({
                   <div className="text-center px-4">
                     <span className="text-[10px] text-slate-400 block">{outbound.duration}</span>
                     <div className="w-20 h-[1.5px] bg-slate-300 my-1 relative">
-                      <i className="fa-solid fa-plane absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[9px] text-[#005baa]"></i>
+                      <Plane className="w-3 h-3 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[#005baa] bg-blue-50" />
                     </div>
                     <span className="text-[10px] text-emerald-600 font-semibold block">Bay thẳng</span>
                   </div>
@@ -116,7 +117,7 @@ export default function FlightBookingModal({
               <div className="bg-indigo-50/60 border border-indigo-100 rounded-2xl p-4 text-xs">
                 <div className="flex justify-between items-center mb-2">
                   <span className="font-bold text-indigo-700 flex items-center gap-1.5 uppercase tracking-wider text-[11px]">
-                    <i className="fa-solid fa-plane-arrival"></i> Chiều về ({inbound.departureAirport} → {inbound.arrivalAirport})
+                    <PlaneLanding className="w-3.5 h-3.5" /> Chiều về ({inbound.departureAirport} → {inbound.arrivalAirport})
                   </span>
                   <span className="font-semibold text-slate-700">{inbound.airline} • {inbound.flightNumber}</span>
                 </div>
@@ -128,7 +129,7 @@ export default function FlightBookingModal({
                   <div className="text-center px-4">
                     <span className="text-[10px] text-slate-400 block">{inbound.duration}</span>
                     <div className="w-20 h-[1.5px] bg-slate-300 my-1 relative">
-                      <i className="fa-solid fa-plane absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[9px] text-indigo-600"></i>
+                      <Plane className="w-3 h-3 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-indigo-600 bg-indigo-50" />
                     </div>
                     <span className="text-[10px] text-emerald-600 font-semibold block">Bay thẳng</span>
                   </div>
@@ -231,7 +232,7 @@ export default function FlightBookingModal({
                 type="submit"
                 className="flex-1 sm:flex-none px-7 py-3 rounded-full bg-[#005baa] hover:bg-[#004280] active:scale-95 text-white font-bold text-xs shadow-lg shadow-blue-500/20 transition flex items-center justify-center gap-2"
               >
-                <i className="fa-solid fa-qrcode"></i>
+                <QrCode className="w-4 h-4" />
                 <span>Thanh toán VietQR ngay</span>
               </button>
             </div>

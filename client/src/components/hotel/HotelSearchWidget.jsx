@@ -1,4 +1,15 @@
 import React, { useState, useRef, useEffect } from "react";
+import {
+  Baby,
+  BedDouble,
+  CalendarDays,
+  ChevronDown,
+  MapPin,
+  Search,
+  Users,
+  X,
+} from "lucide-react";
+import { DynamicIcon } from "../layout";
 
 // Danh sách các điểm đến & thành phố du lịch phổ biến tại Việt Nam
 const POPULAR_DESTINATIONS = [
@@ -146,7 +157,7 @@ export default function HotelSearchWidget({
     <div
       className={`w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 ${
         standaloneHero ? "pt-2 sm:pt-4 pb-4" : "py-2"
-      } font-sans relative z-10`}
+      } relative z-10`}
       data-purpose="hotel-search-widget"
     >
       {/* Main White Search Card */}
@@ -162,14 +173,14 @@ export default function HotelSearchWidget({
             >
               <span className="text-slate-700 font-semibold">Phòng & Số khách:</span>
               <span className="flex items-center gap-1.5 font-bold text-slate-900">
-                <i className="fa-solid fa-bed text-[#005baa]"></i>
+                <BedDouble className="w-4 h-4 text-[#005baa]" />
                 <span className="text-[#005baa]">{rooms}</span>
-                <i className="fa-solid fa-users text-[#005baa] ml-1"></i>
+                <Users className="w-4 h-4 text-[#005baa] ml-1" />
                 <span className="text-[#005baa]">{guests.adults}</span>
-                <i className="fa-solid fa-child text-slate-500 ml-1"></i>
+                <Baby className="w-4 h-4 text-slate-500 ml-1" />
                 <span className="text-slate-600">{guests.children}</span>
               </span>
-              <i className="fa-solid fa-chevron-down text-xs text-slate-400 ml-1"></i>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400 ml-1" />
             </button>
 
             {/* Guest & Room Picker Popover */}
@@ -282,7 +293,7 @@ export default function HotelSearchWidget({
             className="lg:col-span-5 border border-slate-200 rounded-full bg-slate-50/70 hover:bg-white hover:border-[#005baa] transition flex items-center px-4 py-2 relative z-30"
           >
             <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center shadow-xs text-slate-400 mr-2.5 flex-shrink-0">
-              <i className="fa-solid fa-location-dot text-sm text-[#005baa]"></i>
+              <MapPin className="w-4 h-4 text-[#005baa]" />
             </div>
             <div className="flex-1">
               <span className="block text-[11px] text-slate-500 font-medium">
@@ -301,9 +312,10 @@ export default function HotelSearchWidget({
               <button
                 type="button"
                 onClick={() => setDestination("")}
-                className="w-5 h-5 rounded-full border border-slate-300 text-slate-400 hover:text-slate-600 flex items-center justify-center text-xs"
+                className="w-5 h-5 rounded-full border border-slate-300 text-slate-400 hover:text-slate-600 flex items-center justify-center"
+                aria-label="Xóa điểm đến"
               >
-                ✕
+                <X className="w-3 h-3" />
               </button>
             )}
 
@@ -328,7 +340,7 @@ export default function HotelSearchWidget({
                   >
                     <div className="flex items-center gap-3">
                       <div className="w-7 h-7 rounded-lg bg-blue-50 text-[#005baa] flex items-center justify-center flex-shrink-0">
-                        <i className={`fa-solid ${dest.icon} text-xs`}></i>
+                        <DynamicIcon name={dest.icon} className="w-3.5 h-3.5" />
                       </div>
                       <div>
                         <span className="font-bold text-slate-800 block text-sm">
@@ -351,7 +363,7 @@ export default function HotelSearchWidget({
           {/* Box 2: Date Picker Group (Col 6 to 10) */}
           <div className="lg:col-span-5 border border-slate-200 rounded-full bg-slate-50/70 hover:bg-white hover:border-[#005baa] transition flex items-center px-4 py-2 relative z-20">
             <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center shadow-xs text-slate-400 mr-2.5 flex-shrink-0">
-              <i className="fa-regular fa-calendar-days text-sm text-[#005baa]"></i>
+              <CalendarDays className="w-4 h-4 text-[#005baa]" />
             </div>
 
             {/* Nhận phòng */}
@@ -396,7 +408,7 @@ export default function HotelSearchWidget({
               onClick={handleSearchSubmit}
               className="w-full h-[52px] bg-[#005baa] hover:bg-[#004888] active:scale-[0.99] text-white font-bold rounded-full shadow-lg shadow-blue-500/20 flex items-center justify-center gap-2 transition duration-200 text-sm tracking-wide"
             >
-              <i className="fa-solid fa-magnifying-glass text-sm"></i>
+              <Search className="w-4 h-4" />
               <span>Tìm kiếm</span>
             </button>
           </div>

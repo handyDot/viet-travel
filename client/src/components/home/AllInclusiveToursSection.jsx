@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { Link } from "react-router-dom";
+import { ArrowRight, Clock, MapPin } from "lucide-react";
 import {
   HorizontalCarousel,
   CAROUSEL_CARD_CLASS,
@@ -102,7 +102,7 @@ export default function AllInclusiveToursSection({
           className="inline-flex items-center gap-2 text-brand-blue hover:text-brand-darkBlue font-bold text-sm bg-blue-50 px-4 py-2 rounded-full border border-blue-200 hover:border-blue-300 transition cursor-pointer"
         >
           <span>Xem tất cả</span>
-          <i className="fa-solid fa-arrow-right text-xs"></i>
+          <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>
 
@@ -168,7 +168,7 @@ export default function AllInclusiveToursSection({
                 title={tour.title}
                 metaLeft={
                   <>
-                    <i className="fa-solid fa-location-dot text-slate-400"></i>
+                    <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     <span className="truncate">
                       {tour.departure || tour.location}
                     </span>
@@ -176,7 +176,7 @@ export default function AllInclusiveToursSection({
                 }
                 metaRight={
                   <>
-                    <i className="fa-regular fa-clock text-slate-400"></i>
+                    <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     <span>{tour.duration}</span>
                   </>
                 }

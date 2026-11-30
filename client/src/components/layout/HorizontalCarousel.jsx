@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect, useCallback } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 /** Shared width classes ensuring 4 full cards fit per row on desktop with peek on mobile. */
 export const CAROUSEL_CARD_CLASS =
@@ -55,7 +56,7 @@ export default function HorizontalCarousel({
           aria-label="Cuộn sang trái"
           className="hidden sm:flex absolute left-0 top-1/2 -translate-y-1/2 -translate-x-3 lg:-translate-x-4 z-10 w-10 h-10 rounded-full bg-white/95 hover:bg-white text-slate-700 hover:text-brand-blue border border-slate-200 shadow-lg items-center justify-center transition cursor-pointer"
         >
-          <i className="fa-solid fa-chevron-left text-sm"></i>
+          <ChevronLeft className="w-4 h-4" />
         </button>
       )}
 
@@ -74,7 +75,7 @@ export default function HorizontalCarousel({
           aria-label="Cuộn sang phải"
           className="hidden sm:flex absolute right-0 top-1/2 -translate-y-1/2 translate-x-3 lg:translate-x-4 z-10 w-10 h-10 rounded-full bg-white/95 hover:bg-white text-slate-700 hover:text-brand-blue border border-slate-200 shadow-lg items-center justify-center transition cursor-pointer"
         >
-          <i className="fa-solid fa-chevron-right text-sm"></i>
+          <ChevronRight className="w-4 h-4" />
         </button>
       )}
     </div>

@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   RefreshCw,
 } from "lucide-react";
+import { DynamicIcon } from "../../layout";
 import {
   PRESET_TONES,
   PRESET_GRADIENTS,
@@ -261,7 +262,7 @@ export default function BannerFormModal({
                               : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
                           }`}
                         >
-                          <i className={`fa-solid ${p.icon} text-xs`} />
+                          <DynamicIcon name={p.icon} className="w-3.5 h-3.5" />
                           <span>{p.label}</span>
                         </button>
                       ))}

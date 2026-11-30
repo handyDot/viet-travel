@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Plus, Eye, Edit3, Trash2, PhoneCall } from "lucide-react";
+import { DynamicIcon } from "../../layout";
 import TourQuickViewModal from "../../tour/TourQuickViewModal";
 import BannerFormModal from "./BannerFormModal";
 import {
@@ -138,8 +139,9 @@ export default function BannersTab({
                 <div className="flex items-center justify-between gap-2 mb-2.5">
                   <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                     <span className="inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-black px-3 py-1 rounded-full text-[11px] uppercase tracking-wider shadow">
-                      <i
-                        className={`fa-solid ${banner.badgeIcon || "fa-bolt"} text-[10px]`}
+                      <DynamicIcon
+                        name={banner.badgeIcon || "fa-bolt"}
+                        className="w-3 h-3"
                       />
                       <span className="truncate">{banner.badge}</span>
                     </span>

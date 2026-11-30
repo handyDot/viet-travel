@@ -1,5 +1,19 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  AlertTriangle,
+  BedDouble,
+  Check,
+  ChevronUp,
+  Hotel,
+  MapPin,
+  Phone,
+  Search,
+  SlidersHorizontal,
+  Star,
+  User,
+  X,
+} from 'lucide-react';
 import HotelSearchWidget from './HotelSearchWidget';
 
 // Bản đồ ảnh đại diện các thành phố / điểm đến nổi tiếng
@@ -197,7 +211,7 @@ export default function HotelSearchResultsView({
   const destHeroImg = DESTINATION_HERO_IMAGES[currentParams.destination] || 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80';
 
   return (
-    <div className="bg-[#f8fafc] min-h-screen pb-16 font-sans">
+    <div className="bg-[#f8fafc] min-h-screen pb-16">
       {/* 1. TOP BREADCRUMBS */}
       <div className="bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
@@ -264,7 +278,7 @@ export default function HotelSearchResultsView({
               {/* Filter Header */}
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2 text-slate-800 font-bold text-sm">
-                  <i className="fa-solid fa-sliders text-slate-500"></i>
+                  <SlidersHorizontal className="w-4 h-4 text-slate-500" />
                   <span>Bộ lọc</span>
                 </div>
                 <button
@@ -284,11 +298,11 @@ export default function HotelSearchResultsView({
                   className="w-full flex items-center justify-between text-xs font-bold text-slate-800 mb-2.5"
                 >
                   <span>Loại hình chỗ ở</span>
-                  <i
-                    className={`fa-solid fa-chevron-up text-[10px] text-slate-400 transition-transform ${
+                  <ChevronUp
+                    className={`w-3.5 h-3.5 text-slate-400 transition-transform ${
                       !isTypeFilterOpen ? 'rotate-180' : ''
                     }`}
-                  ></i>
+                  />
                 </button>
 
                 {isTypeFilterOpen && (
@@ -372,11 +386,11 @@ export default function HotelSearchResultsView({
                   className="w-full flex items-center justify-between text-xs font-bold text-slate-800 mb-2.5"
                 >
                   <span>Hạng sao</span>
-                  <i
-                    className={`fa-solid fa-chevron-up text-[10px] text-slate-400 transition-transform ${
+                  <ChevronUp
+                    className={`w-3.5 h-3.5 text-slate-400 transition-transform ${
                       !isStarFilterOpen ? 'rotate-180' : ''
                     }`}
-                  ></i>
+                  />
                 </button>
 
                 {isStarFilterOpen && (
@@ -389,9 +403,9 @@ export default function HotelSearchResultsView({
                           onChange={() => toggleStar(star)}
                           className="w-4 h-4 rounded text-[#005baa] focus:ring-[#005baa] border-slate-300"
                         />
-                        <span className="flex items-center text-amber-400 text-[11px] gap-0.5">
+                        <span className="flex items-center text-amber-400 gap-0.5">
                           {Array.from({ length: star }).map((_, i) => (
-                            <i key={i} className="fa-solid fa-star"></i>
+                            <Star key={i} className="w-3 h-3 fill-amber-400 text-amber-400" />
                           ))}
                         </span>
                         <span className="text-slate-600 font-medium text-xs">
@@ -411,11 +425,11 @@ export default function HotelSearchResultsView({
                   className="w-full flex items-center justify-between text-xs font-bold text-slate-800 mb-2.5"
                 >
                   <span>Khoảng giá mỗi đêm</span>
-                  <i
-                    className={`fa-solid fa-chevron-up text-[10px] text-slate-400 transition-transform ${
+                  <ChevronUp
+                    className={`w-3.5 h-3.5 text-slate-400 transition-transform ${
                       !isPriceFilterOpen ? 'rotate-180' : ''
                     }`}
-                  ></i>
+                  />
                 </button>
 
                 {isPriceFilterOpen && (
@@ -478,7 +492,7 @@ export default function HotelSearchResultsView({
               {/* White floating pill badge */}
               <div className="bg-white/95 backdrop-blur-sm rounded-full py-2.5 px-4 sm:px-6 flex items-center gap-3.5 shadow-md border border-white/50 max-w-xl">
                 <div className="w-8 h-8 rounded-full bg-blue-50 text-[#005baa] flex items-center justify-center flex-shrink-0">
-                  <i className="fa-solid fa-bed text-sm"></i>
+                  <BedDouble className="w-4 h-4" />
                 </div>
                 <div>
                   <h2 className="text-base font-extrabold text-slate-900 leading-tight">
@@ -499,7 +513,7 @@ export default function HotelSearchResultsView({
                 onClick={() => setIsEditingSearch(!isEditingSearch)}
                 className="bg-white/90 hover:bg-white text-slate-800 text-xs font-bold px-4 py-2.5 rounded-full shadow-sm hover:shadow transition flex items-center gap-1.5"
               >
-                <i className="fa-solid fa-magnifying-glass text-slate-500 text-xs"></i>
+                <Search className="w-3.5 h-3.5 text-slate-500" />
                 <span>Đổi tìm kiếm</span>
               </button>
             </div>
@@ -532,7 +546,7 @@ export default function HotelSearchResultsView({
             {/* ERROR MESSAGE IF ANY */}
             {error && (
               <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl text-xs flex items-center gap-2">
-                <i className="fa-solid fa-triangle-exclamation text-red-500"></i>
+                <AlertTriangle className="w-4 h-4 text-red-500 shrink-0" />
                 <span>{error}</span>
                 <button
                   type="button"
@@ -589,9 +603,9 @@ export default function HotelSearchResultsView({
                       loading="lazy"
                     />
                     {/* Stars in ảnh */}
-                    <div className="absolute bottom-2 left-2 bg-black/60 backdrop-blur-xs px-2 py-0.5 rounded text-amber-400 text-xs flex items-center gap-0.5">
+                    <div className="absolute bottom-2 left-2 bg-black/60 backdrop-blur-xs px-2 py-0.5 rounded text-amber-400 flex items-center gap-0.5">
                       {Array.from({ length: hotel.stars || 4 }).map((_, i) => (
-                        <i key={i} className="fa-solid fa-star text-[10px]"></i>
+                        <Star key={i} className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
                       ))}
                     </div>
                   </Link>
@@ -612,7 +626,7 @@ export default function HotelSearchResultsView({
                             </h4>
                           </Link>
                           <p className="text-xs text-slate-500 flex items-center gap-1.5 mt-1">
-                            <i className="fa-solid fa-location-dot text-[#005baa]"></i>
+                            <MapPin className="w-3.5 h-3.5 text-[#005baa] shrink-0" />
                             <span>{hotel.shortAddress || hotel.city}</span>
                             <span className="text-slate-300">•</span>
                             <span className="text-slate-400 text-[11px] truncate max-w-xs">
@@ -684,7 +698,7 @@ export default function HotelSearchResultsView({
               {/* EMPTY STATE */}
               {!loading && filteredHotels.length === 0 && (
                 <div className="bg-white rounded-2xl p-12 text-center border border-slate-200">
-                  <i className="fa-solid fa-hotel text-4xl text-slate-300 mb-3 block"></i>
+                  <Hotel className="w-10 h-10 text-slate-300 mb-3 mx-auto" />
                   <p className="font-bold text-slate-700 text-sm">
                     Không tìm thấy khách sạn hoặc resort nào tại &quot;{currentParams.destination}&quot;
                   </p>
@@ -720,10 +734,10 @@ export default function HotelSearchResultsView({
       {/* FLOATING CALL BUTTON */}
       <a
         href="tel:1800646888"
-        className="fixed bottom-6 right-6 w-12 h-12 rounded-full bg-[#005baa] hover:bg-[#004888] text-white flex items-center justify-center shadow-2xl hover:scale-110 transition-transform z-50"
+        className="fixed bottom-6 left-6 w-12 h-12 rounded-full bg-[#005baa] hover:bg-[#004888] text-white flex items-center justify-center shadow-2xl hover:scale-110 transition-transform z-40"
         title="Tổng đài hỗ trợ 24/7: 1800 646 888"
       >
-        <i className="fa-solid fa-phone text-lg"></i>
+        <Phone className="w-5 h-5" />
       </a>
 
       {/* MODAL CHI TIẾT KHÁCH SẠN & ĐẶT PHÒNG */}
@@ -733,9 +747,10 @@ export default function HotelSearchResultsView({
             <button
               type="button"
               onClick={() => setSelectedHotelDetail(null)}
-              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center text-sm font-bold"
+              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center"
+              aria-label="Đóng"
             >
-              ✕
+              <X className="w-4 h-4" />
             </button>
 
             {/* Header Modal */}
@@ -753,7 +768,7 @@ export default function HotelSearchResultsView({
                   {selectedHotelDetail.name}
                 </h3>
                 <p className="text-xs text-slate-500 flex items-center gap-1 mt-1">
-                  <i className="fa-solid fa-location-dot text-[#005baa]"></i>
+                  <MapPin className="w-3.5 h-3.5 text-[#005baa] shrink-0" />
                   {selectedHotelDetail.address}
                 </p>
                 <div className="flex items-center gap-2 mt-2">
@@ -780,10 +795,14 @@ export default function HotelSearchResultsView({
                   >
                     <div>
                       <p className="font-bold text-slate-900 text-sm">{room.name}</p>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        <i className="fa-solid fa-bed text-slate-400 mr-1"></i> {room.bed}
-                        <span className="mx-2 text-slate-300">•</span>
-                        <i className="fa-solid fa-user text-slate-400 mr-1"></i> {room.capacity}
+                      <p className="text-xs text-slate-500 mt-0.5 flex items-center flex-wrap gap-x-2">
+                        <span className="inline-flex items-center gap-1">
+                          <BedDouble className="w-3.5 h-3.5 text-slate-400" /> {room.bed}
+                        </span>
+                        <span className="text-slate-300">•</span>
+                        <span className="inline-flex items-center gap-1">
+                          <User className="w-3.5 h-3.5 text-slate-400" /> {room.capacity}
+                        </span>
                       </p>
                       <span className="inline-block mt-1 text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded font-medium">
                         ✓ Miễn phí hủy phòng trước 24h
@@ -835,7 +854,7 @@ export default function HotelSearchResultsView({
                     key={i}
                     className="text-xs text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full flex items-center gap-1"
                   >
-                    <i className="fa-solid fa-check text-emerald-600 text-[10px]"></i>
+                    <Check className="w-3 h-3 text-emerald-600" />
                     {amenity}
                   </span>
                 ))}

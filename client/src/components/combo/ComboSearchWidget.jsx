@@ -1,4 +1,17 @@
 import React, { useState, useRef, useEffect } from "react";
+import {
+  Bus,
+  CalendarDays,
+  Check,
+  Flame,
+  Hotel,
+  Layers,
+  MapPin,
+  PlaneTakeoff,
+  Search,
+  X,
+} from "lucide-react";
+import { DynamicIcon } from "../layout";
 
 // Danh sách các điểm khởi hành
 const POPULAR_DEPARTURES = [
@@ -107,7 +120,7 @@ export default function ComboSearchWidget({
               : "bg-white/90 hover:bg-white text-slate-700 border border-slate-200/80"
           }`}
         >
-          <i className="fa-solid fa-layer-group text-[11px]"></i>
+          <Layers className="w-3.5 h-3.5" />
           <span>Tất cả Combo</span>
         </button>
         <button
@@ -119,7 +132,7 @@ export default function ComboSearchWidget({
               : "bg-white/90 hover:bg-white text-slate-700 border border-slate-200/80"
           }`}
         >
-          <i className="fa-solid fa-plane-departure text-[11px]"></i>
+          <PlaneTakeoff className="w-3.5 h-3.5" />
           <span>Vé máy bay + Khách sạn</span>
         </button>
         <button
@@ -131,7 +144,7 @@ export default function ComboSearchWidget({
               : "bg-white/90 hover:bg-white text-slate-700 border border-slate-200/80"
           }`}
         >
-          <i className="fa-solid fa-van-shuttle text-[11px]"></i>
+          <Bus className="w-3.5 h-3.5" />
           <span>Xe Limousine + Khách sạn</span>
         </button>
       </div>
@@ -165,7 +178,7 @@ export default function ComboSearchWidget({
               className="group bg-slate-50 hover:bg-slate-100/90 rounded-full px-4 py-2.5 cursor-pointer flex items-center gap-3 transition-colors border border-transparent hover:border-slate-200"
             >
               <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-slate-500 shadow-sm flex-shrink-0 group-hover:text-blue-600 transition-colors">
-                <i className="fa-solid fa-location-dot text-sm"></i>
+                <MapPin className="w-4 h-4" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="text-[11px] font-medium text-slate-500 leading-tight">
@@ -184,7 +197,7 @@ export default function ComboSearchWidget({
                   }}
                   className="w-5 h-5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-500 flex items-center justify-center text-xs flex-shrink-0 transition-colors"
                 >
-                  <i className="fa-solid fa-xmark"></i>
+                  <X className="w-3 h-3" />
                 </button>
               )}
             </div>
@@ -217,7 +230,7 @@ export default function ComboSearchWidget({
                         </div>
                       </div>
                       {departure === item.name && (
-                        <i className="fa-solid fa-check text-blue-600 text-xs"></i>
+                        <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                       )}
                     </button>
                   ))}
@@ -236,7 +249,7 @@ export default function ComboSearchWidget({
               className="group bg-slate-50 hover:bg-slate-100/90 rounded-full px-4 py-2.5 cursor-pointer flex items-center gap-3 transition-colors border border-transparent hover:border-slate-200"
             >
               <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-slate-500 shadow-sm flex-shrink-0 group-hover:text-blue-600 transition-colors">
-                <i className="fa-solid fa-hotel text-sm"></i>
+                <Hotel className="w-4 h-4" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="text-[11px] font-medium text-slate-500 leading-tight">
@@ -262,7 +275,7 @@ export default function ComboSearchWidget({
                   }}
                   className="w-5 h-5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-500 flex items-center justify-center text-xs flex-shrink-0 transition-colors"
                 >
-                  <i className="fa-solid fa-xmark"></i>
+                  <X className="w-3 h-3" />
                 </button>
               )}
             </div>
@@ -271,7 +284,7 @@ export default function ComboSearchWidget({
             {showDestDropdown && (
               <div className="absolute top-full left-0 mt-2 w-80 bg-white rounded-2xl shadow-2xl border border-slate-100 p-3 z-50 animate-in fade-in zoom-in-95 duration-150">
                 <div className="relative mb-2">
-                  <i className="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
                   <input
                     type="text"
                     value={destSearchInput}
@@ -299,7 +312,7 @@ export default function ComboSearchWidget({
                     }`}
                   >
                     <span>Tất cả điểm đến</span>
-                    {!destination && <i className="fa-solid fa-check text-blue-600"></i>}
+                    {!destination && <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />}
                   </button>
                   {filteredDestinations.map((dest, idx) => (
                     <button
@@ -317,7 +330,7 @@ export default function ComboSearchWidget({
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
-                        <i className={`fa-solid ${dest.icon} text-slate-400 text-xs w-4`}></i>
+                        <DynamicIcon name={dest.icon} className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                         <div>
                           <div className="text-xs font-semibold">{dest.name}</div>
                           <div className="text-[10px] text-slate-400">
@@ -326,7 +339,7 @@ export default function ComboSearchWidget({
                         </div>
                       </div>
                       {destination === dest.name && (
-                        <i className="fa-solid fa-check text-blue-600 text-xs"></i>
+                        <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                       )}
                     </button>
                   ))}
@@ -339,7 +352,7 @@ export default function ComboSearchWidget({
           <div className="relative">
             <div className="group bg-slate-50 hover:bg-slate-100/90 rounded-full px-4 py-2.5 flex items-center gap-3 transition-colors border border-transparent hover:border-slate-200">
               <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-slate-500 shadow-sm flex-shrink-0 group-hover:text-blue-600 transition-colors">
-                <i className="fa-regular fa-calendar-days text-sm"></i>
+                <CalendarDays className="w-4 h-4" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="text-[11px] font-medium text-slate-500 leading-tight">
@@ -370,7 +383,7 @@ export default function ComboSearchWidget({
           onClick={handleSearchSubmit}
           className="w-full lg:w-auto bg-[#0055d4] hover:bg-blue-700 active:bg-blue-800 text-white font-bold px-7 py-3 rounded-full flex items-center justify-center gap-2 shadow-lg shadow-blue-500/25 transition-all hover:scale-[1.02] flex-shrink-0"
         >
-          <i className="fa-solid fa-magnifying-glass text-sm"></i>
+          <Search className="w-4 h-4" />
           <span className="text-sm">Tìm kiếm</span>
         </button>
       </div>
@@ -393,7 +406,7 @@ export default function ComboSearchWidget({
 
         <div className="relative z-10 w-full max-w-6xl mx-auto text-center space-y-6">
           <div className="inline-flex items-center gap-2 bg-rose-500/90 backdrop-blur-md px-4 py-1.5 rounded-full border border-rose-300/40 text-white text-xs font-bold tracking-wide uppercase shadow-lg">
-            <i className="fa-solid fa-fire text-yellow-300"></i>
+            <Flame className="w-3.5 h-3.5 text-yellow-300" />
             Combo Vé Máy Bay & Khách Sạn 4-5 Sao Ưu Đãi Tới 35%
           </div>
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight drop-shadow-md">

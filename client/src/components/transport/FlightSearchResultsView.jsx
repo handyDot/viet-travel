@@ -1,4 +1,19 @@
 import React, { useState, useMemo } from 'react';
+import {
+  ArrowLeft,
+  ChevronUp,
+  CloudMoon,
+  CloudSun,
+  Luggage,
+  Moon,
+  Phone,
+  Plane,
+  Search,
+  SlidersHorizontal,
+  Sun,
+  Tag,
+  Ticket,
+} from 'lucide-react';
 import FlightSearchWidget from './FlightSearchWidget';
 
 // Danh sách dữ liệu chuyến bay mẫu phong phú (Mock Data)
@@ -301,7 +316,7 @@ export default function FlightSearchResultsView({
   };
 
   return (
-    <div className="bg-[#f8fafc] min-h-screen pb-20 font-sans text-slate-800 antialiased" data-purpose="flight-search-results">
+    <div className="bg-[#f8fafc] min-h-screen pb-20 text-slate-800 antialiased" data-purpose="flight-search-results">
       {/* 1. Breadcrumb Bar */}
       <div className="bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between text-xs text-slate-500">
@@ -332,7 +347,7 @@ export default function FlightSearchResultsView({
             onClick={onBackToHome}
             className="flex items-center gap-1 text-slate-500 hover:text-slate-800 transition"
           >
-            <i className="fa-solid fa-arrow-left text-xs"></i>
+            <ArrowLeft className="w-3.5 h-3.5" />
             <span>Về trang chủ</span>
           </button>
         </div>
@@ -380,10 +395,10 @@ export default function FlightSearchResultsView({
                 className="p-4 flex items-center justify-between cursor-pointer hover:bg-slate-50 transition border-b border-slate-100"
               >
                 <div className="flex items-center gap-2">
-                  <i className="fa-solid fa-plane text-[#005baa] text-sm"></i>
+                  <Plane className="w-4 h-4 text-[#005baa]" />
                   <span className="font-bold text-sm text-slate-900">TP HCM → Hà Nội</span>
                 </div>
-                <i className={`fa-solid fa-chevron-up text-xs text-slate-400 transition-transform ${!isItineraryExpanded ? 'rotate-180' : ''}`}></i>
+                <ChevronUp className={`w-4 h-4 text-slate-400 transition-transform ${!isItineraryExpanded ? 'rotate-180' : ''}`} />
               </div>
 
               {isItineraryExpanded && (
@@ -452,7 +467,7 @@ export default function FlightSearchResultsView({
               {/* Filter Header */}
               <div className="p-4 flex items-center justify-between border-b border-slate-100">
                 <div className="flex items-center gap-2">
-                  <i className="fa-solid fa-sliders text-[#005baa] text-sm"></i>
+                  <SlidersHorizontal className="w-4 h-4 text-[#005baa]" />
                   <span className="font-bold text-sm text-slate-900">Bộ lọc</span>
                 </div>
                 <button
@@ -471,18 +486,19 @@ export default function FlightSearchResultsView({
                   className="flex items-center justify-between cursor-pointer mb-3"
                 >
                   <span className="font-bold text-xs uppercase tracking-wider text-slate-700">Hãng bay</span>
-                  <i className={`fa-solid fa-chevron-up text-xs text-slate-400 transition-transform ${!isAirlineFilterExpanded ? 'rotate-180' : ''}`}></i>
+                  <ChevronUp className={`w-4 h-4 text-slate-400 transition-transform ${!isAirlineFilterExpanded ? 'rotate-180' : ''}`} />
                 </div>
 
                 {isAirlineFilterExpanded && (
                   <div className="space-y-2.5 text-xs">
                     {[
-                      { name: 'VIETRAVEL AIRLINES', logoColor: '#00438b', icon: 'fa-plane' },
-                      { name: 'VIETJET AIR', logoColor: '#ed1b24', icon: 'fa-jet-fighter' },
-                      { name: 'Sun PhuQuoc Airways', logoColor: '#f58220', icon: 'fa-sun' },
-                      { name: 'VIETNAM AIRLINES', logoColor: '#005baa', icon: 'fa-fan' }
+                      { name: 'VIETRAVEL AIRLINES', logoColor: '#00438b', Icon: Plane },
+                      { name: 'VIETJET AIR', logoColor: '#ed1b24', Icon: Plane },
+                      { name: 'Sun PhuQuoc Airways', logoColor: '#f58220', Icon: Sun },
+                      { name: 'VIETNAM AIRLINES', logoColor: '#005baa', Icon: Plane }
                     ].map(airline => {
                       const isChecked = selectedAirlines.includes(airline.name);
+                      const AirlineIcon = airline.Icon;
                       return (
                         <label
                           key={airline.name}
@@ -495,10 +511,10 @@ export default function FlightSearchResultsView({
                             className="w-4 h-4 rounded text-[#005baa] focus:ring-[#005baa] border-slate-300"
                           />
                           <div
-                            className="w-4 h-4 rounded-full flex items-center justify-center text-white text-[9px]"
+                            className="w-4 h-4 rounded-full flex items-center justify-center text-white"
                             style={{ backgroundColor: airline.logoColor }}
                           >
-                            <i className={`fa-solid ${airline.icon}`}></i>
+                            <AirlineIcon className="w-2.5 h-2.5" />
                           </div>
                           <span className="font-semibold text-slate-800 text-xs">{airline.name}</span>
                         </label>
@@ -520,18 +536,19 @@ export default function FlightSearchResultsView({
                       {selectedTimeSlots.length || 1}
                     </span>
                   </div>
-                  <i className={`fa-solid fa-chevron-up text-xs text-slate-400 transition-transform ${!isTimeFilterExpanded ? 'rotate-180' : ''}`}></i>
+                  <ChevronUp className={`w-4 h-4 text-slate-400 transition-transform ${!isTimeFilterExpanded ? 'rotate-180' : ''}`} />
                 </div>
 
                 {isTimeFilterExpanded && (
                   <div className="space-y-2.5 text-xs">
                     {[
-                      { id: 'early_morning', label: 'Sáng sớm (00:00 - 06:00)', icon: 'fa-moon' },
-                      { id: 'morning', label: 'Buổi sáng (06:00 - 12:00)', icon: 'fa-sun' },
-                      { id: 'afternoon', label: 'Buổi chiều (12:00 - 18:00)', icon: 'fa-cloud-sun' },
-                      { id: 'night', label: 'Buổi tối (18:00 - 24:00)', icon: 'fa-cloud-moon' }
+                      { id: 'early_morning', label: 'Sáng sớm (00:00 - 06:00)', Icon: Moon },
+                      { id: 'morning', label: 'Buổi sáng (06:00 - 12:00)', Icon: Sun },
+                      { id: 'afternoon', label: 'Buổi chiều (12:00 - 18:00)', Icon: CloudSun },
+                      { id: 'night', label: 'Buổi tối (18:00 - 24:00)', Icon: CloudMoon }
                     ].map(slot => {
                       const isChecked = selectedTimeSlots.includes(slot.id);
+                      const SlotIcon = slot.Icon;
                       return (
                         <label
                           key={slot.id}
@@ -543,7 +560,7 @@ export default function FlightSearchResultsView({
                             onChange={() => toggleTimeSlot(slot.id)}
                             className="w-4 h-4 rounded text-[#005baa] focus:ring-[#005baa] border-slate-300"
                           />
-                          <i className={`fa-solid ${slot.icon} text-slate-400 text-xs`}></i>
+                          <SlotIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                           <span className="text-slate-700">{slot.label}</span>
                         </label>
                       );
@@ -574,14 +591,14 @@ export default function FlightSearchResultsView({
             <div className="relative rounded-2xl overflow-hidden bg-gradient-to-r from-[#0a2347] via-[#0b2b57] to-[#103b75] text-white p-5 shadow-lg border border-blue-900/40">
               {/* Background Airplane graphic */}
               <div className="absolute right-0 top-0 bottom-0 w-1/3 opacity-25 pointer-events-none overflow-hidden flex items-center justify-end pr-4">
-                <i className="fa-solid fa-plane text-[130px] rotate-[-15deg] translate-x-6 text-white/40"></i>
+                <Plane className="w-32 h-32 -rotate-12 translate-x-6 text-white/40" />
               </div>
 
               {/* Top Row: Route & Info + "Đổi tìm kiếm" button */}
               <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-white/10">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-blue-300 text-lg shadow-inner">
-                    <i className="fa-solid fa-ticket"></i>
+                  <div className="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-blue-300 shadow-inner">
+                    <Ticket className="w-5 h-5" />
                   </div>
                   <div>
                     <h1 className="text-lg sm:text-xl font-black tracking-tight text-white flex items-center gap-2">
@@ -604,7 +621,7 @@ export default function FlightSearchResultsView({
                   }}
                   className="bg-white hover:bg-blue-50 text-[#005baa] font-bold text-xs px-4 py-2 rounded-full shadow-md transition-transform hover:scale-105 flex items-center gap-1.5 cursor-pointer"
                 >
-                  <i className="fa-solid fa-magnifying-glass text-xs"></i>
+                  <Search className="w-3.5 h-3.5" />
                   <span>Đổi tìm kiếm</span>
                 </button>
               </div>
@@ -672,7 +689,7 @@ export default function FlightSearchResultsView({
               <div className="bg-white rounded-2xl shadow-sm hover:shadow-md border border-slate-200/90 overflow-hidden transition relative">
                 {/* Top Badge: "Giá thấp nhất" */}
                 <div className="bg-blue-50 px-4 py-1.5 border-b border-blue-100 flex items-center gap-1.5 text-xs text-[#005baa] font-bold">
-                  <i className="fa-solid fa-tag text-xs"></i>
+                  <Tag className="w-3.5 h-3.5" />
                   <span>Giá thấp nhất</span>
                 </div>
 
@@ -691,7 +708,7 @@ export default function FlightSearchResultsView({
 
                     <div className="flex items-center gap-2 mt-2">
                       <span className="inline-flex items-center gap-1 bg-slate-100 text-slate-700 text-[11px] font-semibold px-2 py-0.5 rounded">
-                        <i className="fa-solid fa-suitcase text-slate-400"></i> 7kg
+                        <Luggage className="w-3 h-3 text-slate-400" /> 7kg
                       </span>
                     </div>
 
@@ -737,7 +754,7 @@ export default function FlightSearchResultsView({
                       <span className="text-[11px] text-slate-400 font-medium">Bay thẳng</span>
                       <div className="w-full flex items-center gap-1 my-1">
                         <div className="h-[2px] flex-1 border-t-2 border-dotted border-slate-300"></div>
-                        <i className="fa-solid fa-plane text-slate-400 text-xs rotate-90"></i>
+                        <Plane className="w-3.5 h-3.5 text-slate-400 rotate-45" />
                         <div className="h-[2px] flex-1 border-t-2 border-dotted border-slate-300"></div>
                       </div>
                       <span className="text-[11px] text-slate-500 font-semibold">2h 10m</span>
@@ -804,7 +821,7 @@ export default function FlightSearchResultsView({
 
                       <div className="flex items-center gap-2 mt-2">
                         <span className="inline-flex items-center gap-1 bg-slate-100 text-slate-700 text-[11px] font-semibold px-2 py-0.5 rounded">
-                          <i className="fa-solid fa-suitcase text-slate-400"></i> {flight.baggage}
+                          <Luggage className="w-3 h-3 text-slate-400" /> {flight.baggage}
                         </span>
                       </div>
 
@@ -848,7 +865,7 @@ export default function FlightSearchResultsView({
                         <span className="text-[11px] text-slate-400 font-medium">Bay thẳng</span>
                         <div className="w-full flex items-center gap-1 my-1">
                           <div className="h-[2px] flex-1 border-t-2 border-dotted border-slate-300"></div>
-                          <i className="fa-solid fa-plane text-slate-400 text-xs rotate-90"></i>
+                          <Plane className="w-3.5 h-3.5 text-slate-400 rotate-45" />
                           <div className="h-[2px] flex-1 border-t-2 border-dotted border-slate-300"></div>
                         </div>
                         <span className="text-[11px] text-slate-500 font-semibold">{flight.duration}</span>
@@ -888,13 +905,13 @@ export default function FlightSearchResultsView({
         </div>
       </div>
 
-      {/* Floating Support Button (Exact match with Image 2 Bottom Right) */}
+      {/* Floating Support Button */}
       <a
         href="tel:19001808"
-        className="fixed bottom-8 right-8 z-40 w-14 h-14 rounded-full bg-[#005baa] hover:bg-blue-700 active:scale-95 text-white flex items-center justify-center shadow-2xl transition-transform hover:scale-110"
+        className="fixed bottom-6 left-6 z-40 w-14 h-14 rounded-full bg-[#005baa] hover:bg-blue-700 active:scale-95 text-white flex items-center justify-center shadow-2xl transition-transform hover:scale-110"
         title="Hotline hỗ trợ đặt vé 24/7"
       >
-        <i className="fa-solid fa-phone text-xl animate-pulse"></i>
+        <Phone className="w-5 h-5 animate-pulse" />
       </a>
 
       {/* Detail Modal: Giá vé / Lịch trình / Hành lý */}
@@ -1000,7 +1017,7 @@ export default function FlightSearchResultsView({
             {detailModal.tab === 'baggage' && (
               <div className="space-y-3 text-xs">
                 <div className="flex items-start gap-2 bg-blue-50 p-3 rounded-xl border border-blue-100 text-blue-900">
-                  <i className="fa-solid fa-suitcase-rolling text-base mt-0.5 text-[#005baa]"></i>
+                  <Luggage className="w-4 h-4 mt-0.5 text-[#005baa] shrink-0" />
                   <div>
                     <strong className="block font-bold">Hành lý xách tay: {detailModal.flight.baggage}</strong>
                     <span className="text-[11px] text-blue-700">Kích thước tối đa: 56cm x 36cm x 23cm</span>

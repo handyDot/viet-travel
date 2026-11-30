@@ -4,7 +4,6 @@ import {
   MapPin,
   CalendarCheck,
   Star,
-  Sparkles,
   Compass,
   Building2,
   ArrowRight,
@@ -17,7 +16,6 @@ import {
 } from "../components/layout";
 
 export default function DestinationDetailPage({
-  onOpenAiItinerary,
   onBookTour,
   onBookHotel,
 }) {
@@ -168,19 +166,6 @@ export default function DestinationDetailPage({
                     </div>
                   )}
               </div>
-
-              {onOpenAiItinerary && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onOpenAiItinerary(destination.province || destination.name)
-                  }
-                  className="w-full py-3.5 px-5 rounded-2xl bg-brand-blue hover:bg-brand-darkBlue text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <Sparkles className="w-4 h-4 text-amber-300" />
-                  <span>Sinh lịch trình AI cho {destination.name}</span>
-                </button>
-              )}
             </div>
           </div>
 

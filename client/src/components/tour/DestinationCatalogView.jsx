@@ -1,5 +1,16 @@
 import React, { useState, useEffect } from "react";
 import {
+  AlertTriangle,
+  CalendarCheck,
+  Filter,
+  Hotel,
+  MapPin,
+  MapPinned,
+  RotateCcw,
+  Search,
+  Star,
+} from "lucide-react";
+import {
   HorizontalCarousel,
   CAROUSEL_CARD_CLASS,
   LayeredPromoCard,
@@ -130,7 +141,7 @@ export default function DestinationCatalogView({
                 : "text-slate-600 hover:text-brand-blue"
             }`}
           >
-            <i className="fa-solid fa-map-location-dot"></i>
+            <MapPinned className="w-3.5 h-3.5" />
             <span>Địa Điểm Du Lịch ({destinations.length})</span>
           </button>
           <button
@@ -142,7 +153,7 @@ export default function DestinationCatalogView({
                 : "text-slate-600 hover:text-brand-blue"
             }`}
           >
-            <i className="fa-solid fa-hotel"></i>
+            <Hotel className="w-3.5 h-3.5" />
             <span>Khách Sạn & Resort ({hotels.length})</span>
           </button>
         </div>
@@ -156,7 +167,7 @@ export default function DestinationCatalogView({
         >
           {/* Ô tìm kiếm từ khóa */}
           <div className="lg:col-span-4 relative">
-            <i className="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <Search className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               value={searchKeyword}
@@ -231,7 +242,7 @@ export default function DestinationCatalogView({
               type="submit"
               className="flex-1 py-2.5 px-3 bg-brand-blue hover:bg-brand-darkBlue text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5"
             >
-              <i className="fa-solid fa-filter text-xs"></i>
+              <Filter className="w-3.5 h-3.5" />
               <span>Lọc API</span>
             </button>
             <button
@@ -245,7 +256,7 @@ export default function DestinationCatalogView({
               className="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs transition"
               title="Đặt lại bộ lọc"
             >
-              <i className="fa-solid fa-rotate-left"></i>
+              <RotateCcw className="w-3.5 h-3.5" />
             </button>
           </div>
         </form>
@@ -261,7 +272,7 @@ export default function DestinationCatalogView({
         </div>
       ) : error ? (
         <div className="py-12 px-6 bg-red-50 border border-red-200 rounded-2xl text-center text-red-700 text-xs">
-          <i className="fa-solid fa-triangle-exclamation text-2xl mb-2"></i>
+          <AlertTriangle className="w-6 h-6 mx-auto mb-2" />
           <p className="font-bold">Không thể tải dữ liệu từ Catalog Service</p>
           <p className="mt-1">{error}</p>
           <button
@@ -297,20 +308,20 @@ export default function DestinationCatalogView({
               }
               bottomLeftOverlay={
                 <span className="inline-flex items-center gap-1 bg-emerald-50/95 text-emerald-800 border border-emerald-200 text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-xs">
-                  <i className="fa-solid fa-star text-amber-500 text-[10px]"></i>
+                  <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
                   <span>{dest.rating || 5.0}</span>
                 </span>
               }
               title={dest.name}
               metaLeft={
                 <>
-                  <i className="fa-solid fa-location-dot text-slate-400"></i>
+                  <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   <span className="truncate">{dest.province || dest.region || "Việt Nam"}</span>
                 </>
               }
               metaRight={
                 <>
-                  <i className="fa-regular fa-calendar-check text-slate-400"></i>
+                  <CalendarCheck className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   <span>{dest.bestSeason || "Quanh năm"}</span>
                 </>
               }
@@ -359,14 +370,14 @@ export default function DestinationCatalogView({
               }
               bottomLeftOverlay={
                 <span className="inline-flex items-center gap-1 bg-emerald-50/95 text-emerald-800 border border-emerald-200 text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-xs">
-                  <i className="fa-solid fa-star text-amber-500 text-[10px]"></i>
+                  <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
                   <span>{hotel.stars || 5} sao</span>
                 </span>
               }
               title={hotel.name}
               metaLeft={
                 <>
-                  <i className="fa-solid fa-location-dot text-slate-400"></i>
+                  <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   <span className="truncate">{hotel.address || hotel.shortAddress || hotel.city || "Việt Nam"}</span>
                 </>
               }

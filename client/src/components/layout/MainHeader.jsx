@@ -1,14 +1,34 @@
-import React from "react";
+import React, { useState, useRef, useEffect } from "react";
+import {
+  ArrowRight,
+  BadgeCheck,
+  Briefcase,
+  ChevronDown,
+  ChevronUp,
+  Compass,
+  Flame,
+  Hotel,
+  Lock,
+  LogOut,
+  Luggage,
+  MapPin,
+  Menu,
+  Plane,
+  Search,
+  ShieldCheck,
+  ShoppingCart,
+  User,
+} from "lucide-react";
+
+const CITIES = ["TP. Hồ Chí Minh", "Hà Nội", "Đà Nẵng", "Cần Thơ"];
 
 export default function MainHeader({
   searchTerm,
   onSearchChange,
   bookingCount = 0,
   onOpenBookings,
-  onOpenAiAssistant,
   selectedCity,
   onSelectCity,
-  onOpenRoleSwitcher,
   currentUser,
   onOpenAuth,
   onLogout,
@@ -21,36 +41,96 @@ export default function MainHeader({
   onNavigateAdmin,
   currentPath = "#catalog-section",
 }) {
+  const [showAccountMenu, setShowAccountMenu] = useState(false);
+  const [showServiceMenu, setShowServiceMenu] = useState(false);
+  const accountMenuRef = useRef(null);
+  const serviceMenuRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        accountMenuRef.current &&
+        !accountMenuRef.current.contains(event.target)
+      ) {
+        setShowAccountMenu(false);
+      }
+      if (
+        serviceMenuRef.current &&
+        !serviceMenuRef.current.contains(event.target)
+      ) {
+        setShowServiceMenu(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setShowAccountMenu(false);
+        setShowServiceMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
   const menuItems = [
     {
       id: "tours",
       label: "Tour du lịch",
-      icon: "fa-compass",
+      description: "Tour trọn gói trong & ngoài nước",
+      Icon: Compass,
       href: "#tours",
     },
     {
       id: "hotels",
       label: "Khách sạn & Resort",
-      icon: "fa-hotel",
+      description: "Lưu trú cao cấp, giá ưu đãi",
+      Icon: Hotel,
       href: "#hotels",
     },
     {
       id: "transport",
       label: "Vé máy bay & Xe",
-      icon: "fa-plane",
+      description: "Đặt vé nhanh, linh hoạt giờ bay",
+      Icon: Plane,
       href: "#transport",
     },
     {
       id: "combos",
       label: "Combo Tiết kiệm",
-      icon: "fa-suitcase-rolling",
+      description: "Trọn gói vé + phòng tiết kiệm tới 25%",
+      Icon: Luggage,
       href: "#combos",
     },
   ];
 
-  // Xử lý click chuyển tab và cuộn trang mượt mà
+  const isItemActive = (item) =>
+    currentPath === item.href ||
+    (currentPath === "FLIGHTS" && item.id === "transport") ||
+    (currentPath === "HOTELS" && item.id === "hotels") ||
+    (currentPath === "TOURS" && item.id === "tours") ||
+    (currentPath === "COMBOS" && item.id === "combos");
+
+  const scrollToHomeSection = (selectors) => {
+    onNavigateHome && onNavigateHome();
+    setTimeout(() => {
+      for (const selector of selectors) {
+        const el =
+          document.getElementById(selector) || document.querySelector(selector);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth" });
+          break;
+        }
+      }
+    }, 50);
+  };
+
+  // Xử lý click điều hướng từ dropdown MENU
   const handleItemClick = (e, item) => {
     e.preventDefault();
+    setShowServiceMenu(false);
     if (item.id === "transport") {
       onNavigateFlights && onNavigateFlights();
     } else if (item.id === "hotels") {
@@ -59,71 +139,61 @@ export default function MainHeader({
       if (onNavigateTours) {
         onNavigateTours();
       } else {
-        onNavigateHome && onNavigateHome();
-        setTimeout(() => {
-          const el =
-            document.getElementById("tours") ||
-            document.getElementById("catalog-section");
-          if (el) el.scrollIntoView({ behavior: "smooth" });
-        }, 50);
+        scrollToHomeSection(["tours", "catalog-section"]);
       }
     } else if (item.id === "combos") {
       if (onNavigateCombos) {
         onNavigateCombos();
       } else {
-        onNavigateHome && onNavigateHome();
-        setTimeout(() => {
-          const el =
-            document.getElementById("combos") ||
-            document.querySelector('[data-purpose="combos-section"]');
-          if (el) el.scrollIntoView({ behavior: "smooth" });
-        }, 50);
+        scrollToHomeSection(["combos", '[data-purpose="combos-section"]']);
       }
     }
   };
 
   const handlePromoClick = (e) => {
     e.preventDefault();
-    onNavigateHome && onNavigateHome();
-    setTimeout(() => {
-      const el =
-        document.getElementById("flash-sale") ||
-        document.querySelector('[data-purpose="flash-sale-section"]');
-      if (el) el.scrollIntoView({ behavior: "smooth" });
-    }, 50);
+    setShowServiceMenu(false);
+    scrollToHomeSection(["flash-sale", '[data-purpose="flash-sale-section"]']);
+  };
+
+  const toggleServiceMenu = () => {
+    setShowAccountMenu(false);
+    setShowServiceMenu((prev) => !prev);
+  };
+
+  const toggleAccountMenu = () => {
+    setShowServiceMenu(false);
+    setShowAccountMenu((prev) => !prev);
   };
 
   return (
-    <header className="bg-white sticky top-0 z-40 shadow-sm">
-      {/* Top Utility Bar */}
-      <div className="border-b border-slate-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
-          {/* Brand Logo */}
+    <header className="bg-white/95 backdrop-blur-md sticky top-0 z-40 border-b border-slate-200/80 shadow-xs">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-3 sm:gap-5">
+        {/* Cụm Trái: Brand Logo + Thanh tìm kiếm gọn */}
+        <div className="flex items-center gap-4 lg:gap-6 flex-1 min-w-0">
           <a
-            className="flex-shrink-0 flex items-center gap-2 cursor-pointer group"
+            className="flex-shrink-0 flex items-center gap-2.5 cursor-pointer group"
             href="#"
             onClick={(e) => {
               e.preventDefault();
               onNavigateHome && onNavigateHome();
             }}
           >
-            <div className="flex items-center gap-2">
-              <div className="w-10 h-10 rounded-xl bg-brand-blue flex items-center justify-center text-white font-black text-xl shadow-md group-hover:scale-105 transition-transform">
-                V
-              </div>
-              <div>
-                <span className="text-2xl font-black text-brand-blue tracking-tight block leading-none">
-                  VietVoyage
-                </span>
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                  travel.com.vn
-                </span>
-              </div>
+            <div className="w-10 h-10 rounded-xl bg-brand-blue flex items-center justify-center text-white font-black text-xl shadow-md group-hover:scale-105 transition-transform">
+              V
+            </div>
+            <div>
+              <span className="text-xl sm:text-2xl font-black text-brand-blue tracking-tight block leading-none">
+                VietVoyage
+              </span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                travel.com.vn
+              </span>
             </div>
           </a>
 
-          {/* Search Bar */}
-          <div className="flex-1 max-w-xl mx-4 hidden md:block">
+          {/* Search Bar gọn cạnh Logo (mẫu travel.com.vn) */}
+          <div className="hidden md:block flex-1 max-w-xs lg:max-w-sm">
             <div className="relative group">
               <input
                 type="text"
@@ -131,194 +201,337 @@ export default function MainHeader({
                 onChange={(e) =>
                   onSearchChange && onSearchChange(e.target.value)
                 }
-                placeholder="Tìm kiếm tour, điểm đến, khách sạn..."
-                className="w-full pl-11 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-full text-sm focus:outline-none focus:border-brand-blue focus:ring-1 focus:ring-brand-blue focus:bg-white transition-all text-slate-700 placeholder-slate-400"
+                placeholder="Tìm kiếm tour, điểm đến..."
+                className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-full text-sm focus:outline-none focus:border-brand-blue focus:ring-1 focus:ring-brand-blue focus:bg-white transition-all text-slate-700 placeholder-slate-400"
               />
-              <i className="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm group-focus-within:text-brand-blue transition-colors"></i>
+              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-brand-blue transition-colors" />
             </div>
           </div>
+        </div>
 
-          {/* Right Utilities */}
-          <div className="flex items-center gap-4 text-sm">
-            {/* Vùng Cài đặt chung: Chỉ còn Vị trí */}
-            <div className="items-center gap-1.5 cursor-pointer text-slate-700 hover:text-brand-blue font-medium hidden sm:flex transition-colors">
-              <i className="fa-solid fa-location-dot text-brand-red text-sm"></i>
-              <select
-                value={selectedCity || "TP. Hồ Chí Minh"}
-                onChange={(e) => onSelectCity && onSelectCity(e.target.value)}
-                className="bg-transparent border-none p-0 text-sm font-semibold cursor-pointer focus:ring-0 text-slate-700 hover:text-brand-blue transition-colors"
+        {/* Cụm Phải: Địa điểm + Dropdown MENU + Tài khoản + Giỏ hàng */}
+        <div className="flex items-center gap-2 sm:gap-3.5 flex-shrink-0 text-sm">
+          {/* Chọn địa điểm giữ gọn cạnh MENU */}
+          <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full hover:bg-slate-50 text-slate-700 hover:text-brand-blue font-medium transition-colors">
+            <MapPin className="w-4 h-4 text-brand-red shrink-0" />
+            <select
+              value={selectedCity || "TP. Hồ Chí Minh"}
+              onChange={(e) => onSelectCity && onSelectCity(e.target.value)}
+              aria-label="Chọn điểm khởi hành"
+              className="bg-transparent border-none p-0 text-sm font-semibold cursor-pointer focus:ring-0 focus:outline-none text-slate-700 hover:text-brand-blue transition-colors"
+            >
+              {CITIES.map((city) => (
+                <option key={city} value={city}>
+                  {city}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Dropdown MENU danh mục & Khuyến mãi Hot */}
+          <div className="relative" ref={serviceMenuRef}>
+            <button
+              type="button"
+              onClick={toggleServiceMenu}
+              aria-expanded={showServiceMenu}
+              aria-haspopup="menu"
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-bold tracking-wide transition-colors cursor-pointer select-none ${
+                showServiceMenu
+                  ? "bg-blue-50 text-brand-blue"
+                  : "text-slate-800 hover:bg-slate-50 hover:text-brand-blue"
+              }`}
+            >
+              <Menu className="w-4 h-4 sm:hidden" />
+              <span className="hidden sm:inline">MENU</span>
+              {showServiceMenu ? (
+                <ChevronUp className="w-4 h-4 text-brand-blue shrink-0 hidden sm:inline" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-slate-500 shrink-0 hidden sm:inline" />
+              )}
+            </button>
+
+            {showServiceMenu && (
+              <div
+                role="menu"
+                className="absolute right-0 top-full mt-3 w-72 bg-white rounded-2xl shadow-2xl border border-slate-200/80 z-50 p-2 animate-in fade-in zoom-in-95 duration-150"
               >
-                <option value="TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
-                <option value="Hà Nội">Hà Nội</option>
-                <option value="Đà Nẵng">Đà Nẵng</option>
-                <option value="Cần Thơ">Cần Thơ</option>
-              </select>
-            </div>
+                {/* Mũi tên chỉ lên nút MENU */}
+                <span
+                  aria-hidden="true"
+                  className="hidden sm:block absolute -top-2 right-6 w-3.5 h-3.5 bg-white border-l border-t border-slate-200/80 rotate-45"
+                />
 
-            {/* Đường phân cách */}
-            <div className="hidden sm:block h-6 w-px bg-slate-200 mx-1"></div>
+                <div className="px-3 pt-1.5 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Danh mục dịch vụ
+                </div>
 
-            {/* Vùng Cá nhân hóa: Giỏ hàng, Tài khoản, Vai trò */}
-            <div className="flex items-center gap-3">
-              {/* Cart Icon */}
+                <div className="space-y-0.5">
+                  {menuItems.map((item) => {
+                    const active = isItemActive(item);
+                    const NavIcon = item.Icon;
+                    return (
+                      <a
+                        key={item.id}
+                        href={item.href}
+                        role="menuitem"
+                        onClick={(e) => handleItemClick(e, item)}
+                        className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition cursor-pointer ${
+                          active
+                            ? "bg-blue-50 text-brand-blue"
+                            : "text-slate-700 hover:bg-slate-50 hover:text-brand-blue"
+                        }`}
+                      >
+                        <span
+                          className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                            active
+                              ? "bg-brand-blue text-white"
+                              : "bg-slate-100 text-slate-500"
+                          }`}
+                        >
+                          <NavIcon className="w-4 h-4" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div
+                            className={`text-sm leading-tight ${
+                              active ? "font-bold" : "font-semibold"
+                            }`}
+                          >
+                            {item.label}
+                          </div>
+                          <div className="text-[11px] text-slate-400 truncate mt-0.5">
+                            {item.description}
+                          </div>
+                        </div>
+                      </a>
+                    );
+                  })}
+                </div>
+
+                {/* Khuyến mãi Hot bên trong dropdown MENU */}
+                <div className="mt-2 pt-2 border-t border-slate-100">
+                  <a
+                    href="#flash-sale"
+                    role="menuitem"
+                    onClick={handlePromoClick}
+                    className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-rose-50/80 hover:bg-rose-100/80 text-rose-600 transition cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2.5 font-bold text-sm">
+                      <span className="w-8 h-8 rounded-lg bg-rose-100 flex items-center justify-center shrink-0">
+                        <Flame className="w-4 h-4 text-rose-500 animate-pulse" />
+                      </span>
+                      <span>Khuyến mãi Hot</span>
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-600 text-white uppercase tracking-wider leading-none">
+                      HOT
+                    </span>
+                  </a>
+                </div>
+
+                {/* Chọn điểm khởi hành trên màn hình nhỏ (< lg) */}
+                <div className="mt-2 pt-2 border-t border-slate-100 lg:hidden px-3 pb-1 flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+                    <MapPin className="w-3.5 h-3.5 text-brand-red" />
+                    Khởi hành:
+                  </span>
+                  <select
+                    value={selectedCity || "TP. Hồ Chí Minh"}
+                    onChange={(e) =>
+                      onSelectCity && onSelectCity(e.target.value)
+                    }
+                    className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-xs font-semibold text-slate-700 focus:outline-none focus:border-brand-blue"
+                  >
+                    {CITIES.map((city) => (
+                      <option key={city} value={city}>
+                        {city}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="hidden sm:block h-5 w-px bg-slate-200" />
+
+          {/* Tài khoản / Đăng nhập */}
+          {currentUser ? (
+            <div className="relative" ref={accountMenuRef}>
               <button
                 type="button"
-                onClick={onOpenBookings}
-                className="relative p-2 text-slate-600 hover:text-brand-blue transition-colors"
-                title="Xem danh sách tour đã đặt"
+                onClick={toggleAccountMenu}
+                aria-expanded={showAccountMenu}
+                aria-haspopup="menu"
+                className={`inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1.5 rounded-full text-sm transition border cursor-pointer ${
+                  showAccountMenu
+                    ? "bg-blue-50/90 border-blue-200 text-slate-900 shadow-sm"
+                    : "bg-blue-50/60 hover:bg-blue-50 border-blue-100 text-slate-800"
+                }`}
+                title="Tài khoản & Cài đặt"
               >
-                <i className="fa-solid fa-cart-shopping text-lg"></i>
-
-                {bookingCount > 0 && (
-                  <span className="absolute top-0.5 right-0.5 w-4 h-4 bg-brand-red text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-                    {bookingCount}
-                  </span>
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-brand-blue text-white flex items-center justify-center text-xs sm:text-sm font-bold shrink-0">
+                  {currentUser.fullName
+                    ? currentUser.fullName.charAt(0).toUpperCase()
+                    : "U"}
+                </div>
+                <span className="hidden sm:inline font-semibold max-w-[140px] lg:max-w-[175px] truncate">
+                  {currentUser.fullName}
+                </span>
+                {showAccountMenu ? (
+                  <ChevronUp className="w-4 h-4 text-slate-500 shrink-0 hidden sm:inline" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-slate-500 shrink-0 hidden sm:inline" />
                 )}
               </button>
 
-              {/* Customer Account / Auth */}
-              {currentUser ? (
-                <div className="flex items-center gap-2">
-                  {currentUser.role === "ADMIN" && (
-                    <button
-                      type="button"
-                      onClick={() => onNavigateAdmin && onNavigateAdmin()}
-                      className="inline-flex items-center gap-1.5 bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white font-bold px-3 py-1.5 rounded-full text-xs shadow-sm transition-all"
-                      title="Chuyển sang Trang Quản Trị Hệ Thống (Admin Console)"
-                    >
-                      <i className="fa-solid fa-shield-halved text-xs"></i>
-                      <span className="hidden sm:inline">Trang Admin</span>
-                    </button>
-                  )}
+              {showAccountMenu && (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-full mt-3 w-72 sm:w-80 bg-white rounded-2xl shadow-2xl border border-slate-200/80 z-50 animate-in fade-in zoom-in-95 duration-150"
+                >
+                  {/* Mũi tên chỉ lên pill user */}
+                  <span
+                    aria-hidden="true"
+                    className="absolute -top-2 right-6 w-3.5 h-3.5 bg-white border-l border-t border-slate-200/80 rotate-45"
+                  />
 
-                  <button
-                    type="button"
-                    onClick={() => onOpenAccount && onOpenAccount()}
-                    className="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 font-semibold px-2 pr-3 py-1.5 rounded-full text-sm shadow-sm transition border border-slate-200 group"
-                    title="Quản lý tài khoản cá nhân & Đơn hàng"
-                  >
-                    <div className="w-7 h-7 rounded-full bg-brand-blue/10 text-brand-blue flex items-center justify-center text-xs font-bold group-hover:bg-brand-blue group-hover:text-white transition-colors">
+                  {/* Phần thông tin User / Admin */}
+                  <div className="p-4 flex items-center gap-3.5 border-b border-slate-100">
+                    <div className="w-12 h-12 rounded-full bg-brand-blue text-white flex items-center justify-center text-lg font-bold shrink-0 shadow-sm">
                       {currentUser.fullName
                         ? currentUser.fullName.charAt(0).toUpperCase()
                         : "U"}
                     </div>
-                    <span className="hidden sm:inline font-semibold capitalize">
-                      {currentUser.fullName.toLowerCase()}
-                    </span>
-                    <i className="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:translate-x-0.5 transition-transform"></i>
-                  </button>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onOpenAuth && onOpenAuth("login")}
-                    className="inline-flex items-center gap-1.5 bg-brand-blue hover:bg-brand-darkBlue text-white font-semibold px-4 py-2 rounded-full text-sm shadow-sm transition-colors"
-                  >
-                    <i className="fa-regular fa-user text-xs"></i>
-                    <span>Đăng nhập</span>
-                  </button>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-extrabold text-slate-900 text-sm sm:text-base leading-tight truncate">
+                        {currentUser.fullName || "Khách Hàng"}
+                      </div>
+                      {currentUser.email && (
+                        <div className="text-xs text-slate-500 mt-0.5 truncate">
+                          {currentUser.email}
+                        </div>
+                      )}
+                      <span className="inline-flex items-center gap-1 mt-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-blue-100/80 text-brand-blue">
+                        {currentUser.role === "ADMIN" ? (
+                          <>
+                            <ShieldCheck className="w-3 h-3" />
+                            <span>Quản trị viên</span>
+                          </>
+                        ) : (
+                          <>
+                            <BadgeCheck className="w-3 h-3" />
+                            <span>Khách hàng</span>
+                          </>
+                        )}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Nhóm điều hướng chính */}
+                  <div className="p-2 space-y-0.5">
+                    {currentUser.role === "ADMIN" && onNavigateAdmin && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setShowAccountMenu(false);
+                          onNavigateAdmin();
+                        }}
+                        className="w-full flex items-center justify-between px-3 py-2.5 mb-1 rounded-xl bg-rose-50 hover:bg-rose-100/80 text-rose-700 font-bold text-sm transition cursor-pointer"
+                      >
+                        <span className="flex items-center gap-3">
+                          <ShieldCheck className="w-4 h-4 text-rose-600 shrink-0" />
+                          <span>Bảng điều khiển Admin</span>
+                        </span>
+                        <ArrowRight className="w-4 h-4 text-rose-600 shrink-0" />
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setShowAccountMenu(false);
+                        onOpenAccount && onOpenAccount("profile");
+                      }}
+                      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-brand-blue transition cursor-pointer"
+                    >
+                      <User className="w-4 h-4 text-slate-500 shrink-0" />
+                      <span>Thông tin tài khoản</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setShowAccountMenu(false);
+                        onOpenAccount && onOpenAccount("bookings");
+                      }}
+                      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-brand-blue transition cursor-pointer"
+                    >
+                      <Briefcase className="w-4 h-4 text-slate-500 shrink-0" />
+                      <span>Đơn hàng & Tour đã đặt</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setShowAccountMenu(false);
+                        onOpenAccount && onOpenAccount("password");
+                      }}
+                      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-brand-blue transition cursor-pointer"
+                    >
+                      <Lock className="w-4 h-4 text-slate-500 shrink-0" />
+                      <span>Đổi mật khẩu</span>
+                    </button>
+                  </div>
+
+                  {/* Đăng xuất */}
+                  <div className="p-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setShowAccountMenu(false);
+                        onLogout && onLogout();
+                      }}
+                      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-700 transition cursor-pointer"
+                    >
+                      <LogOut className="w-4 h-4 text-slate-500 shrink-0" />
+                      <span>Đăng xuất</span>
+                    </button>
+                  </div>
                 </div>
               )}
-
-              {/* Quick Role Switcher Button - Ghost Button */}
-              {/* <button
-                type="button"
-                onClick={onOpenRoleSwitcher}
-                className="inline-flex items-center gap-1.5 bg-transparent hover:bg-blue-50 text-brand-blue font-semibold px-3 py-2 rounded-full text-sm transition-colors"
-                title="Chuyển đổi sang vai trò Nhà Cung Cấp hoặc Quản Trị Viên"
-              >
-                <i className="fa-solid fa-arrows-rotate text-xs"></i>
-                <span className="hidden lg:inline">Đổi vai trò</span>
-              </button> */}
             </div>
-          </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onOpenAuth && onOpenAuth("login")}
+              className="inline-flex items-center gap-1.5 bg-brand-blue hover:bg-brand-darkBlue text-white font-semibold px-4 py-2 rounded-full text-sm shadow-sm transition-colors cursor-pointer"
+            >
+              <User className="w-3.5 h-3.5" />
+              <span>Đăng nhập</span>
+            </button>
+          )}
+
+          {/* Giỏ hàng */}
+          <button
+            type="button"
+            onClick={onOpenBookings}
+            className="relative p-2 rounded-full text-slate-600 hover:text-brand-blue hover:bg-slate-50 transition-colors cursor-pointer"
+            title="Xem danh sách tour đã đặt"
+            aria-label="Giỏ hàng và đơn đặt chỗ"
+          >
+            <ShoppingCart className="w-5 h-5" />
+            {bookingCount > 0 && (
+              <span className="absolute top-0.5 right-0.5 w-4 h-4 bg-brand-red text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                {bookingCount}
+              </span>
+            )}
+          </button>
         </div>
       </div>
-
-      {/* Main Navigation Menu */}
-      <nav className="border-b border-slate-200 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-stretch justify-between gap-4 h-14 overflow-x-auto overflow-y-hidden no-scrollbar">
-            {/* Cụm Danh mục Dịch vụ Chính (Bên trái) */}
-            <ul className="flex items-stretch gap-5 lg:gap-8 text-[15px] flex-shrink-0">
-              {menuItems.map((item) => {
-                const isActive =
-                  currentPath === item.href ||
-                  (currentPath === "FLIGHTS" && item.id === "transport") ||
-                  (currentPath === "HOTELS" && item.id === "hotels") ||
-                  (currentPath === "TOURS" && item.id === "tours") ||
-                  (currentPath === "COMBOS" && item.id === "combos");
-
-                return (
-                  <li key={item.id} className="relative flex">
-                    <a
-                      href={item.href}
-                      onClick={(e) => handleItemClick(e, item)}
-                      className={`group flex items-center gap-2 px-1 whitespace-nowrap transition-colors cursor-pointer select-none ${
-                        isActive
-                          ? "text-[#005baa] font-bold"
-                          : "text-slate-600 font-semibold hover:text-[#005baa]"
-                      }`}
-                    >
-                      {/* Ô icon cố định để mọi icon thẳng hàng */}
-                      <span className="inline-flex w-5 h-5 items-center justify-center shrink-0">
-                        <i
-                          className={`fa-solid ${item.icon} text-[15px] transition-colors ${
-                            isActive
-                              ? "text-[#005baa]"
-                              : "text-slate-400 group-hover:text-[#005baa]"
-                          }`}
-                        ></i>
-                      </span>
-                      <span className="leading-none">{item.label}</span>
-                      {isActive && (
-                        <span className="absolute bottom-0 left-3 right-3 h-[3px] bg-[#005baa] rounded-t-full" />
-                      )}
-                    </a>
-
-                    {/* Gạch chân active, khớp đáy thanh
-                    {isActive && (
-                      <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-[#005baa] rounded-t-full"></div>
-                    )} */}
-                  </li>
-                );
-              })}
-            </ul>
-
-            {/* Cụm Tiện ích & Nút hành động (Bên phải) */}
-            <div className="flex items-center gap-2.5 flex-shrink-0">
-              {/* Nút Khuyến mãi Hot */}
-              <a
-                href="#flash-sale"
-                onClick={handlePromoClick}
-                className="inline-flex items-center gap-2 h-9 px-3.5 rounded-full text-[13px] leading-none font-bold text-rose-600 bg-rose-50 hover:bg-rose-100/80 border border-rose-200 transition-all whitespace-nowrap cursor-pointer select-none"
-              >
-                <i className="fa-solid fa-fire text-rose-500 text-[13px] animate-pulse"></i>
-                <span>Khuyến mãi Hot</span>
-                <span className="hidden sm:inline-flex items-center px-1.5 py-[3px] rounded-full text-[10px] font-extrabold bg-rose-600 text-white uppercase tracking-wider leading-none">
-                  HOT
-                </span>
-              </a>
-
-              {/* Nút AI Trợ lý du lịch */}
-              <button
-                type="button"
-                onClick={onOpenAiAssistant}
-                className="group inline-flex items-center gap-2 h-9 px-3.5 rounded-full text-[13px] leading-none font-bold text-slate-700 bg-gradient-to-r from-amber-50/90 via-sky-50/90 to-indigo-50/90 hover:from-amber-100/70 hover:to-indigo-100/70 border border-amber-200/90 hover:border-blue-300 transition-all whitespace-nowrap cursor-pointer select-none"
-              >
-                <i className="fa-solid fa-wand-magic-sparkles text-amber-500 group-hover:rotate-12 transition-transform text-[13px]"></i>
-                <span>AI Trợ lý du lịch</span>
-
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                </span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </nav>
     </header>
   );
 }

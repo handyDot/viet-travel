@@ -1,4 +1,14 @@
 import React, { useState, useRef, useEffect } from "react";
+import {
+  BadgeCheck,
+  CalendarDays,
+  Check,
+  ChevronDown,
+  MapPin,
+  MapPinned,
+  Search,
+  XCircle,
+} from "lucide-react";
 
 // Danh sách các điểm khởi hành phổ biến tại Việt Nam
 const POPULAR_DEPARTURES = [
@@ -161,7 +171,7 @@ export default function TourSearchWidget({
               className="group bg-slate-50 hover:bg-slate-100/90 rounded-full px-4 py-2.5 cursor-pointer flex items-center gap-3 transition-colors border border-transparent hover:border-slate-200"
             >
               <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-slate-500 shadow-sm flex-shrink-0 group-hover:text-blue-600 transition-colors">
-                <i className="fa-solid fa-location-dot text-sm"></i>
+                <MapPin className="w-4 h-4" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="text-[11px] font-medium text-slate-500 leading-tight">
@@ -177,7 +187,7 @@ export default function TourSearchWidget({
                 className="w-5 h-5 rounded-full text-slate-400 hover:text-slate-600 flex items-center justify-center text-xs flex-shrink-0 transition-colors"
                 title="Đặt lại Tất cả"
               >
-                <i className="fa-regular fa-circle-xmark text-sm"></i>
+                <XCircle className="w-4 h-4" />
               </button>
             </div>
 
@@ -209,7 +219,7 @@ export default function TourSearchWidget({
                         </div>
                       </div>
                       {departure === item.name && (
-                        <i className="fa-solid fa-check text-blue-600 text-xs"></i>
+                        <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                       )}
                     </button>
                   ))}
@@ -228,7 +238,7 @@ export default function TourSearchWidget({
               className="group bg-slate-50 hover:bg-slate-100/90 rounded-full px-4 py-2.5 cursor-pointer flex items-center gap-3 transition-colors border border-transparent hover:border-slate-200"
             >
               <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-slate-500 shadow-sm flex-shrink-0 group-hover:text-blue-600 transition-colors">
-                <i className="fa-solid fa-location-dot text-sm"></i>
+                <MapPin className="w-4 h-4" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="text-[11px] font-medium text-slate-500 leading-tight">
@@ -254,7 +264,7 @@ export default function TourSearchWidget({
                   }}
                   className="w-5 h-5 rounded-full text-slate-400 hover:text-slate-600 flex items-center justify-center text-xs flex-shrink-0 transition-colors"
                 >
-                  <i className="fa-regular fa-circle-xmark text-sm"></i>
+                  <XCircle className="w-4 h-4" />
                 </button>
               )}
             </div>
@@ -263,7 +273,7 @@ export default function TourSearchWidget({
             {showDestDropdown && (
               <div className="absolute top-full left-0 mt-2 w-80 bg-white rounded-2xl shadow-2xl border border-slate-100 p-3 z-[60] text-left animate-in fade-in zoom-in-95 duration-150">
                 <div className="relative mb-2">
-                  <i className="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
                   <input
                     type="text"
                     value={destSearchInput}
@@ -301,7 +311,7 @@ export default function TourSearchWidget({
                     }`}
                   >
                     <span>Tất cả các điểm đến</span>
-                    {!destination && <i className="fa-solid fa-check text-blue-600"></i>}
+                    {!destination && <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />}
                   </button>
                   {filteredDestinations.map((dest) => (
                     <button
@@ -319,7 +329,7 @@ export default function TourSearchWidget({
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
-                        <i className="fa-solid fa-map-pin text-slate-400 text-xs w-4"></i>
+                        <MapPinned className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                         <div>
                           <div className="text-xs font-semibold">{dest.name}</div>
                           <div className="text-[10px] text-slate-400">
@@ -328,7 +338,7 @@ export default function TourSearchWidget({
                         </div>
                       </div>
                       {destination === dest.name && (
-                        <i className="fa-solid fa-check text-blue-600 text-xs"></i>
+                        <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                       )}
                     </button>
                   ))}
@@ -346,7 +356,7 @@ export default function TourSearchWidget({
           <div className="relative">
             <div className="group bg-slate-50 hover:bg-slate-100/90 rounded-full px-4 py-2.5 flex items-center gap-3 transition-colors border border-transparent hover:border-slate-200 relative cursor-pointer">
               <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-slate-500 shadow-sm flex-shrink-0 group-hover:text-blue-600 transition-colors">
-                <i className="fa-regular fa-calendar-days text-sm"></i>
+                <CalendarDays className="w-4 h-4" />
               </div>
               <div className="flex-1 min-w-0 text-left">
                 <div className="text-[11px] font-medium text-slate-500 leading-tight">
@@ -389,10 +399,10 @@ export default function TourSearchWidget({
                   className="relative z-20 w-5 h-5 rounded-full text-slate-400 hover:text-slate-600 flex items-center justify-center text-xs flex-shrink-0 transition-colors"
                   title="Xóa ngày đã chọn"
                 >
-                  <i className="fa-regular fa-circle-xmark text-sm"></i>
+                  <XCircle className="w-4 h-4" />
                 </button>
               ) : (
-                <i className="fa-solid fa-chevron-down text-[11px] text-slate-400 group-hover:text-blue-600 transition-colors pointer-events-none"></i>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-600 transition-colors pointer-events-none" />
               )}
             </div>
           </div>
@@ -404,7 +414,7 @@ export default function TourSearchWidget({
           onClick={handleSearchSubmit}
           className="w-full lg:w-auto bg-[#0055d4] hover:bg-blue-700 active:bg-blue-800 text-white font-bold px-7 py-3 rounded-full flex items-center justify-center gap-2 shadow-lg shadow-blue-500/25 transition-all hover:shadow-xl hover:scale-[1.02] flex-shrink-0"
         >
-          <i className="fa-solid fa-magnifying-glass text-sm"></i>
+          <Search className="w-4 h-4" />
           <span className="text-sm">Tìm kiếm</span>
         </button>
       </div>
@@ -427,7 +437,7 @@ export default function TourSearchWidget({
 
         <div className="relative z-10 w-full max-w-6xl mx-auto text-center space-y-6">
           <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/30 text-white text-xs font-semibold tracking-wide uppercase shadow-sm">
-            <i className="fa-solid fa-certificate text-amber-300"></i>
+            <BadgeCheck className="w-4 h-4 text-amber-300" />
             Hành trình trọn gói khám phá đất nước hình chữ S
           </div>
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight drop-shadow-md">
