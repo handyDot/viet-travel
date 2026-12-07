@@ -498,6 +498,20 @@ export default function App() {
     state?.backgroundLocation || (isAuthRoute ? { pathname: "/" } : null);
   const isAuthModalOpen = isAuthRoute || showAuthModal;
 
+  // Tự động cuộn lên đầu trang khi chuyển sang route mới (bỏ qua mở/đóng popup Auth)
+  const scrollPathKey = isAuthRoute
+    ? null
+    : `${location.pathname}${location.search}`;
+  const prevScrollPathKeyRef = useRef(scrollPathKey);
+
+  useEffect(() => {
+    if (!scrollPathKey) return;
+    if (prevScrollPathKeyRef.current !== scrollPathKey) {
+      prevScrollPathKeyRef.current = scrollPathKey;
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    }
+  }, [scrollPathKey]);
+
   // Điều hướng Auth: Luôn nối với React Router để URL hiển thị đúng /login, /register, /forgot-password
   const handleOpenAuth = (tab = "login") => {
     setAuthInitialTab(tab);

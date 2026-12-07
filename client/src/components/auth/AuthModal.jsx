@@ -75,11 +75,6 @@ export default function AuthModal({
     setSuccessMessage("");
   }, [location.pathname, initialTab, isOpen]);
 
-  useEffect(() => {
-    if (!isOpen) {
-      clearForgotPasswordState(false);
-    }
-  }, [isOpen]);
 
   // Hỗ trợ phím Escape để đóng nhanh Modal
   useEffect(() => {
@@ -190,6 +185,33 @@ export default function AuthModal({
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
+  // Đặt lại toàn bộ dữ liệu nhập trên các form về trạng thái trống sạch
+  const resetAllAuthFields = () => {
+    setLoginIdentifier("");
+    setLoginPassword("");
+    setShowLoginPassword(false);
+    setRegFullName("");
+    setRegPhone("");
+    setRegEmail("");
+    setRegPassword("");
+    setRegConfirmPassword("");
+    setShowRegPassword(false);
+    setShowRegConfirmPassword(false);
+    setRegProvince("");
+    setRegDistrict("");
+    setAgreeTerms(true);
+    setForgotEmail("");
+    setErrorMessage("");
+    setSuccessMessage("");
+    clearForgotPasswordState(false);
+  };
+
+  useEffect(() => {
+    if (!isOpen) {
+      resetAllAuthFields();
+    }
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   // Xử lý Đăng nhập nhanh bằng Google
@@ -200,6 +222,7 @@ export default function AuthModal({
       onStart: () => setIsLoading(true),
       onSuccess: (data) => {
         setIsLoading(false);
+        resetAllAuthFields();
         setSuccessMessage("Đăng nhập Google thành công! Đang chuyển hướng...");
         if (onLoginSuccess) {
           onLoginSuccess(data.user, data.token);
@@ -239,6 +262,7 @@ export default function AuthModal({
         );
       }
 
+      resetAllAuthFields();
       setSuccessMessage("Đăng nhập thành công! Đang chuyển hướng...");
       if (onLoginSuccess) {
         onLoginSuccess(data.user, data.token);
@@ -297,6 +321,7 @@ export default function AuthModal({
         throw new Error(data.message || "Đăng ký tài khoản thất bại.");
       }
 
+      resetAllAuthFields();
       setSuccessMessage("Đăng ký tài khoản thành công! Tự động đăng nhập...");
       if (onLoginSuccess) {
         onLoginSuccess(data.user, data.token);
@@ -473,27 +498,31 @@ export default function AuthModal({
 
   return (
     <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="auth-modal-title"
+      className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200"
     >
       <div
-        className="w-full max-w-xl bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200/80 my-auto relative animate-in zoom-in-95 duration-200"
-        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-[460px] bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200/90 my-auto relative animate-in zoom-in-95 duration-200"
       >
         {/* Nút đóng modal góc phải */}
         <button
           onClick={onClose}
           type="button"
-          className="absolute top-4 right-4 z-20 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition cursor-pointer"
+          className="absolute top-4 right-4 z-20 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
           aria-label="Đóng"
         >
-          <X className="w-4 h-4" />
+          <X aria-hidden="true" className="w-4 h-4" />
         </button>
 
-        <div className="p-5 sm:p-7">
+        <div className="p-6 sm:p-7">
           {/* Header Form */}
-          <div className="mb-4 sm:mb-5 pr-10">
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+          <div className="mb-5 pr-9">
+            <h2
+              id="auth-modal-title"
+              className="font-display text-2xl sm:text-[1.75rem] leading-tight text-slate-900"
+            >
               {activeTab === "login" && "Đăng nhập tài khoản"}
               {activeTab === "register" && "Đăng ký tài khoản"}
               {activeTab === "forgot" &&
@@ -503,49 +532,71 @@ export default function AuthModal({
                     ? "Xác thực mã OTP"
                     : forgotStep === "success"
                       ? "Đặt lại mật khẩu thành công"
-                      : "Thiết lập mật khẩu mới")}
+                      : "Đặt mật khẩu mới")}
             </h2>
+            {activeTab === "login" && (
+              <p className="text-xs text-slate-500 mt-1.5">
+                Đăng nhập để đặt tour và theo dõi hành trình BambooTravel.
+              </p>
+            )}
             {activeTab === "forgot" && forgotStep !== "success" && (
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-500 mt-1.5">
                 {forgotStep === "email"
-                  ? "Nhập email liên kết với tài khoản để nhận mã OTP."
+                  ? "Nhập email để nhận mã OTP 6 chữ số."
                   : forgotStep === "otp"
-                    ? "Nhập mã xác thực gồm 6 chữ số để tiếp tục."
-                    : "Nhập mật khẩu mới cho tài khoản của bạn."}
+                    ? "Kiểm tra hộp thư và nhập mã gồm 6 chữ số."
+                    : "Tạo mật khẩu mới cho tài khoản của bạn."}
               </p>
             )}
           </div>
           {/* Thông báo Alert */}
           {errorMessage && (
-            <div className="mb-3 p-2.5 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2 animate-in fade-in">
-              <AlertCircle className="w-4 h-4 shrink-0" />
+            <div
+              role="alert"
+              aria-live="assertive"
+              className="mb-4 p-3 bg-terracotta-50 border border-terracotta-200 text-terracotta-700 rounded-xl text-xs flex items-center gap-2 animate-in fade-in"
+            >
+              <AlertCircle aria-hidden="true" className="w-4 h-4 shrink-0" />
               <span>{errorMessage}</span>
             </div>
           )}
           {successMessage && (
-            <div className="mb-3 p-2.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs flex items-center gap-2 animate-in fade-in">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <div
+              aria-live="polite"
+              className="mb-4 p-3 bg-bamboo-50 border border-bamboo-200 text-bamboo-800 rounded-xl text-xs flex items-center gap-2 animate-in fade-in"
+            >
+              <CheckCircle2 aria-hidden="true" className="w-4 h-4 shrink-0" />
               <span>{successMessage}</span>
             </div>
           )}
 
           {/* ================= 1. FORM ĐĂNG NHẬP ================= */}
           {activeTab === "login" && (
-            <form onSubmit={handleLoginSubmit} className="space-y-3">
+            <form
+              onSubmit={handleLoginSubmit}
+              autoComplete="off"
+              className="space-y-4"
+            >
               {/* Banner thông báo Đặt lại mật khẩu thành công */}
               {resetSuccessNotice && (
-                <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center justify-between gap-2 animate-in fade-in">
+                <div
+                  aria-live="polite"
+                  className="p-3 rounded-xl bg-bamboo-50 border border-bamboo-200 text-bamboo-900 text-xs flex items-center justify-between gap-2 animate-in fade-in"
+                >
                   <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <CheckCircle2
+                      aria-hidden="true"
+                      className="w-4 h-4 text-bamboo-700 shrink-0"
+                    />
                     <span className="font-medium">{resetSuccessNotice}</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setResetSuccessNotice("")}
-                    className="text-slate-400 hover:text-slate-600 text-xs cursor-pointer p-0.5"
-                    title="Đóng thông báo"
+                    className="text-slate-500 hover:text-slate-800 cursor-pointer p-0.5 rounded"
+                    aria-label="Đóng thông báo"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <X aria-hidden="true" className="w-3.5 h-3.5" />
                   </button>
                 </div>
               )}
@@ -553,29 +604,28 @@ export default function AuthModal({
               {/* Số điện thoại hoặc Email */}
               <div>
                 <label
-                  className="block text-xs font-bold text-slate-700 mb-1"
+                  className="block text-xs font-semibold text-slate-700 mb-1.5"
                   htmlFor="modal-login-identifier"
                 >
                   Số điện thoại hoặc Email
                 </label>
-                <div className="relative rounded-xl shadow-xs">
-                  <input
-                    id="modal-login-identifier"
-                    type="text"
-                    value={loginIdentifier}
-                    onChange={(e) => setLoginIdentifier(e.target.value)}
-                    required
-                    placeholder="Nhập số điện thoại hoặc email"
-                    className="block w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 bg-slate-50/50"
-                  />
-                </div>
+                <input
+                  id="modal-login-identifier"
+                  type="text"
+                  autoComplete="off"
+                  value={loginIdentifier}
+                  onChange={(e) => setLoginIdentifier(e.target.value)}
+                  required
+                  placeholder="Nhập số điện thoại hoặc email"
+                  className="block w-full h-11 rounded-xl border border-slate-200 px-3.5 text-sm text-slate-900 placeholder:text-slate-400 bg-slate-50/70 focus:outline-none focus:bg-white focus:border-bamboo-700 focus:ring-4 focus:ring-bamboo-700/15 transition-all"
+                />
               </div>
 
               {/* Mật khẩu & Quên mật khẩu */}
               <div>
-                <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center justify-between mb-1.5">
                   <label
-                    className="block text-xs font-bold text-slate-700"
+                    className="block text-xs font-semibold text-slate-700"
                     htmlFor="modal-login-password"
                   >
                     Mật khẩu
@@ -596,31 +646,33 @@ export default function AuthModal({
                           : "",
                       );
                     }}
-                    className="text-xs text-brand-primary hover:text-brand-primaryDark hover:underline font-semibold cursor-pointer"
+                    className="text-xs text-bamboo-700 hover:text-bamboo-900 hover:underline font-semibold cursor-pointer rounded"
                   >
                     Quên mật khẩu?
                   </button>
                 </div>
-                <div className="relative rounded-xl shadow-xs">
+                <div className="relative">
                   <input
                     id="modal-login-password"
                     type={showLoginPassword ? "text" : "password"}
+                    autoComplete="new-password"
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
                     required
                     placeholder="Nhập mật khẩu"
-                    className="block w-full rounded-xl border border-slate-200 pl-3.5 pr-10 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 bg-slate-50/50"
+                    className="block w-full h-11 rounded-xl border border-slate-200 pl-3.5 pr-11 text-sm text-slate-900 placeholder:text-slate-400 bg-slate-50/70 focus:outline-none focus:bg-white focus:border-bamboo-700 focus:ring-4 focus:ring-bamboo-700/15 transition-all"
                   />
                   <button
                     type="button"
                     onClick={() => setShowLoginPassword(!showLoginPassword)}
-                    className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    className="absolute inset-y-0 right-1 my-1 w-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                    aria-label={showLoginPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                     title={showLoginPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                   >
                     {showLoginPassword ? (
-                      <EyeOff className="w-3.5 h-3.5" />
+                      <EyeOff aria-hidden="true" className="w-4 h-4" />
                     ) : (
-                      <Eye className="w-3.5 h-3.5" />
+                      <Eye aria-hidden="true" className="w-4 h-4" />
                     )}
                   </button>
                 </div>
@@ -630,29 +682,29 @@ export default function AuthModal({
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-2.5 px-6 rounded-xl bg-brand-primary hover:bg-brand-primaryDark text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+                className="w-full h-11 px-6 rounded-full bg-bamboo-700 hover:bg-bamboo-900 text-cream font-semibold text-sm transition-colors duration-200 shadow-md flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
               >
                 {isLoading ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin" />
                     <span>Đang đăng nhập...</span>
                   </>
                 ) : (
                   <>
                     <span>Đăng nhập ngay</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight aria-hidden="true" className="w-4 h-4" />
                   </>
                 )}
               </button>
 
               {/* Social Divider */}
-              <div className="relative flex items-center justify-center my-3">
+              <div className="relative flex items-center justify-center py-1">
                 <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-slate-200"></div>
+                  <div className="w-full border-t border-slate-200" />
                 </div>
-                <div className="relative bg-white px-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                <span className="relative bg-white px-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
                   Hoặc tiếp tục với
-                </div>
+                </span>
               </div>
 
               {/* Social Buttons */}
@@ -661,10 +713,10 @@ export default function AuthModal({
                   type="button"
                   onClick={handleGoogleLogin}
                   disabled={isLoading}
-                  className="flex items-center justify-center gap-2 py-1.5 px-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer active:scale-95 disabled:opacity-60"
+                  className="h-10 flex items-center justify-center gap-2 px-3 border border-slate-200 rounded-xl bg-white hover:bg-slate-50 hover:border-slate-300 transition-all text-xs font-semibold text-slate-700 cursor-pointer active:scale-95 disabled:opacity-60"
                   title="Đăng nhập nhanh với tài khoản Google"
                 >
-                  <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+                  <svg aria-hidden="true" className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                     <path
                       d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"
                       fill="#4285F4"
@@ -687,7 +739,7 @@ export default function AuthModal({
 
                 <button
                   type="button"
-                  className="flex items-center justify-center gap-2 py-1.5 px-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer active:scale-95"
+                  className="h-10 flex items-center justify-center gap-2 px-3 border border-slate-200 rounded-xl bg-white hover:bg-slate-50 hover:border-slate-300 transition-all text-xs font-semibold text-slate-700 cursor-pointer active:scale-95"
                   title="Đăng nhập qua Facebook (sắp ra mắt)"
                   onClick={() =>
                     setErrorMessage(
@@ -703,7 +755,7 @@ export default function AuthModal({
 
                 <button
                   type="button"
-                  className="flex items-center justify-center gap-2 py-1.5 px-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer active:scale-95"
+                  className="h-10 flex items-center justify-center gap-2 px-3 border border-slate-200 rounded-xl bg-white hover:bg-slate-50 hover:border-slate-300 transition-all text-xs font-semibold text-slate-700 cursor-pointer active:scale-95"
                   title="Đăng nhập qua Apple ID (sắp ra mắt)"
                   onClick={() =>
                     setErrorMessage(
@@ -720,7 +772,7 @@ export default function AuthModal({
               </div>
 
               {/* Chuyển qua tab Đăng ký */}
-              <div className="text-center pt-2.5 border-t border-slate-100 mt-3">
+              <div className="text-center pt-3 border-t border-slate-100">
                 <p className="text-xs text-slate-600">
                   Chưa có tài khoản?{" "}
                   <button
@@ -733,7 +785,7 @@ export default function AuthModal({
                       setActiveTab("register");
                       setErrorMessage("");
                     }}
-                    className="font-bold text-brand-primary hover:text-brand-primaryDark hover:underline transition-colors ml-1 cursor-pointer"
+                    className="font-bold text-bamboo-700 hover:text-bamboo-900 hover:underline transition-colors ml-1 cursor-pointer rounded"
                   >
                     Đăng ký ngay
                   </button>
@@ -746,6 +798,7 @@ export default function AuthModal({
           {activeTab === "register" && (
             <form
               onSubmit={handleRegisterSubmit}
+              autoComplete="off"
               className="space-y-2.5 sm:space-y-3"
             >
               {/* Hàng 1: Họ và tên & Số điện thoại */}
@@ -761,6 +814,7 @@ export default function AuthModal({
                     <input
                       id="modal-reg-name"
                       type="text"
+                      autoComplete="off"
                       value={regFullName}
                       onChange={(e) => setRegFullName(e.target.value)}
                       required
@@ -781,6 +835,7 @@ export default function AuthModal({
                     <input
                       id="modal-reg-phone"
                       type="tel"
+                      autoComplete="off"
                       value={regPhone}
                       onChange={(e) => setRegPhone(e.target.value)}
                       required
@@ -803,6 +858,7 @@ export default function AuthModal({
                   <input
                     id="modal-reg-email"
                     type="email"
+                    autoComplete="off"
                     value={regEmail}
                     onChange={(e) => setRegEmail(e.target.value)}
                     required
@@ -896,6 +952,7 @@ export default function AuthModal({
                     <input
                       id="modal-reg-password"
                       type={showRegPassword ? "text" : "password"}
+                      autoComplete="new-password"
                       value={regPassword}
                       onChange={(e) => setRegPassword(e.target.value)}
                       required
@@ -928,6 +985,7 @@ export default function AuthModal({
                     <input
                       id="modal-reg-password-confirm"
                       type={showRegConfirmPassword ? "text" : "password"}
+                      autoComplete="new-password"
                       value={regConfirmPassword}
                       onChange={(e) => setRegConfirmPassword(e.target.value)}
                       required
@@ -1029,94 +1087,84 @@ export default function AuthModal({
 
           {/* ================= 3. QUY TRÌNH KHÔI PHỤC MẬT KHẨU QUA MÃ OTP ================= */}
           {activeTab === "forgot" && (
-            <div className="space-y-3 sm:space-y-3.5">
-              {/* Thanh tiến trình 3 bước trực quan */}
-              <div className="flex items-center justify-between mb-3.5 px-1">
+            <div className="space-y-4">
+              {/* Thanh tiến trình tối giản 3 bước */}
+              {forgotStep !== "success" && (
                 <div
-                  className={`flex items-center gap-1.5 text-xs font-bold ${forgotStep === "email" ? "text-brand-primary" : "text-emerald-600"}`}
+                  className="grid grid-cols-3 gap-2"
+                  aria-label="Tiến trình khôi phục mật khẩu"
                 >
-                  <span
-                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[10.5px] font-black ${forgotStep === "email" ? "bg-brand-primary text-white shadow-xs" : "bg-emerald-100 text-emerald-700"}`}
-                  >
-                    {forgotStep === "email" ? "1" : "✓"}
-                  </span>
-                  <span>Nhập Email</span>
+                  <div
+                    className={`h-1 rounded-full transition-colors ${
+                      forgotStep === "email"
+                        ? "bg-bamboo-700"
+                        : "bg-bamboo-500"
+                    }`}
+                  />
+                  <div
+                    className={`h-1 rounded-full transition-colors ${
+                      forgotStep === "otp"
+                        ? "bg-bamboo-700"
+                        : forgotStep === "new_password"
+                          ? "bg-bamboo-500"
+                          : "bg-slate-200"
+                    }`}
+                  />
+                  <div
+                    className={`h-1 rounded-full transition-colors ${
+                      forgotStep === "new_password"
+                        ? "bg-bamboo-700"
+                        : "bg-slate-200"
+                    }`}
+                  />
                 </div>
-                <div
-                  className={`flex-1 h-0.5 mx-2 transition-all ${forgotStep !== "email" ? "bg-emerald-400" : "bg-slate-200"}`}
-                ></div>
-                <div
-                  className={`flex items-center gap-1.5 text-xs font-bold ${forgotStep === "otp" ? "text-brand-primary" : forgotStep === "new_password" || forgotStep === "success" ? "text-emerald-600" : "text-slate-400"}`}
-                >
-                  <span
-                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[10.5px] font-black ${forgotStep === "otp" ? "bg-brand-primary text-white shadow-xs" : forgotStep === "new_password" || forgotStep === "success" ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-400"}`}
-                  >
-                    {forgotStep === "new_password" || forgotStep === "success"
-                      ? "✓"
-                      : "2"}
-                  </span>
-                  <span>Nhập mã OTP</span>
-                </div>
-                <div
-                  className={`flex-1 h-0.5 mx-2 transition-all ${forgotStep === "new_password" || forgotStep === "success" ? "bg-emerald-400" : "bg-slate-200"}`}
-                ></div>
-                <div
-                  className={`flex items-center gap-1.5 text-xs font-bold ${forgotStep === "new_password" ? "text-brand-primary" : forgotStep === "success" ? "text-emerald-600" : "text-slate-400"}`}
-                >
-                  <span
-                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[10.5px] font-black ${forgotStep === "success" ? "bg-emerald-100 text-emerald-700" : forgotStep === "new_password" ? "bg-brand-primary text-white shadow-xs" : "bg-slate-100 text-slate-400"}`}
-                  >
-                    {forgotStep === "success" ? "✓" : "3"}
-                  </span>
-                  <span>Đổi mật khẩu</span>
-                </div>
-              </div>
+              )}
 
               {/* --- BƯỚC 1: NHẬP EMAIL --- */}
               {forgotStep === "email" && (
                 <form
                   onSubmit={handleForgotPasswordSubmit}
-                  className="space-y-3"
+                  autoComplete="off"
+                  className="space-y-4"
                 >
                   <div>
                     <label
-                      className="block text-xs font-bold text-slate-700 mb-1"
+                      className="block text-xs font-semibold text-slate-700 mb-1.5"
                       htmlFor="modal-forgot-email"
                     >
-                      Địa chỉ Email tài khoản
+                      Email tài khoản
                     </label>
-                    <div className="relative rounded-xl shadow-xs">
-                      <input
-                        id="modal-forgot-email"
-                        type="email"
-                        value={forgotEmail}
-                        onChange={(e) => setForgotEmail(e.target.value)}
-                        required
-                        placeholder="Nhập email của bạn"
-                        className="block w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 bg-slate-50/50"
-                      />
-                    </div>
+                    <input
+                      id="modal-forgot-email"
+                      type="email"
+                      autoComplete="off"
+                      value={forgotEmail}
+                      onChange={(e) => setForgotEmail(e.target.value)}
+                      required
+                      placeholder="name@example.com"
+                      className="block w-full h-11 rounded-xl border border-slate-200 px-3.5 text-sm text-slate-900 placeholder:text-slate-400 bg-slate-50/70 focus:outline-none focus:bg-white focus:border-bamboo-700 focus:ring-4 focus:ring-bamboo-700/15 transition-all"
+                    />
                   </div>
 
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full py-2.5 px-6 rounded-xl bg-brand-primary hover:bg-brand-primaryDark text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+                    className="w-full h-11 px-6 rounded-full bg-bamboo-700 hover:bg-bamboo-900 text-cream font-semibold text-sm transition-colors duration-200 shadow-md flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
                   >
                     {isLoading ? (
                       <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Đang gửi mã OTP đến email...</span>
+                        <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin" />
+                        <span>Đang gửi mã...</span>
                       </>
                     ) : (
                       <>
-                        <Send className="w-3.5 h-3.5" />
-                        <span>Gửi mã xác thực OTP</span>
+                        <Send aria-hidden="true" className="w-4 h-4" />
+                        <span>Gửi mã OTP</span>
                       </>
                     )}
                   </button>
 
-                  <div className="text-center pt-2.5 border-t border-slate-100">
+                  <div className="text-center pt-3 border-t border-slate-100">
                     <button
                       type="button"
                       onClick={() => {
@@ -1129,71 +1177,72 @@ export default function AuthModal({
                         setErrorMessage("");
                         setSuccessMessage("");
                       }}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-brand-primary transition cursor-pointer"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-bamboo-700 transition-colors cursor-pointer rounded"
                     >
-                      <ArrowLeft className="w-3 h-3" />
-                      <span>Quay lại Đăng nhập</span>
+                      <ArrowLeft aria-hidden="true" className="w-3.5 h-3.5" />
+                      <span>Quay lại đăng nhập</span>
                     </button>
                   </div>
                 </form>
               )}
 
-              {/* --- BƯỚC 2: NHẬP MÃ OTP --- */}
+              {/* --- BƯỚC 2: NHẬP MÃ OTP GỌN NHẸ --- */}
               {forgotStep === "otp" && (
                 <form
                   onSubmit={handleVerifyOtpSubmit}
-                  className="space-y-3 animate-in fade-in"
+                  autoComplete="off"
+                  className="space-y-4 animate-in fade-in"
                 >
-                  <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200/70 text-xs text-slate-700">
-                    <div className="flex items-start gap-2.5">
-                      <MailOpen className="w-4 h-4 text-brand-primary shrink-0 mt-0.5" />
-                      <p className="text-[11.5px] leading-relaxed text-slate-600">
-                        Mã OTP đã được gửi đến{" "}
-                        <strong className="text-slate-900 font-semibold">
-                          {forgotEmail}
-                        </strong>
-                        . Vui lòng kiểm tra hộp thư.
-                      </p>
-                    </div>
+                  <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-bamboo-50/80 border border-bamboo-200/70 text-xs text-slate-700">
+                    <MailOpen
+                      aria-hidden="true"
+                      className="w-4 h-4 text-bamboo-700 shrink-0"
+                    />
+                    <span className="truncate">
+                      Đã gửi mã 6 số tới{" "}
+                      <strong className="text-slate-900">{forgotEmail}</strong>
+                    </span>
                   </div>
 
-                  {/* Ô nhập mã OTP */}
                   <div>
-                    <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center justify-between mb-1.5">
                       <label
-                        className="block text-xs font-bold text-slate-700"
+                        className="block text-xs font-semibold text-slate-700"
                         htmlFor="modal-otp-input"
                       >
-                        Nhập mã xác thực OTP
+                        Mã OTP
                       </label>
                       <span
-                        className={`text-[11.5px] font-bold inline-flex items-center gap-1 ${otpTimer > 60 ? "text-brand-primary" : "text-rose-600 animate-pulse"}`}
+                        className={`font-mono tabular-nums text-xs font-bold inline-flex items-center gap-1 ${
+                          otpTimer > 60
+                            ? "text-bamboo-700"
+                            : "text-terracotta-600 animate-pulse"
+                        }`}
                       >
-                        <Timer className="w-3.5 h-3.5" />
-                        {otpTimer > 0 ? formatOtpTimer(otpTimer) : "Đã hết hạn"}
+                        <Timer aria-hidden="true" className="w-3.5 h-3.5" />
+                        {otpTimer > 0 ? formatOtpTimer(otpTimer) : "Hết hạn"}
                       </span>
                     </div>
-                    <div className="relative rounded-xl shadow-xs">
-                      <input
-                        id="modal-otp-input"
-                        type="text"
-                        maxLength={6}
-                        autoFocus
-                        value={otpInput}
-                        onChange={(e) =>
-                          setOtpInput(
-                            e.target.value.replace(/\D/g, "").slice(0, 6),
-                          )
-                        }
-                        required
-                        placeholder="000000"
-                        className="block w-full text-center tracking-[0.4em] font-mono text-xl sm:text-2xl font-black py-2.5 rounded-xl border border-slate-300 focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/15 bg-white text-slate-900 transition"
-                      />
-                    </div>
+                    <input
+                      id="modal-otp-input"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      maxLength={6}
+                      autoFocus
+                      value={otpInput}
+                      onChange={(e) =>
+                        setOtpInput(
+                          e.target.value.replace(/\D/g, "").slice(0, 6),
+                        )
+                      }
+                      required
+                      placeholder="••••••"
+                      className="block w-full text-center tracking-[0.45em] font-mono tabular-nums text-2xl font-extrabold py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-slate-900 placeholder:text-slate-300 focus:outline-none focus:bg-white focus:border-bamboo-700 focus:ring-4 focus:ring-bamboo-700/15 transition-all"
+                    />
                     {otpTimer === 0 && (
-                      <p className="mt-1.5 text-[11px] font-semibold text-rose-600">
-                        Mã OTP đã hết hạn (quá 10 phút). Vui lòng bấm Gửi lại mã
-                        OTP.
+                      <p className="mt-1.5 text-xs font-medium text-terracotta-600">
+                        Mã đã hết hạn. Vui lòng gửi lại.
                       </p>
                     )}
                   </div>
@@ -1203,22 +1252,22 @@ export default function AuthModal({
                     disabled={
                       isLoading || otpTimer === 0 || otpInput.trim().length < 6
                     }
-                    className="w-full py-2.5 px-6 rounded-xl bg-brand-primary hover:bg-brand-primaryDark text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-50 cursor-pointer"
+                    className="w-full h-11 px-6 rounded-full bg-bamboo-700 hover:bg-bamboo-900 text-cream font-semibold text-sm transition-colors duration-200 shadow-md flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-50 cursor-pointer"
                   >
                     {isLoading ? (
                       <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin" />
                         <span>Đang kiểm tra...</span>
                       </>
                     ) : (
                       <>
-                        <ShieldCheck className="w-3.5 h-3.5" />
+                        <ShieldCheck aria-hidden="true" className="w-4 h-4" />
                         <span>Xác nhận mã OTP</span>
                       </>
                     )}
                   </button>
 
-                  <div className="flex items-center justify-between pt-2.5 border-t border-slate-100 text-xs">
+                  <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
                     <button
                       type="button"
                       onClick={() => {
@@ -1226,23 +1275,23 @@ export default function AuthModal({
                         setErrorMessage("");
                         setSuccessMessage("");
                       }}
-                      className="font-bold text-slate-600 hover:text-brand-primary transition cursor-pointer flex items-center gap-1"
+                      className="font-semibold text-slate-600 hover:text-bamboo-700 transition-colors cursor-pointer flex items-center gap-1 rounded"
                     >
-                      <ArrowLeft className="w-3 h-3" />
-                      <span>Đổi email khác</span>
+                      <ArrowLeft aria-hidden="true" className="w-3.5 h-3.5" />
+                      <span>Đổi email</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={handleForgotPasswordSubmit}
                       disabled={isLoading || resendCooldown > 0}
-                      className="font-bold text-brand-primary hover:text-brand-primaryDark hover:underline transition cursor-pointer flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="font-semibold text-bamboo-700 hover:text-bamboo-900 hover:underline transition-colors cursor-pointer flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed rounded"
                     >
-                      <RotateCw className="w-3 h-3" />
+                      <RotateCw aria-hidden="true" className="w-3.5 h-3.5" />
                       <span>
                         {resendCooldown > 0
                           ? `Gửi lại (${resendCooldown}s)`
-                          : "Gửi lại mã OTP"}
+                          : "Gửi lại mã"}
                       </span>
                     </button>
                   </div>
@@ -1253,50 +1302,52 @@ export default function AuthModal({
               {forgotStep === "new_password" && (
                 <form
                   onSubmit={handleResetPasswordSubmit}
-                  className="space-y-3 animate-in fade-in"
+                  autoComplete="off"
+                  className="space-y-3.5 animate-in fade-in"
                 >
-                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center gap-2">
-                    <KeyRound className="w-3.5 h-3.5 text-brand-primary shrink-0" />
-                    <span>
-                      Đổi mật khẩu cho tài khoản:{" "}
-                      <strong className="text-slate-900">{forgotEmail}</strong>
-                    </span>
-                  </div>
+                  <p className="text-xs text-slate-500 truncate">
+                    Tài khoản:{" "}
+                    <strong className="text-slate-900">{forgotEmail}</strong>
+                  </p>
 
                   {/* Mật khẩu mới & Xác nhận mật khẩu mới */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+                  <div className="space-y-3">
                     <div>
                       <label
-                        className="block text-xs font-bold text-slate-700 mb-1"
+                        className="block text-xs font-semibold text-slate-700 mb-1.5"
                         htmlFor="modal-reset-new-password"
                       >
                         Mật khẩu mới
                       </label>
-                      <div className="relative rounded-xl shadow-xs">
+                      <div className="relative">
                         <input
                           id="modal-reset-new-password"
                           type={showResetPassword ? "text" : "password"}
+                          autoComplete="new-password"
                           value={resetNewPassword}
                           onChange={(e) => setResetNewPassword(e.target.value)}
                           required
                           autoFocus
                           placeholder="Nhập mật khẩu mới"
-                          className="block w-full rounded-xl border border-slate-200 pl-3.5 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 bg-slate-50/50"
+                          className="block w-full h-11 rounded-xl border border-slate-200 pl-3.5 pr-11 text-sm text-slate-900 placeholder:text-slate-400 bg-slate-50/70 focus:outline-none focus:bg-white focus:border-bamboo-700 focus:ring-4 focus:ring-bamboo-700/15 transition-all"
                         />
                         <button
                           type="button"
                           onClick={() =>
                             setShowResetPassword(!showResetPassword)
                           }
-                          className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
+                          className="absolute inset-y-0 right-1 my-1 w-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                          aria-label={
+                            showResetPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"
+                          }
                           title={
                             showResetPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"
                           }
                         >
                           {showResetPassword ? (
-                            <EyeOff className="w-3.5 h-3.5" />
+                            <EyeOff aria-hidden="true" className="w-4 h-4" />
                           ) : (
-                            <Eye className="w-3.5 h-3.5" />
+                            <Eye aria-hidden="true" className="w-4 h-4" />
                           )}
                         </button>
                       </div>
@@ -1304,22 +1355,23 @@ export default function AuthModal({
 
                     <div>
                       <label
-                        className="block text-xs font-bold text-slate-700 mb-1"
+                        className="block text-xs font-semibold text-slate-700 mb-1.5"
                         htmlFor="modal-reset-confirm-password"
                       >
                         Xác nhận mật khẩu mới
                       </label>
-                      <div className="relative rounded-xl shadow-xs">
+                      <div className="relative">
                         <input
                           id="modal-reset-confirm-password"
                           type={showResetConfirmPassword ? "text" : "password"}
+                          autoComplete="new-password"
                           value={resetConfirmPassword}
                           onChange={(e) =>
                             setResetConfirmPassword(e.target.value)
                           }
                           required
                           placeholder="Nhập lại mật khẩu mới"
-                          className="block w-full rounded-xl border border-slate-200 pl-3.5 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 bg-slate-50/50"
+                          className="block w-full h-11 rounded-xl border border-slate-200 pl-3.5 pr-11 text-sm text-slate-900 placeholder:text-slate-400 bg-slate-50/70 focus:outline-none focus:bg-white focus:border-bamboo-700 focus:ring-4 focus:ring-bamboo-700/15 transition-all"
                         />
                         <button
                           type="button"
@@ -1328,7 +1380,12 @@ export default function AuthModal({
                               !showResetConfirmPassword,
                             )
                           }
-                          className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
+                          className="absolute inset-y-0 right-1 my-1 w-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                          aria-label={
+                            showResetConfirmPassword
+                              ? "Ẩn mật khẩu"
+                              : "Hiện mật khẩu"
+                          }
                           title={
                             showResetConfirmPassword
                               ? "Ẩn mật khẩu"
@@ -1336,9 +1393,9 @@ export default function AuthModal({
                           }
                         >
                           {showResetConfirmPassword ? (
-                            <EyeOff className="w-3.5 h-3.5" />
+                            <EyeOff aria-hidden="true" className="w-4 h-4" />
                           ) : (
-                            <Eye className="w-3.5 h-3.5" />
+                            <Eye aria-hidden="true" className="w-4 h-4" />
                           )}
                         </button>
                       </div>
@@ -1354,22 +1411,22 @@ export default function AuthModal({
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full py-2.5 px-6 rounded-xl bg-brand-primary hover:bg-brand-primaryDark text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+                    className="w-full h-11 px-6 rounded-full bg-bamboo-700 hover:bg-bamboo-900 text-cream font-semibold text-sm transition-colors duration-200 shadow-md flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
                   >
                     {isLoading ? (
                       <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin" />
                         <span>Đang cập nhật...</span>
                       </>
                     ) : (
                       <>
-                        <Check className="w-3.5 h-3.5" />
+                        <Check aria-hidden="true" className="w-4 h-4" />
                         <span>Xác nhận đổi mật khẩu</span>
                       </>
                     )}
                   </button>
 
-                  <div className="text-center pt-2.5 border-t border-slate-100">
+                  <div className="text-center pt-3 border-t border-slate-100">
                     <button
                       type="button"
                       onClick={() => {
@@ -1382,10 +1439,10 @@ export default function AuthModal({
                         setErrorMessage("");
                         setSuccessMessage("");
                       }}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-brand-primary transition cursor-pointer"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-bamboo-700 transition-colors cursor-pointer rounded"
                     >
-                      <ArrowLeft className="w-3 h-3" />
-                      <span>Quay lại Đăng nhập</span>
+                      <ArrowLeft aria-hidden="true" className="w-3.5 h-3.5" />
+                      <span>Quay lại đăng nhập</span>
                     </button>
                   </div>
                 </form>
@@ -1394,11 +1451,11 @@ export default function AuthModal({
               {/* --- BƯỚC 4: THÔNG BÁO ĐẶT LẠI MẬT KHẨU THÀNH CÔNG --- */}
               {forgotStep === "success" && (
                 <div className="py-6 text-center space-y-4 animate-in zoom-in-95 duration-200">
-                  <div className="w-14 h-14 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
-                    <Check className="w-7 h-7" />
+                  <div className="w-14 h-14 mx-auto rounded-full bg-bamboo-100 text-bamboo-700 flex items-center justify-center">
+                    <Check aria-hidden="true" className="w-7 h-7" />
                   </div>
                   <div className="space-y-1">
-                    <h3 className="text-lg sm:text-xl font-black text-slate-900">
+                    <h3 className="font-display text-xl text-slate-900">
                       Đặt lại mật khẩu thành công!
                     </h3>
                     <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
@@ -1411,17 +1468,17 @@ export default function AuthModal({
                     <button
                       type="button"
                       onClick={handleGoToLoginAfterReset}
-                      className="w-full py-2.5 px-6 rounded-xl bg-brand-primary hover:bg-brand-primaryDark text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] cursor-pointer"
+                      className="w-full h-11 px-6 rounded-full bg-bamboo-700 hover:bg-bamboo-900 text-cream font-semibold text-sm transition-colors duration-200 shadow-md flex items-center justify-center gap-2 active:scale-[0.99] cursor-pointer"
                     >
-                      <LogIn className="w-3.5 h-3.5" />
+                      <LogIn aria-hidden="true" className="w-4 h-4" />
                       <span>Đăng nhập ngay</span>
                     </button>
 
                     <p className="text-[11.5px] text-slate-400 flex items-center justify-center gap-1.5">
-                      <History className="w-3.5 h-3.5 text-slate-400" />
+                      <History aria-hidden="true" className="w-3.5 h-3.5 text-slate-400" />
                       <span>
                         Tự động chuyển về màn hình đăng nhập sau{" "}
-                        <strong className="text-brand-primary font-bold">
+                        <strong className="text-bamboo-700 font-bold">
                           {redirectCountdown}s
                         </strong>
                         ...
@@ -1434,14 +1491,14 @@ export default function AuthModal({
           )}
 
           {/* Bảo mật & Chứng chỉ an toàn */}
-          <div className="mt-3.5 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-slate-500 text-[10.5px]">
+          <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-slate-500 text-[11px]">
             <div className="flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Bảo mật thông tin tài khoản an toàn tuyệt đối</span>
+              <Lock aria-hidden="true" className="w-3.5 h-3.5 text-bamboo-700" />
+              <span>Bảo mật thông tin tài khoản</span>
             </div>
-            <div className="flex items-center gap-1.5 font-bold text-brand-primary">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>An toàn thông tin 100%</span>
+            <div className="flex items-center gap-1.5 font-semibold text-bamboo-700">
+              <ShieldCheck aria-hidden="true" className="w-3.5 h-3.5" />
+              <span>An toàn 100%</span>
             </div>
           </div>
         </div>
