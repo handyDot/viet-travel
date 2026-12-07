@@ -58,7 +58,7 @@ export function createEmptyBannerForm(nextSortOrder = 1) {
     subtitle: "",
     badge: "KHUYẾN MÃI MÙA VÀNG",
     badgeIcon: "fa-bolt",
-    secondaryBadge: "★ Ưu đãi độc quyền VietVoyage",
+    secondaryBadge: "★ Ưu đãi độc quyền BambooTravel",
     dealBadge: "Tiết kiệm tới 25%",
     countdownSeconds: 0,
     accentTone: "amber",
@@ -88,8 +88,6 @@ export function createEmptyBannerForm(nextSortOrder = 1) {
       reviewsCount: 100,
       availableSeats: 12,
       tier: "Cao cấp",
-      esg: 85,
-      lei: 88,
       image: "",
       description: "",
       highlights: [

@@ -16,7 +16,7 @@ import { notFound, errorHandler } from './middleware/errorHandler.js';
 import { createReverseProxy, getProxyRoutesRegistry } from './middleware/reverseProxy.js';
 
 // Import Shared Event Bus phục vụ theo dõi hệ thống
-import { eventBus } from '../shared/eventBus.js';
+import { eventBus } from '../shared/index.js';
 
 // Import 5 Microservices (dùng cho chế độ In-Process khi chạy Test hoặc Standalone Gateway)
 import identityApp from '../identity-service/index.js';
@@ -65,7 +65,7 @@ try {
     }
   }
 } catch (err) {
-  console.warn('⚠️ [API Gateway] Không thể load OpenAPI spec:', err.message);
+  console.warn('[API Gateway] Không thể load OpenAPI spec:', err.message);
 }
 
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument, {
@@ -80,7 +80,7 @@ app.get('/api-docs.json', (req, res) => {
 // ==========================================
 // 3. GATEWAY SECURITY: JWT MIDDLEWARE & RBAC
 // ==========================================
-app.use('/api/v1', optionalJWT);
+app.use(['/api/v1', '/api/auth'], optionalJWT);
 
 // Endpoint xác thực JWT Bearer Token tại Gateway
 app.get('/api/v1/auth/protected-profile', authenticateJWT, (req, res) => {
@@ -92,7 +92,29 @@ app.get('/api/v1/auth/protected-profile', authenticateJWT, (req, res) => {
 });
 
 // Endpoint kiểm tra phân quyền RBAC Quản trị viên tại Gateway
-app.get('/api/v1/admin/dashboard', authenticateJWT, requireRole('ADMIN'), (req, res) => {
+const requireAdminAuth = [authenticateJWT, requireRole('ADMIN')];
+
+function requireAdminForCatalogMutationsAndDrafts(req, res, next) {
+  const isMutation = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(
+    req.method.toUpperCase(),
+  );
+  const isAdminRead = req.query.all === 'true' || req.query.scope === 'admin';
+  if (!isMutation && !isAdminRead) {
+    return next();
+  }
+  return authenticateJWT(req, res, () => requireRole('ADMIN')(req, res, next));
+}
+
+function requireAdminForBookingAdminOps(req, res, next) {
+  const isAdminScopeRead =
+    req.method.toUpperCase() === 'GET' && req.query.scope === 'admin';
+  if (!isAdminScopeRead) {
+    return next();
+  }
+  return authenticateJWT(req, res, () => requireRole('ADMIN')(req, res, next));
+}
+
+app.get('/api/v1/admin/dashboard', ...requireAdminAuth, (req, res) => {
   res.json({
     success: true,
     message: 'Chào mừng Quản trị viên truy cập hệ thống bảo mật!',
@@ -105,6 +127,18 @@ app.get('/api/v1/admin/dashboard', authenticateJWT, requireRole('ADMIN'), (req, 
 // ==========================================
 
 // 4.1 Identity Service Proxy (Auth, Users, Roles - Port 5001)
+app.use(
+  [
+    '/api/v1/auth/profile',
+    '/api/auth/profile',
+    '/api/v1/auth/change-password',
+    '/api/auth/change-password',
+    '/api/v1/auth/me',
+    '/api/auth/me',
+  ],
+  authenticateJWT,
+);
+app.get(['/api/v1/auth/users', '/api/auth/users'], ...requireAdminAuth);
 const identityProxy = createReverseProxy({
   serviceId: 'identity-service',
   serviceName: 'Identity Service',
@@ -117,6 +151,10 @@ app.use('/api/v1/auth', identityProxy);
 app.use('/api/auth', identityProxy);
 
 // 4.2 Catalog Service Proxy (Hotels, Destinations, Restaurants, Tours - Port 5002)
+app.use(
+  ['/api/v1/catalog', '/api/tours', '/api/combos', '/api/banners'],
+  requireAdminForCatalogMutationsAndDrafts,
+);
 const catalogProxy = createReverseProxy({
   serviceId: 'catalog-service',
   serviceName: 'Catalog Service',
@@ -172,6 +210,20 @@ const itineraryProxy = createReverseProxy({
 app.use('/api/v1/itineraries', itineraryProxy);
 
 // 4.4 Booking Service Proxy (Orders, Redis Distributed Lock 15m - Port 5004)
+app.post(
+  [
+    '/api/v1/bookings/checkout',
+    '/api/bookings/checkout',
+    '/api/v1/bookings/:id/cancel',
+    '/api/bookings/:id/cancel',
+    '/api/v1/bookings/:id/send-ticket',
+    '/api/bookings/:id/send-ticket',
+  ],
+  authenticateJWT,
+);
+app.delete(['/api/v1/bookings/:id', '/api/bookings/:id'], authenticateJWT);
+app.patch(['/api/v1/bookings/:id/status', '/api/bookings/:id/status'], ...requireAdminAuth);
+app.use(['/api/v1/bookings', '/api/bookings'], requireAdminForBookingAdminOps);
 const bookingProxy = createReverseProxy({
   serviceId: 'booking-service',
   serviceName: 'Booking Service',
@@ -183,7 +235,16 @@ const bookingProxy = createReverseProxy({
 app.use('/api/v1/bookings', bookingProxy);
 app.use('/api/bookings', bookingProxy);
 
-// 4.5 Payment Service Proxy (Transactions, VietQR, VNPay Sandbox, Pub/Sub - Port 5005)
+// 4.5 Payment Service Proxy (Transactions, PayOS, Pub/Sub - Port 5005)
+app.get(
+  [
+    '/api/v1/payments/transactions',
+    '/api/payments/transactions',
+    '/api/v1/payments',
+    '/api/payments',
+  ],
+  ...requireAdminAuth,
+);
 const paymentProxy = createReverseProxy({
   serviceId: 'payment-service',
   serviceName: 'Payment Service',
@@ -208,8 +269,8 @@ app.get('/api/v1/system/proxy/routes', (req, res) => {
   });
 });
 
-// Giám sát lịch sử sự kiện trên Event Bus
-app.get('/api/v1/system/events', (req, res) => {
+// Giám sát lịch sử sự kiện trên Event Bus (Chỉ Admin)
+app.get('/api/v1/system/events', ...requireAdminAuth, (req, res) => {
   res.json({
     success: true,
     totalEvents: eventBus.getHistory().length,
@@ -272,11 +333,11 @@ app.use(errorHandler);
 const server = app.listen(PORT, '0.0.0.0', () => {
   if (process.env.NODE_ENV !== 'test') {
     console.log(`\n======================================================`);
-    console.log(`🚀 [API Gateway SOA] Đang chạy tại: http://localhost:${PORT}`);
-    console.log(`📖 [Swagger / OpenAPI]:      http://localhost:${PORT}/api-docs`);
-    console.log(`📡 [Microservices Topology]: http://localhost:${PORT}/api/v1/system/topology`);
-    console.log(`🔀 [Reverse Proxy Routes]:   http://localhost:${PORT}/api/v1/system/proxy/routes`);
-    console.log(`📬 [Event Bus Monitor]:     http://localhost:${PORT}/api/v1/system/events`);
+    console.log(`[API Gateway SOA] Đang chạy tại: http://localhost:${PORT}`);
+    console.log(`[Swagger / OpenAPI]:      http://localhost:${PORT}/api-docs`);
+    console.log(`[Microservices Topology]: http://localhost:${PORT}/api/v1/system/topology`);
+    console.log(`[Reverse Proxy Routes]:   http://localhost:${PORT}/api/v1/system/proxy/routes`);
+    console.log(`[Event Bus Monitor]:     http://localhost:${PORT}/api/v1/system/events`);
     console.log(`======================================================\n`);
   }
 });

@@ -106,10 +106,11 @@ GET {{baseUrl}}/itineraries
 ### Giao tiếp BẤT ĐỒNG BỘ: Phát sự kiện ORDER_CREATED
 ### =========================================================================
 
-### 4.1 Khách hàng tạo Đơn đặt chỗ (Checkout)
+### 4.1 Khách hàng tạo Đơn đặt chỗ (Checkout - bắt buộc Bearer JWT)
 # @name createBooking
 POST {{baseUrl}}/bookings/checkout
 Content-Type: application/json
+Authorization: Bearer {{authToken}}
 
 {
   "customerName": "Trần Thị Mai",
@@ -139,10 +140,16 @@ GET {{baseUrl}}/bookings/ORD-202611-001
 ### Giao tiếp BẤT ĐỒNG BỘ: Lắng nghe ORDER_CREATED -> Phát PAYMENT_SUCCESS
 ### =========================================================================
 
-### 5.1 Lấy thông tin thanh toán & mã VietQR Napas cho đơn hàng
-GET {{baseUrl}}/payments/intent/ORD-202611-001
+### 5.1 Tạo liên kết & mã QR thanh toán PayOS cho đơn hàng
+POST {{baseUrl}}/payments/payos/create-link
+Content-Type: application/json
 
-### 5.2 Xử lý thanh toán thành công (Mô phỏng Webhook ngân hàng quét mã)
+{
+  "orderId": "ORD-202611-001",
+  "amount": 2850000
+}
+
+### 5.2 Xử lý thanh toán thành công (Mô phỏng xác nhận thanh toán)
 # Khi gọi API này, Payment Service sẽ phát PAYMENT_SUCCESS lên Redis Pub/Sub,
 # Booking Service sẽ tự động cập nhật đơn hàng thành CONFIRMED.
 POST {{baseUrl}}/payments/process
@@ -150,7 +157,7 @@ Content-Type: application/json
 
 {
   "orderId": "ORD-202611-001",
-  "paymentMethod": "VIETQR"
+  "paymentMethod": "PAYOS"
 }
 
 ### 5.3 Tra cứu lịch sử Giao dịch tài chính

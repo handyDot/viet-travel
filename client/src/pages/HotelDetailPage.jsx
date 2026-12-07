@@ -365,7 +365,7 @@ export default function HotelDetailPage({ onBookHotel }) {
             <div className="pt-3 border-t border-slate-100 flex items-start gap-2 text-[11px] text-slate-500 leading-relaxed">
               <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
               <span>
-                Đảm bảo giá tốt nhất, không phụ thu ẩn và thanh toán VietQR nhanh chóng.
+                Đảm bảo giá tốt nhất, không phụ thu ẩn và thanh toán trực tuyến nhanh chóng.
               </span>
             </div>
           </aside>

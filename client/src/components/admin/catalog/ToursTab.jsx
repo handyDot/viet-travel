@@ -11,7 +11,13 @@ import {
 } from "lucide-react";
 import TourQuickViewModal from "../../tour/TourQuickViewModal";
 import TourFormModal from "./TourFormModal";
-import { formatPrice, EmptyState } from "../adminShared";
+import {
+  formatPrice,
+  EmptyState,
+  adminFetch,
+  Pagination,
+  usePagination,
+} from "../adminShared";
 import {
   VN_REGIONS,
   createEmptyTourForm,
@@ -53,6 +59,12 @@ export default function ToursTab({
     });
   }, [tours, search, regionFilter, statusFilter]);
 
+  const pagination = usePagination(filteredTours, 4, [
+    search,
+    regionFilter,
+    statusFilter,
+  ]);
+
   const handleOpenCreate = () => {
     setEditingTourId(null);
     setInitialFormTour(createEmptyTourForm());
@@ -68,7 +80,7 @@ export default function ToursTab({
   const handleToggleActive = async (tour) => {
     const nextActive = tour.isActive === false;
     try {
-      const res = await fetch(`/api/v1/catalog/tours/${tour.id}`, {
+      const res = await adminFetch(`/api/v1/catalog/tours/${tour.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isActive: nextActive }),
@@ -81,13 +93,13 @@ export default function ToursTab({
           ),
         );
         showToast(
-          `✅ Đã ${nextActive ? "mở hiển thị" : "tạm ẩn"} tour "${tour.title}"`,
+          `Đã ${nextActive ? "mở hiển thị" : "tạm ẩn"} tour "${tour.title}".`,
         );
       } else {
         throw new Error(data.message || "Cập nhật thất bại");
       }
     } catch (err) {
-      showToast(`❌ Lỗi cập nhật tour: ${err.message}`);
+      showToast(`Lỗi cập nhật tour: ${err.message}`, "error");
     }
   };
 
@@ -99,18 +111,18 @@ export default function ToursTab({
       danger: true,
       onConfirm: async () => {
         try {
-          const res = await fetch(`/api/v1/catalog/tours/${tour.id}`, {
+          const res = await adminFetch(`/api/v1/catalog/tours/${tour.id}`, {
             method: "DELETE",
           });
           const data = await res.json();
           if (data.success) {
             setTours((prev) => prev.filter((t) => t.id !== tour.id));
-            showToast("Đã xóa tour du lịch");
+            showToast("Đã xóa tour du lịch.");
           } else {
             throw new Error(data.message || "Không xóa được");
           }
         } catch (err) {
-          showToast(`❌ Không xóa được tour: ${err.message}`);
+          showToast(`Không xóa được tour: ${err.message}`, "error");
         }
       },
     });
@@ -125,7 +137,7 @@ export default function ToursTab({
       setTours((prev) => [savedData, ...prev]);
     }
     setIsFormOpen(false);
-    showToast(`🎉 Đã lưu tour "${savedTitle}" thành công!`);
+    showToast(`Đã lưu tour "${savedTitle}" thành công.`);
   };
 
   return (
@@ -199,8 +211,9 @@ export default function ToursTab({
           />
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {filteredTours.map((tour) => {
+        <>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            {pagination.pagedItems.map((tour) => {
             const isOpen = tour.isActive !== false;
             return (
               <div
@@ -336,7 +349,13 @@ export default function ToursTab({
               </div>
             );
           })}
-        </div>
+          </div>
+          <Pagination
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            onPageChange={pagination.setPage}
+          />
+        </>
       )}
 
       {/* Modal Thêm / Sửa Tour */}

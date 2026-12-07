@@ -180,11 +180,11 @@ export default function MainHeader({
             }}
           >
             <div className="w-10 h-10 rounded-xl bg-brand-blue flex items-center justify-center text-white font-black text-xl shadow-md group-hover:scale-105 transition-transform">
-              V
+              B
             </div>
             <div>
               <span className="text-xl sm:text-2xl font-black text-brand-blue tracking-tight block leading-none">
-                VietVoyage
+                BambooTravel
               </span>
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
                 travel.com.vn

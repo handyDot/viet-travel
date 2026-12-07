@@ -233,7 +233,7 @@ export default function FlightBookingModal({
                 className="flex-1 sm:flex-none px-7 py-3 rounded-full bg-[#005baa] hover:bg-[#004280] active:scale-95 text-white font-bold text-xs shadow-lg shadow-blue-500/20 transition flex items-center justify-center gap-2"
               >
                 <QrCode className="w-4 h-4" />
-                <span>Thanh toán VietQR ngay</span>
+                <span>Thanh toán ngay</span>
               </button>
             </div>
           </div>

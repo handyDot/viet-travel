@@ -1,6 +1,7 @@
 import React from 'react';
-import { Clock, MapPin, Star } from 'lucide-react';
+import { Clock, MapPin } from 'lucide-react';
 import { LayeredPromoCard } from '../layout';
+import DepartureDateStrip from './DepartureDateStrip';
 
 export default function TourCard({ tour, onSelectTour }) {
   const formatPrice = (amount) => {
@@ -15,17 +16,9 @@ export default function TourCard({ tour, onSelectTour }) {
       detailState={{ previewData: tour }}
       onDetailClick={onSelectTour ? () => onSelectTour(tour) : undefined}
       topLeftBadge={
-        <span className="inline-block px-3 py-1 bg-sky-100/95 text-sky-800 text-[11px] font-bold rounded-full shadow-xs">
+        <span className="inline-block px-2.5 py-0.5 bg-sky-100/95 text-sky-800 text-[10px] font-semibold rounded-full shadow-xs">
           {tour.category || tour.tier || 'Tiêu chuẩn'}
         </span>
-      }
-      bottomLeftOverlay={
-        tour.rating ? (
-          <span className="inline-flex items-center gap-1 bg-emerald-50/95 text-emerald-800 border border-emerald-200 text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-xs">
-            <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-            <span>{tour.rating}</span>
-          </span>
-        ) : null
       }
       title={tour.title}
       metaLeft={
@@ -48,18 +41,7 @@ export default function TourCard({ tour, onSelectTour }) {
           : undefined
       }
     >
-      {Array.isArray(tour.departureDates) && tour.departureDates.length > 0 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          {tour.departureDates.slice(0, 4).map((d, i) => (
-            <span
-              key={i}
-              className="text-[11px] font-semibold px-2 py-0.5 rounded border border-rose-300 bg-rose-50/40 text-rose-600 whitespace-nowrap"
-            >
-              {d}
-            </span>
-          ))}
-        </div>
-      )}
+      <DepartureDateStrip dates={tour.departureDates} maxVisible={4} />
     </LayeredPromoCard>
   );
 }

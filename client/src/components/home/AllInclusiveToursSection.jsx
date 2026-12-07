@@ -5,14 +5,7 @@ import {
   CAROUSEL_CARD_CLASS,
   LayeredPromoCard,
 } from "../layout";
-import { TourQuickViewModal } from "../tour";
-
-function formatShortDate(iso) {
-  if (!iso || typeof iso !== "string") return "";
-  const parts = iso.split("-");
-  if (parts.length === 3) return `${parts[2]}/${parts[1]}`;
-  return iso;
-}
+import { TourQuickViewModal, DepartureDateStrip } from "../tour";
 
 const TIER_PILL_STYLES = {
   "Tiết kiệm": "bg-purple-100 text-purple-800",
@@ -27,7 +20,6 @@ export default function AllInclusiveToursSection({
   onViewMoreTours,
 }) {
   const [activeTab, setActiveTab] = useState("Tất cả");
-  const [activeKeyword, setActiveKeyword] = useState("");
   const [quickViewTour, setQuickViewTour] = useState(null);
 
   const categories = [
@@ -47,12 +39,8 @@ export default function AllInclusiveToursSection({
     return activeServer.map((t) => ({
       ...t,
       tag: t.tier || t.tag || "Tiêu chuẩn",
-      esg:
-        typeof t.esg === "number"
-          ? `ESG: ${t.esg} | LEI: ${t.lei || 80}`
-          : t.esg,
       dates: Array.isArray(t.departureDates)
-        ? t.departureDates.slice(0, 4).map(formatShortDate)
+        ? t.departureDates
         : t.dates || [],
     }));
   }, [serverTours]);
@@ -64,18 +52,11 @@ export default function AllInclusiveToursSection({
     }).format(amount || 0);
 
   const filteredTours = useMemo(() => {
-    return sourceTours.filter((t) => {
-      const matchRegion =
-        activeTab === "Tất cả" ||
-        (t.region && t.region.toLowerCase() === activeTab.toLowerCase());
-      const matchKw =
-        !activeKeyword ||
-        [t.title, t.location, t.destination, t.region]
-          .filter(Boolean)
-          .some((v) => v.toLowerCase().includes(activeKeyword.toLowerCase()));
-      return matchRegion && matchKw;
-    });
-  }, [sourceTours, activeTab, activeKeyword]);
+    if (activeTab === "Tất cả") return sourceTours;
+    return sourceTours.filter(
+      (t) => t.region && t.region.toLowerCase() === activeTab.toLowerCase(),
+    );
+  }, [sourceTours, activeTab]);
 
   if (sourceTours.length === 0) return null;
 
@@ -85,164 +66,113 @@ export default function AllInclusiveToursSection({
       className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8"
       data-purpose="packaged-tours"
     >
-      {/* Tiêu đề */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Tour du lịch Việt Nam trọn gói
-          </h2>
-          <p className="text-sm text-slate-500 mt-1">
-            Trải nghiệm du lịch chuyên nghiệp, đa dạng hành trình khám phá vẻ
-            đẹp Việt Nam từ Bắc vào Nam
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => onViewMoreTours && onViewMoreTours()}
-          className="inline-flex items-center gap-2 text-brand-blue hover:text-brand-darkBlue font-bold text-sm bg-blue-50 px-4 py-2 rounded-full border border-blue-200 hover:border-blue-300 transition cursor-pointer"
-        >
-          <span>Xem tất cả</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </button>
-      </div>
-
-      {/* Bộ lọc vùng miền Việt Nam */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3 mb-6 border-b border-slate-200">
-        {categories.map((cat) => (
+      <div className="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-8 shadow-sm">
+        {/* Tiêu đề */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+          <div>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Tour du lịch Việt Nam trọn gói
+            </h2>
+            <p className="text-sm text-slate-500 mt-1">
+              Trải nghiệm du lịch chuyên nghiệp, đa dạng hành trình khám phá vẻ
+              đẹp Việt Nam từ Bắc vào Nam
+            </p>
+          </div>
           <button
-            key={cat}
             type="button"
-            onClick={() => {
-              setActiveTab(cat);
-              setActiveKeyword("");
-            }}
-            className={`px-4 py-1.5 rounded-full text-xs transition whitespace-nowrap cursor-pointer ${
-              activeTab === cat && !activeKeyword
-                ? "font-bold bg-slate-900 text-white shadow-xs"
-                : "font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
-            }`}
+            onClick={() => onViewMoreTours && onViewMoreTours()}
+            className="inline-flex items-center gap-2 text-brand-blue hover:text-brand-darkBlue font-bold text-sm bg-blue-50 px-4 py-2 rounded-full border border-blue-200 hover:border-blue-300 transition cursor-pointer"
           >
-            {cat}
+            <span>Xem tất cả</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
-        ))}
-      </div>
-
-      {/* Carousel hiển thị Tour theo phương ngang */}
-      {filteredTours.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500 text-sm">
-          Chưa có tour nào thuộc mục lọc này trong cơ sở dữ liệu.
         </div>
-      ) : (
-        <HorizontalCarousel itemCount={filteredTours.length}>
-          {filteredTours.map((tour) => {
-            const tierLabel = tour.tag || "Tiêu chuẩn";
-            const tierStyle =
-              TIER_PILL_STYLES[tierLabel] || "bg-sky-100 text-sky-800";
 
-            return (
-              <LayeredPromoCard
-                key={tour.id}
-                className={CAROUSEL_CARD_CLASS}
-                image={tour.image}
-                imageAlt={tour.title}
-                detailTo={`/tours/${tour.id}`}
-                detailState={{ previewData: tour }}
-                topLeftBadge={
-                  <span
-                    className={`inline-block text-[11px] font-bold px-3 py-1 rounded-full shadow-xs ${tierStyle}`}
-                  >
-                    {tierLabel}
-                  </span>
-                }
-                bottomLeftOverlay={
-                  tour.esg ? (
-                    <span className="inline-block bg-emerald-50/95 text-emerald-800 border border-emerald-200 text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-xs">
-                      {tour.esg}
-                    </span>
-                  ) : null
-                }
-                quickViewAction={{
-                  label: "Xem nhanh",
-                  onClick: () => setQuickViewTour(tour),
-                }}
-                title={tour.title}
-                metaLeft={
-                  <>
-                    <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span className="truncate">
-                      {tour.departure || tour.location}
-                    </span>
-                  </>
-                }
-                metaRight={
-                  <>
-                    <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span>{tour.duration}</span>
-                  </>
-                }
-                priceLabel="Giá từ:"
-                priceText={formatPrice(tour.price)}
-              >
-                {tour.dates?.length > 0 && (
-                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                    {tour.dates.map((d, i) => (
-                      <span
-                        key={i}
-                        className="text-[11px] font-semibold px-2 py-0.5 rounded border border-rose-300 bg-rose-50/40 text-rose-600 whitespace-nowrap"
-                      >
-                        {d}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </LayeredPromoCard>
-            );
-          })}
-        </HorizontalCarousel>
-      )}
-
-      <TourQuickViewModal
-        tour={quickViewTour}
-        isOpen={Boolean(quickViewTour)}
-        onClose={() => setQuickViewTour(null)}
-        onBookNow={(t) => {
-          setQuickViewTour(null);
-          onSelectTour && onSelectTour(t);
-        }}
-      />
-
-      {/* Từ khóa tìm kiếm nổi bật tại Việt Nam */}
-      <div className="mt-8 pt-4 border-t border-slate-200 flex flex-wrap items-center gap-2 text-xs">
-        <span className="font-bold text-slate-500 uppercase tracking-wider text-[11px]">
-          Điểm đến nổi bật:
-        </span>
-        {[
-          "HÀ GIANG",
-          "HẠ LONG",
-          "SA PA",
-          "ĐÀ NẴNG",
-          "HỘI AN",
-          "ĐÀ LẠT",
-          "NHA TRANG",
-          "PHÚ QUỐC",
-          "MIỀN TÂY",
-        ].map((kw) => {
-          const isSelected = activeKeyword === kw;
-          return (
+        {/* Bộ lọc vùng miền Việt Nam */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3 mb-6 border-b border-slate-200">
+          {categories.map((cat) => (
             <button
-              key={kw}
+              key={cat}
               type="button"
-              onClick={() => setActiveKeyword(isSelected ? "" : kw)}
-              className={`px-3 py-1 rounded-full transition font-medium cursor-pointer ${
-                isSelected
-                  ? "bg-brand-blue text-white"
-                  : "bg-blue-100/70 text-brand-blue hover:bg-blue-200"
+              onClick={() => setActiveTab(cat)}
+              className={`px-4 py-1.5 rounded-full text-xs transition whitespace-nowrap cursor-pointer ${
+                activeTab === cat
+                  ? "font-bold bg-slate-900 text-white shadow-xs"
+                  : "font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
               }`}
             >
-              {kw}
+              {cat}
             </button>
-          );
-        })}
+          ))}
+        </div>
+
+        {/* Carousel hiển thị Tour theo phương ngang */}
+        {filteredTours.length === 0 ? (
+          <div className="bg-slate-50 rounded-2xl border border-slate-200 p-10 text-center text-slate-500 text-sm">
+            Chưa có tour nào thuộc mục lọc này trong cơ sở dữ liệu.
+          </div>
+        ) : (
+          <HorizontalCarousel itemCount={filteredTours.length}>
+            {filteredTours.map((tour) => {
+              const tierLabel = tour.tag || "Tiêu chuẩn";
+              const tierStyle =
+                TIER_PILL_STYLES[tierLabel] || "bg-sky-100 text-sky-800";
+
+              return (
+                <LayeredPromoCard
+                  key={tour.id}
+                  className={CAROUSEL_CARD_CLASS}
+                  image={tour.image}
+                  imageAlt={tour.title}
+                  detailTo={`/tours/${tour.id}`}
+                  detailState={{ previewData: tour }}
+                  topLeftBadge={
+                    <span
+                      className={`inline-block text-[10px] font-semibold px-2.5 py-0.5 rounded-full shadow-xs ${tierStyle}`}
+                    >
+                      {tierLabel}
+                    </span>
+                  }
+                  quickViewAction={{
+                    label: "Xem nhanh",
+                    onClick: () => setQuickViewTour(tour),
+                  }}
+                  title={tour.title}
+                  metaLeft={
+                    <>
+                      <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span className="truncate">
+                        {tour.departure || tour.location}
+                      </span>
+                    </>
+                  }
+                  metaRight={
+                    <>
+                      <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span>{tour.duration}</span>
+                    </>
+                  }
+                  priceLabel="Giá từ:"
+                  priceText={formatPrice(tour.price)}
+                >
+                  {tour.dates?.length > 0 && (
+                    <DepartureDateStrip dates={tour.dates} maxVisible={4} />
+                  )}
+                </LayeredPromoCard>
+              );
+            })}
+          </HorizontalCarousel>
+        )}
+
+        <TourQuickViewModal
+          tour={quickViewTour}
+          isOpen={Boolean(quickViewTour)}
+          onClose={() => setQuickViewTour(null)}
+          onBookNow={(t) => {
+            setQuickViewTour(null);
+            onSelectTour && onSelectTour(t);
+          }}
+        />
       </div>
     </section>
   );

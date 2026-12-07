@@ -1,4 +1,4 @@
-# Quy Chuẩn Hệ Thống Thiết Kế Giao Diện (Design System) — VietVoyage
+# Quy Chuẩn Hệ Thống Thiết Kế Giao Diện (Design System) — BambooTravel
 
 Tài liệu này quy định khung chuẩn cho toàn bộ giao diện frontend trong `client/` nhằm đảm bảo tính nhất quán về màu sắc, kiểu chữ, icon, bố cục, component tái sử dụng và định tuyến khi phát triển tính năng mới hoặc chỉnh sửa màn hình hiện có.
 
@@ -110,7 +110,7 @@ Tài liệu này quy định khung chuẩn cho toàn bộ giao diện frontend t
 
 1. **Header khách hàng ([MainHeader.jsx](file:///d:/HAU/PHAT_TRIEN_PHAN_MEM_HUONG_DICH_VU/du_lich/client/src/components/layout/MainHeader.jsx)):**
    - Thiết kế **1 tầng gọn nhẹ (`h-20`, `80px`)** với `sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80`:
-     - Trái: Logo VietVoyage + thanh tìm kiếm gọn.
+     - Trái: Logo BambooTravel + thanh tìm kiếm gọn.
      - Phải: Chọn điểm khởi hành + Dropdown `MENU` (gom 4 danh mục dịch vụ chính & `Khuyến mãi Hot`) + Dropdown Tài khoản + Giỏ hàng.
 2. **Sidebar bộ lọc / điều hướng dính theo cuộn (`TourSearchResultsView`, `AccountPage`):**
    - Offset chuẩn trên desktop: `lg:sticky lg:top-24` (`96px`) để luôn nằm gọn bên dưới Header `80px`, không bị che mất phần đầu.

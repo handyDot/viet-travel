@@ -1,7 +1,7 @@
 {
   "name": "payment-service",
   "version": "1.0.0",
-  "description": "Payment Microservice (PostgreSQL payment_db) - Transactions, VietQR & Event Consumer",
+  "description": "Payment Microservice (PostgreSQL payment_db) - Transactions, PayOS & Event Consumer",
   "type": "module",
   "main": "index.js",
   "scripts": {
@@ -10,7 +10,8 @@
   },
   "dependencies": {
     "express": "^4.21.2",
-    "ioredis": "^5.4.2"
+    "ioredis": "^6.0.0",
+    "pg": "^8.23.1"
   }
 }
 

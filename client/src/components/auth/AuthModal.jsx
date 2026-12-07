@@ -23,6 +23,7 @@ import {
 import { BrandLogo } from "../layout";
 import PasswordStrengthBar, {
   calcPasswordStrength,
+  getPasswordValidationError,
 } from "./PasswordStrengthBar";
 import { triggerGoogleLogin } from "./googleAuth";
 import { PROVINCES, getDistricts } from "../../data/vietnamLocations";
@@ -37,30 +38,46 @@ export default function AuthModal({
   const location = useLocation();
   const [activeTab, setActiveTab] = useState(initialTab); // 'login' | 'register' | 'forgot'
 
+  const clearForgotPasswordState = (keepSuccessNotice = false) => {
+    setForgotStep("email");
+    setOtpInput("");
+    setOtpTimer(600);
+    setResendCooldown(0);
+    setResetToken("");
+    setResetNewPassword("");
+    setResetConfirmPassword("");
+    setShowResetPassword(false);
+    setShowResetConfirmPassword(false);
+    if (!keepSuccessNotice) {
+      setResetSuccessNotice("");
+    }
+  };
+
   useEffect(() => {
     if (location.pathname === "/register") {
       setActiveTab("register");
-      setResetSuccessNotice("");
+      clearForgotPasswordState(false);
     } else if (location.pathname === "/forgot-password") {
       setActiveTab("forgot");
       setResetSuccessNotice("");
+      if (forgotStep !== "success") {
+        setForgotStep("email");
+      }
+      setOtpInput("");
     } else if (location.pathname === "/login") {
       setActiveTab("login");
+      clearForgotPasswordState(true);
     } else if (initialTab) {
       setActiveTab(initialTab);
+      clearForgotPasswordState(false);
     }
-    if (forgotStep !== "success") {
-      setForgotStep("email");
-    }
-    setOtpInput("");
     setErrorMessage("");
     setSuccessMessage("");
   }, [location.pathname, initialTab, isOpen]);
 
   useEffect(() => {
     if (!isOpen) {
-      setResetSuccessNotice("");
-      setForgotStep("email");
+      clearForgotPasswordState(false);
     }
   }, [isOpen]);
 
@@ -80,7 +97,6 @@ export default function AuthModal({
   const [loginIdentifier, setLoginIdentifier] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [showLoginPassword, setShowLoginPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
 
   // Register form state
   const [regFullName, setRegFullName] = useState("");
@@ -111,6 +127,7 @@ export default function AuthModal({
   const [forgotEmail, setForgotEmail] = useState("");
   const [otpInput, setOtpInput] = useState("");
   const [otpTimer, setOtpTimer] = useState(600); // 10 phút (600s)
+  const [resendCooldown, setResendCooldown] = useState(0); // Chống spam gửi lại OTP (30s)
   const [resetSuccessNotice, setResetSuccessNotice] = useState("");
   const [redirectCountdown, setRedirectCountdown] = useState(3);
 
@@ -124,6 +141,15 @@ export default function AuthModal({
     }
     return () => clearInterval(interval);
   }, [activeTab, forgotStep, otpTimer]);
+
+  // Đếm ngược cooldown gửi lại OTP
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setTimeout(() => {
+      setResendCooldown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [resendCooldown]);
 
   // Đếm ngược tự động chuyển về trang Đăng nhập sau khi đổi mật khẩu thành công
   useEffect(() => {
@@ -174,15 +200,10 @@ export default function AuthModal({
       onStart: () => setIsLoading(true),
       onSuccess: (data) => {
         setIsLoading(false);
-        setSuccessMessage(
-          "🎉 Đăng nhập Google thành công! Đang chuyển hướng...",
-        );
+        setSuccessMessage("Đăng nhập Google thành công! Đang chuyển hướng...");
         if (onLoginSuccess) {
           onLoginSuccess(data.user, data.token);
         }
-        setTimeout(() => {
-          onClose();
-        }, 800);
       },
       onError: (err) => {
         setIsLoading(false);
@@ -222,9 +243,6 @@ export default function AuthModal({
       if (onLoginSuccess) {
         onLoginSuccess(data.user, data.token);
       }
-      setTimeout(() => {
-        onClose();
-      }, 700);
     } catch (err) {
       setErrorMessage(err.message);
     } finally {
@@ -238,20 +256,9 @@ export default function AuthModal({
     setErrorMessage("");
     setSuccessMessage("");
 
-    if (!regStrength.allValid) {
-      if (!regStrength.length) {
-        setErrorMessage("Mật khẩu phải có độ dài tối thiểu 6 ký tự.");
-      } else if (!regStrength.hasUpper) {
-        setErrorMessage("Mật khẩu phải chứa ít nhất 1 chữ cái in hoa (A-Z).");
-      } else if (!regStrength.hasLower) {
-        setErrorMessage("Mật khẩu phải chứa ít nhất 1 chữ cái thường (a-z).");
-      } else if (!regStrength.hasNumber) {
-        setErrorMessage("Mật khẩu phải chứa ít nhất 1 chữ số (0-9).");
-      } else if (!regStrength.hasSpecial) {
-        setErrorMessage(
-          "Mật khẩu phải chứa ít nhất 1 ký tự đặc biệt (!@#$%^&*...).",
-        );
-      }
+    const regPassErr = getPasswordValidationError(regStrength, "Mật khẩu");
+    if (regPassErr) {
+      setErrorMessage(regPassErr);
       return;
     }
 
@@ -294,9 +301,6 @@ export default function AuthModal({
       if (onLoginSuccess) {
         onLoginSuccess(data.user, data.token);
       }
-      setTimeout(() => {
-        onClose();
-      }, 900);
     } catch (err) {
       setErrorMessage(err.message);
     } finally {
@@ -333,6 +337,7 @@ export default function AuthModal({
       // Chuyển sang bước nhập mã OTP
       setForgotStep("otp");
       setOtpTimer(600);
+      setResendCooldown(30);
       setOtpInput("");
     } catch (err) {
       setErrorMessage(
@@ -349,6 +354,13 @@ export default function AuthModal({
     setErrorMessage("");
     setSuccessMessage("");
 
+    if (otpTimer <= 0) {
+      setErrorMessage(
+        'Mã OTP đã hết hạn. Vui lòng bấm "Gửi lại mã OTP" để nhận mã mới.',
+      );
+      return;
+    }
+
     const cleanOtp = (otpInput || "").trim().replace(/\s+/g, "");
     if (!cleanOtp) {
       setErrorMessage("Vui lòng nhập mã OTP gồm 6 chữ số.");
@@ -361,9 +373,14 @@ export default function AuthModal({
 
     setIsLoading(true);
     try {
-      const res = await fetch(
-        `/api/v1/auth/verify-reset-token?token=${encodeURIComponent(cleanOtp)}&email=${encodeURIComponent(forgotEmail.trim())}`,
-      );
+      const res = await fetch("/api/v1/auth/verify-reset-token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          otp: cleanOtp,
+          email: forgotEmail.trim(),
+        }),
+      });
       const data = await res.json();
 
       if (!res.ok || !data.valid) {
@@ -394,24 +411,12 @@ export default function AuthModal({
       return;
     }
 
-    if (!resetStrength.allValid) {
-      if (!resetStrength.length) {
-        setErrorMessage("Mật khẩu mới phải có độ dài tối thiểu 6 ký tự.");
-      } else if (!resetStrength.hasUpper) {
-        setErrorMessage(
-          "Mật khẩu mới phải chứa ít nhất 1 chữ cái in hoa (A-Z).",
-        );
-      } else if (!resetStrength.hasLower) {
-        setErrorMessage(
-          "Mật khẩu mới phải chứa ít nhất 1 chữ cái thường (a-z).",
-        );
-      } else if (!resetStrength.hasNumber) {
-        setErrorMessage("Mật khẩu mới phải chứa ít nhất 1 chữ số (0-9).");
-      } else if (!resetStrength.hasSpecial) {
-        setErrorMessage(
-          "Mật khẩu mới phải chứa ít nhất 1 ký tự đặc biệt (!@#$%^&*...).",
-        );
-      }
+    const resetPassErr = getPasswordValidationError(
+      resetStrength,
+      "Mật khẩu mới",
+    );
+    if (resetPassErr) {
+      setErrorMessage(resetPassErr);
       return;
     }
 
@@ -427,6 +432,7 @@ export default function AuthModal({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          email: forgotEmail.trim(),
           token: activeCode,
           newPassword: resetNewPassword,
           confirmPassword: resetConfirmPassword,
@@ -460,11 +466,7 @@ export default function AuthModal({
     );
     navigate("/login", { replace: true, state: location.state });
     setActiveTab("login");
-    setForgotStep("email");
-    setOtpInput("");
-    setResetToken("");
-    setResetNewPassword("");
-    setResetConfirmPassword("");
+    clearForgotPasswordState(true);
     setErrorMessage("");
     setSuccessMessage("");
   };
@@ -624,19 +626,6 @@ export default function AuthModal({
                 </div>
               </div>
 
-              {/* Duy trì đăng nhập */}
-              <div className="flex items-center justify-between">
-                <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-600 select-none">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="rounded border-slate-300 text-brand-blue focus:ring-brand-blue"
-                  />
-                  <span>Duy trì đăng nhập trong 30 ngày</span>
-                </label>
-              </div>
-
               {/* Nút Submit */}
               <button
                 type="submit"
@@ -722,7 +711,10 @@ export default function AuthModal({
                     )
                   }
                 >
-                  <BrandLogo brand="apple" className="w-3.5 h-3.5 text-slate-900" />
+                  <BrandLogo
+                    brand="apple"
+                    className="w-3.5 h-3.5 text-slate-900"
+                  />
                   <span>Apple</span>
                 </button>
               </div>
@@ -1128,6 +1120,7 @@ export default function AuthModal({
                     <button
                       type="button"
                       onClick={() => {
+                        clearForgotPasswordState(false);
                         navigate("/login", {
                           replace: true,
                           state: location.state,
@@ -1177,7 +1170,7 @@ export default function AuthModal({
                         className={`text-[11.5px] font-bold inline-flex items-center gap-1 ${otpTimer > 60 ? "text-brand-blue" : "text-rose-600 animate-pulse"}`}
                       >
                         <Timer className="w-3.5 h-3.5" />
-                        {formatOtpTimer(otpTimer)}
+                        {otpTimer > 0 ? formatOtpTimer(otpTimer) : "Đã hết hạn"}
                       </span>
                     </div>
                     <div className="relative rounded-xl shadow-xs">
@@ -1197,11 +1190,19 @@ export default function AuthModal({
                         className="block w-full text-center tracking-[0.4em] font-mono text-xl sm:text-2xl font-black py-2.5 rounded-xl border border-slate-300 focus:border-brand-blue focus:ring-4 focus:ring-brand-blue/15 bg-white text-slate-900 transition"
                       />
                     </div>
+                    {otpTimer === 0 && (
+                      <p className="mt-1.5 text-[11px] font-semibold text-rose-600">
+                        Mã OTP đã hết hạn (quá 10 phút). Vui lòng bấm Gửi lại mã
+                        OTP.
+                      </p>
+                    )}
                   </div>
 
                   <button
                     type="submit"
-                    disabled={isLoading || otpInput.trim().length < 6}
+                    disabled={
+                      isLoading || otpTimer === 0 || otpInput.trim().length < 6
+                    }
                     className="w-full py-2.5 px-6 rounded-xl bg-brand-blue hover:bg-brand-darkBlue text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-50 cursor-pointer"
                   >
                     {isLoading ? (
@@ -1234,11 +1235,15 @@ export default function AuthModal({
                     <button
                       type="button"
                       onClick={handleForgotPasswordSubmit}
-                      disabled={isLoading}
-                      className="font-bold text-brand-blue hover:text-brand-darkBlue hover:underline transition cursor-pointer flex items-center gap-1"
+                      disabled={isLoading || resendCooldown > 0}
+                      className="font-bold text-brand-blue hover:text-brand-darkBlue hover:underline transition cursor-pointer flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <RotateCw className="w-3 h-3" />
-                      <span>Gửi lại mã OTP</span>
+                      <span>
+                        {resendCooldown > 0
+                          ? `Gửi lại (${resendCooldown}s)`
+                          : "Gửi lại mã OTP"}
+                      </span>
                     </button>
                   </div>
                 </form>
@@ -1368,6 +1373,7 @@ export default function AuthModal({
                     <button
                       type="button"
                       onClick={() => {
+                        clearForgotPasswordState(false);
                         navigate("/login", {
                           replace: true,
                           state: location.state,

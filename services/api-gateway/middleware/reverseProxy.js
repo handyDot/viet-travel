@@ -115,6 +115,11 @@ export function createReverseProxy(options) {
       delete forwardHeaders['transfer-encoding'];
       delete forwardHeaders.upgrade;
       delete forwardHeaders['content-length'];
+      // Luôn xóa các header định danh do client gửi lên để chống giả mạo (header spoofing)
+      delete forwardHeaders['x-user-id'];
+      delete forwardHeaders['x-user-email'];
+      delete forwardHeaders['x-user-role'];
+      delete forwardHeaders['x-user-name'];
 
       // Inject Distributed Tracing & Metadata
       forwardHeaders['x-correlation-id'] = correlationId;
@@ -199,14 +204,14 @@ export function createReverseProxy(options) {
           });
         }
 
-        console.error(`❌ [Gateway Proxy Error] ${req.method} ${req.originalUrl} -> ${fullDestinationUrl}: ${err.message}`);
+        console.error(`[Gateway Proxy Error] ${req.method} ${req.originalUrl} -> ${fullDestinationUrl}: ${err.message}`);
         return res.status(502).json({
           success: false,
           statusCode: 502,
           error: 'Bad Gateway',
           service: serviceName,
           targetUrl: cleanTargetUrl,
-          message: `Không thể kết nối đến Microservice "${serviceName}" tại ${cleanTargetUrl}.`,
+          message: 'Hệ thống đang bận hoặc tạm gián đoạn kết nối. Vui lòng thử lại sau.',
           detail: err.message,
           correlationId,
           timestamp: new Date().toISOString()
@@ -220,6 +225,12 @@ export function createReverseProxy(options) {
   // =========================================================================
   if (fallbackApp) {
     return (req, res, next) => {
+      // Luôn xóa header định danh từ client trước khi inject từ JWT hợp lệ
+      delete req.headers['x-user-id'];
+      delete req.headers['x-user-email'];
+      delete req.headers['x-user-role'];
+      delete req.headers['x-user-name'];
+
       // Inject context headers cho in-process request
       if (req.user) {
         req.headers['x-user-id'] = String(req.user.id || '');

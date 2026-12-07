@@ -20,7 +20,7 @@
     { "name": "2. Catalog Service", "description": "Quản lý Khách sạn, Nhà hàng, Điểm đến du lịch" },
     { "name": "3. Itinerary Service", "description": "Thuật toán sinh lịch trình du lịch thông minh tự động" },
     { "name": "4. Booking Service", "description": "Xử lý giỏ hàng, đặt chỗ và vòng đời đơn hàng" },
-    { "name": "5. Payment Service", "description": "Giao dịch thanh toán VietQR, thẻ tín dụng và đối soát" }
+    { "name": "5. Payment Service", "description": "Giao dịch thanh toán PayOS và đối soát" }
   ],
   "paths": {
     "/auth/login": {
@@ -209,6 +209,39 @@
         }
       }
     },
+    "/bookings/{id}/send-ticket": {
+      "post": {
+        "tags": ["4. Booking Service"],
+        "summary": "Gửi vé điện tử xác nhận đơn hàng đã thanh toán về email khách hàng",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "example": "ORD-202611-001" }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": { "type": "string", "example": "khachhang@gmail.com" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Gửi vé điện tử về email thành công" },
+          "400": { "description": "Đơn hàng chưa xác nhận thanh toán hoặc thiếu email hợp lệ" },
+          "403": { "description": "Không có quyền gửi vé cho đơn hàng này" },
+          "404": { "description": "Không tìm thấy đơn đặt chỗ" }
+        }
+      }
+    },
     "/payments/process": {
       "post": {
         "tags": ["5. Payment Service"],
@@ -222,8 +255,8 @@
                 "required": ["orderId", "paymentMethod"],
                 "properties": {
                   "orderId": { "type": "string", "example": "ORD-202611-001" },
-                  "paymentMethod": { "type": "string", "enum": ["VIETQR", "MOMO", "CREDIT_CARD"], "example": "VIETQR" },
-                  "transactionRef": { "type": "string", "example": "FT2631099238" }
+                  "paymentMethod": { "type": "string", "enum": ["PAYOS"], "example": "PAYOS" },
+                  "transactionRef": { "type": "string", "example": "PAYOS_202611_001" }
                 }
               }
             }

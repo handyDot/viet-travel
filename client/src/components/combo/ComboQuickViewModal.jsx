@@ -144,7 +144,7 @@ export default function ComboQuickViewModal({ combo, isOpen, onClose, onBookNow 
               • Giá áp dụng khi đặt từ 2 khách trở lên (nghỉ chung phòng đôi).<br />
               • Giá đã bao gồm thuế VAT và phí phục vụ.<br />
               • Hỗ trợ đổi tên hành khách miễn phí trước 48h so với giờ khởi hành.<br />
-              • Áp dụng thanh toán tức thì qua mã QR VietQR Napas bảo mật 100%.
+              • Áp dụng thanh toán tức thì qua mã QR ngân hàng bảo mật 100%.
             </p>
           </div>
         </div>

@@ -1,0 +1,282 @@
+import express from 'express';
+import { sharedRedis } from '../../shared/index.js';
+import { itineraries } from '../data/index.js';
+import {
+  catalogBreaker,
+  resolveBudgetCategory,
+  resolveDaysCount,
+  buildCacheKey,
+  fetchCatalogWithBreaker,
+  buildItineraryPlan,
+} from '../utils/planner.js';
+import {
+  generateAiItineraryPlan,
+  chatWithTravelAssistant,
+  isGeminiConfigured,
+} from '../utils/geminiPlanner.js';
+
+const router = express.Router();
+
+// POST /itineraries/chat (Tư vấn hội thoại trực tiếp bằng Google Gemini AI + Catalog thật)
+router.post('/chat', async (req, res) => {
+  try {
+    const { message, history = [] } = req.body || {};
+    if (!message || typeof message !== 'string' || !message.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Vui lòng nhập nội dung câu hỏi du lịch.',
+      });
+    }
+
+    const trimmedMsg = message.trim();
+    const useCache = !Array.isArray(history) || history.length === 0;
+    const chatCacheKey = `itinerary:chat:${encodeURIComponent(trimmedMsg.toLowerCase())}`;
+
+    if (useCache) {
+      const cachedChat = await sharedRedis.getCache(chatCacheKey);
+      if (cachedChat) {
+        res.setHeader('X-Cache', 'HIT');
+        return res.json({
+          success: true,
+          cached: true,
+          ...cachedChat,
+        });
+      }
+    }
+
+    const assistantResult = await chatWithTravelAssistant({
+      message: trimmedMsg,
+      history,
+    });
+
+    const payload = {
+      aiPowered: assistantResult.aiPowered,
+      model: assistantResult.modelUsed,
+      data: {
+        reply: assistantResult.reply,
+        detectedDestination: assistantResult.detectedDestination,
+        detectedDays: assistantResult.detectedDays,
+        suggestedItems: assistantResult.suggestedItems,
+        ctaLabel: assistantResult.ctaLabel,
+        ctaPath: assistantResult.ctaPath,
+      },
+    };
+
+    if (useCache && assistantResult.aiPowered) {
+      await sharedRedis.setCache(chatCacheKey, payload, 300);
+    }
+
+    res.setHeader('X-Cache', 'MISS');
+    return res.json({
+      success: true,
+      cached: false,
+      ...payload,
+    });
+  } catch (error) {
+    console.error('❌ [Itinerary Service Chat] Lỗi tư vấn AI:', error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// POST /itineraries/generate
+router.post('/generate', async (req, res) => {
+  try {
+    const {
+      destinationCity = 'Đà Nẵng',
+      startDate,
+      endDate,
+      durationDays,
+      budget,
+      budgetCategory: rawCategory,
+      preferences = [],
+      userId = 'usr_consumer_001',
+    } = req.body;
+
+    const daysCount = resolveDaysCount({ durationDays, startDate, endDate });
+    const budgetCategory =
+      rawCategory || resolveBudgetCategory(budget, daysCount);
+
+    // Bước 1: Kiểm tra Redis Cache
+    const cacheKey = buildCacheKey(destinationCity, daysCount, budgetCategory);
+    const cachedItinerary = await sharedRedis.getCache(cacheKey);
+
+    if (cachedItinerary) {
+      console.log(
+        `⚡ [Redis Caching] Cache HIT: Tìm thấy lịch trình ${destinationCity} trong Redis Cache! (${cacheKey})`,
+      );
+      const userDraftItinerary = {
+        ...cachedItinerary,
+        id: `itin_${Date.now()}`,
+        userId,
+        startDate: startDate || new Date().toISOString().split('T')[0],
+        endDate:
+          endDate ||
+          new Date(Date.now() + daysCount * 86400000).toISOString().split('T')[0],
+        status: 'DRAFT',
+        fromCache: true,
+        createdAt: new Date().toISOString(),
+      };
+
+      itineraries.unshift(userDraftItinerary);
+      res.setHeader('X-Cache', 'HIT');
+
+      return res.status(201).json({
+        success: true,
+        message: 'Gợi ý lịch trình thành công.',
+        cached: true,
+        data: userDraftItinerary,
+      });
+    }
+
+    console.log(
+      `💾 [Redis Caching] Cache MISS: Chưa có cache cho ${cacheKey}. Đang gọi Catalog Service...`,
+    );
+    console.log(
+      `🔗 [Synchronous REST Call] Itinerary Service -> Catalog Service: GET /catalog/hotels?city=${destinationCity}`,
+    );
+
+    // Bước 2: Gọi đồng bộ Catalog Service (Circuit Breaker)
+    const catalogData = await fetchCatalogWithBreaker(
+      destinationCity,
+      budgetCategory,
+    );
+    const selectedHotel = catalogData.hotel;
+    const selectedRestaurant = catalogData.restaurant;
+
+    // Bước 3: Ưu tiên dùng Google Gemini AI xây dựng lịch trình, fallback về rule-based nếu offline/lỗi
+    const aiPlan = await generateAiItineraryPlan({
+      destinationCity,
+      daysCount,
+      budget,
+      budgetCategory,
+      preferences,
+      catalogData,
+    });
+
+    const fallbackPlan = aiPlan
+      ? null
+      : buildItineraryPlan({
+          destinationCity,
+          daysCount,
+          budgetCategory,
+          selectedHotel,
+          selectedRestaurant,
+        });
+
+    const plan = aiPlan || fallbackPlan;
+
+    // Bước 4: Tạo bản nháp lịch trình
+    const newItinerary = {
+      id: `itin_${Date.now()}`,
+      userId,
+      title:
+        aiPlan?.title ||
+        `Lịch Trình Khám Phá ${destinationCity} ${daysCount}N${daysCount > 1 ? daysCount - 1 : 1}Đ`,
+      summary: aiPlan?.summary || '',
+      aiPowered: Boolean(aiPlan),
+      modelUsed: aiPlan?.modelUsed || (isGeminiConfigured() ? 'fallback-rule' : 'rule-based'),
+      destinationCity,
+      durationDays: daysCount,
+      startDate: startDate || new Date().toISOString().split('T')[0],
+      endDate:
+        endDate ||
+        new Date(Date.now() + daysCount * 86400000).toISOString().split('T')[0],
+      userBudget: budget ? Number(budget) : plan.estimatedCost,
+      budgetCategory,
+      estimatedCost: plan.estimatedCost,
+      currency: 'VND',
+      hotelRecommendation: selectedHotel,
+      restaurantRecommendation: selectedRestaurant,
+      preferences,
+      status: 'DRAFT',
+      days: plan.days,
+      createdAt: new Date().toISOString(),
+    };
+
+    itineraries.unshift(newItinerary);
+
+    // Bước 5: Lưu vào Redis Cache (TTL: 600s)
+    await sharedRedis.setCache(cacheKey, newItinerary, 600);
+    console.log(
+      `💾 [Redis Caching] Đã lưu bản nháp lịch trình vào Redis Cache! Key: ${cacheKey} (TTL: 600s)`,
+    );
+
+    res.setHeader('X-Cache', 'MISS');
+    res.status(201).json({
+      success: true,
+      message: 'Gợi ý lịch trình thành công.',
+      cached: false,
+      data: newItinerary,
+    });
+  } catch (error) {
+    console.error('❌ [Itinerary Service] Lỗi sinh lịch trình:', error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// GET /itineraries
+router.get('/', (req, res) => {
+  const { userId, status, city } = req.query;
+  let results = [...itineraries];
+  if (userId) results = results.filter((i) => i.userId === userId);
+  if (status) results = results.filter((i) => i.status === status);
+  if (city) {
+    results = results.filter((i) =>
+      i.destinationCity.toLowerCase().includes(city.toLowerCase()),
+    );
+  }
+  res.json({ success: true, count: results.length, data: results });
+});
+
+// GET /itineraries/circuit-breaker/status (Đặt trước /:id)
+router.get('/circuit-breaker/status', (req, res) => {
+  res.json({ success: true, data: catalogBreaker.getStatus() });
+});
+
+// GET /itineraries/:id
+router.get('/:id', (req, res) => {
+  const item = itineraries.find((i) => i.id === req.params.id);
+  if (!item) {
+    return res
+      .status(404)
+      .json({ success: false, message: 'Không tìm thấy lịch trình' });
+  }
+  res.json({ success: true, data: item });
+});
+
+// POST /itineraries/:id/confirm
+router.post('/:id/confirm', (req, res) => {
+  const item = itineraries.find((i) => i.id === req.params.id);
+  if (!item) {
+    return res
+      .status(404)
+      .json({ success: false, message: 'Không tìm thấy lịch trình' });
+  }
+  item.status = 'CONFIRMED';
+  item.confirmedAt = new Date().toISOString();
+  res.json({
+    success: true,
+    message:
+      'Đã xác nhận lịch trình thành công. Bạn có thể tiếp tục đặt chỗ ngay.',
+    data: item,
+  });
+});
+
+// DELETE /itineraries/cache
+router.delete('/cache', async (req, res) => {
+  const { city, days, category } = req.query;
+  if (city && days && category) {
+    const key = buildCacheKey(city, days, category);
+    await sharedRedis.deleteCache(key);
+    return res.json({
+      success: true,
+      message: 'Đã làm mới dữ liệu gợi ý lịch trình.',
+    });
+  }
+  res.json({
+    success: true,
+    message: 'Vui lòng cung cấp đầy đủ thông tin hành trình cần làm mới.',
+  });
+});
+
+export default router;

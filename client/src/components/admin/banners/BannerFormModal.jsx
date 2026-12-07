@@ -9,6 +9,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { DynamicIcon } from "../../layout";
+import { adminFetch } from "../adminShared";
 import {
   PRESET_TONES,
   PRESET_GRADIENTS,
@@ -115,7 +116,7 @@ export default function BannerFormModal({
         },
       };
 
-      const res = await fetch(url, {
+      const res = await adminFetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

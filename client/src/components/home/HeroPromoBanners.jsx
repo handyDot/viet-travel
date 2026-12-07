@@ -10,9 +10,6 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
-  Clock,
-  PhoneCall,
-  Tags,
 } from "lucide-react";
 import { DynamicIcon } from "../layout";
 
@@ -22,48 +19,25 @@ const SLIDE_TRANSITION_MS = 700;
 const TONE_STYLES = {
   amber: {
     primaryBadge: "from-amber-500 to-yellow-400 text-slate-950",
-    secondaryText: "text-amber-300 border-amber-400/30",
-    phoneIcon: "text-amber-400",
     priceAccent: "text-amber-300",
-    dealBadge: "bg-red-600/90",
   },
   cyan: {
     primaryBadge: "from-cyan-400 to-sky-500 text-slate-950",
-    secondaryText: "text-cyan-200 border-cyan-400/30",
-    phoneIcon: "text-cyan-300",
     priceAccent: "text-cyan-300",
-    dealBadge: "bg-emerald-600/90",
   },
   pink: {
     primaryBadge: "from-pink-500 to-rose-400 text-white",
-    secondaryText: "text-pink-200 border-pink-400/30",
-    phoneIcon: "text-pink-300",
     priceAccent: "text-pink-300",
-    dealBadge: "bg-blue-600/90",
   },
   emerald: {
     primaryBadge: "from-emerald-400 to-teal-500 text-slate-950",
-    secondaryText: "text-emerald-200 border-emerald-400/30",
-    phoneIcon: "text-emerald-300",
     priceAccent: "text-emerald-300",
-    dealBadge: "bg-emerald-600/90",
   },
   rose: {
     primaryBadge: "from-rose-500 to-red-500 text-white",
-    secondaryText: "text-rose-200 border-rose-400/30",
-    phoneIcon: "text-rose-300",
     priceAccent: "text-rose-300",
-    dealBadge: "bg-red-600/90",
   },
 };
-
-function formatCountdown(totalSeconds) {
-  const s = Math.max(0, Math.floor(totalSeconds));
-  const hrs = Math.floor(s / 3600);
-  const mins = Math.floor((s % 3600) / 60);
-  const secs = s % 60;
-  return [hrs, mins, secs].map((v) => String(v).padStart(2, "0")).join(":");
-}
 
 function inferTone(banner) {
   if (banner.accentTone && TONE_STYLES[banner.accentTone]) {
@@ -92,7 +66,6 @@ export default function HeroPromoBanners({ onSelectTour }) {
   const [loading, setLoading] = useState(true);
   const [trackPos, setTrackPos] = useState(1);
   const [isTransitioning, setIsTransitioning] = useState(true);
-  const [tickSeconds, setTickSeconds] = useState(0);
 
   const rafRef = useRef(null);
   const startTimeRef = useRef(0);
@@ -165,20 +138,6 @@ export default function HeroPromoBanners({ onSelectTour }) {
     totalSlides <= 1
       ? 0
       : (((trackPos - 1) % totalSlides) + totalSlides) % totalSlides;
-
-  // Countdown timer tick (1s) for banners with countdownSeconds
-  const hasCountdown = useMemo(
-    () => activeBanners.some((b) => Number(b.countdownSeconds) > 0),
-    [activeBanners],
-  );
-
-  useEffect(() => {
-    if (!hasCountdown) return undefined;
-    const id = setInterval(() => {
-      setTickSeconds((prev) => prev + 1);
-    }, 1000);
-    return () => clearInterval(id);
-  }, [hasCountdown]);
 
   const snapToPos = useCallback((targetPos) => {
     setIsTransitioning(false);
@@ -394,27 +353,6 @@ export default function HeroPromoBanners({ onSelectTour }) {
             const hasDiscount =
               hasNumericPrice &&
               Number(banner.originalPrice) > Number(banner.price);
-            const discountPercent = hasDiscount
-              ? Math.round(
-                  (1 - Number(banner.price) / Number(banner.originalPrice)) *
-                    100,
-                )
-              : 0;
-
-            const remainingCountdown =
-              Number(banner.countdownSeconds) > 0
-                ? Math.max(0, Number(banner.countdownSeconds) - tickSeconds)
-                : 0;
-
-            const secondaryText =
-              banner.secondaryBadge ||
-              (banner.tour?.tier
-                ? `★ Hạng ${banner.tour.tier} • ${banner.tour.duration || ""}`.trim()
-                : "");
-
-            const rightBadgeText =
-              banner.dealBadge ||
-              (discountPercent > 0 ? `Tiết kiệm tới ${discountPercent}%` : "");
 
             return (
               <div
@@ -447,64 +385,24 @@ export default function HeroPromoBanners({ onSelectTour }) {
 
                 {/* Gradient Overlays */}
                 <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-900/60 to-transparent" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/30" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/15" />
 
-                {/* Top Info Elements */}
-                <div className="absolute top-5 left-6 sm:left-10 right-6 sm:right-10 flex flex-wrap items-start justify-between gap-3 z-20 pointer-events-none">
-                  {/* Top-Left Badges */}
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    {banner.badge && (
-                      <span
-                        className={`inline-flex items-center gap-1.5 bg-gradient-to-r ${tone.primaryBadge} font-black text-xs px-3.5 py-1.5 rounded-full shadow-lg tracking-wider uppercase`}
-                      >
-                        {banner.badgeIcon && (
-                          <DynamicIcon
-                            name={banner.badgeIcon}
-                            className="w-3.5 h-3.5"
-                          />
-                        )}
-                        <span>{banner.badge}</span>
-                      </span>
-                    )}
-
-                    {secondaryText && (
-                      <span
-                        className={`inline-flex items-center gap-1.5 bg-black/40 backdrop-blur-md border ${tone.secondaryText} text-xs font-bold px-3 py-1.5 rounded-full animate-float`}
-                      >
-                        {secondaryText}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Top-Right Elements */}
-                  <div className="flex items-center gap-3 ml-auto">
-                    {banner.hotline && (
-                      <div className="hidden sm:inline-flex items-center gap-2 bg-black/40 backdrop-blur-md border border-white/20 text-white text-xs px-3.5 py-1.5 rounded-full">
-                        <PhoneCall
-                          className={`w-3.5 h-3.5 ${tone.phoneIcon} animate-pulse`}
+                {/* Top-Left Single Badge */}
+                {banner.badge && (
+                  <div className="absolute top-5 left-6 sm:left-10 z-20 pointer-events-none">
+                    <span
+                      className={`inline-flex items-center gap-1.5 bg-gradient-to-r ${tone.primaryBadge} font-bold text-[11px] px-3 py-1 rounded-full shadow-md tracking-wider uppercase`}
+                    >
+                      {banner.badgeIcon && (
+                        <DynamicIcon
+                          name={banner.badgeIcon}
+                          className="w-3 h-3"
                         />
-                        <span>{banner.hotline} (24/7)</span>
-                      </div>
-                    )}
-
-                    {remainingCountdown > 0 ? (
-                      <div className="inline-flex items-center gap-1.5 bg-red-600/90 backdrop-blur-md text-white font-bold text-xs px-3 py-1.5 rounded-full shadow-md">
-                        <Clock className="w-3.5 h-3.5" />
-                        <span>Kết thúc sau</span>
-                        <span className="font-mono text-yellow-300">
-                          {formatCountdown(remainingCountdown)}
-                        </span>
-                      </div>
-                    ) : rightBadgeText ? (
-                      <div
-                        className={`inline-flex items-center gap-1.5 ${tone.dealBadge} backdrop-blur-md text-white font-bold text-xs px-3 py-1.5 rounded-full shadow-md`}
-                      >
-                        <Tags className="w-3.5 h-3.5" />
-                        <span>{rightBadgeText}</span>
-                      </div>
-                    ) : null}
+                      )}
+                      <span>{banner.badge}</span>
+                    </span>
                   </div>
-                </div>
+                )}
 
                 {/* Slide Main Content */}
                 <div className="relative z-20 h-full flex flex-col justify-end p-6 sm:p-10 lg:p-12 pb-16 max-w-3xl">

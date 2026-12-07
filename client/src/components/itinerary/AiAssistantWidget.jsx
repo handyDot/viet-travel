@@ -1,78 +1,30 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-  Sparkles,
   Send,
   RotateCcw,
   X,
   Compass,
   ArrowRight,
-  MessageCircle,
 } from "lucide-react";
+import aiMascotImg from "../../assets/images/ai_mascot.png";
 
 const QUICK_PROMPTS = [
   "Gợi ý lịch trình Phú Quốc 3N2Đ",
   "Tour Đà Nẵng - Hội An 4N3Đ",
   "Đà Lạt cuối tuần cho cặp đôi",
-  "Cách săn Combo vé + khách sạn rẻ",
-];
-
-const DEMO_SCENARIOS = [
-  {
-    keywords: ["phú quốc", "phu quoc", "biển", "đảo"],
-    reply:
-      "Gợi ý nhanh **Phú Quốc 3N2Đ** (Demo):\n• Ngày 1: Đáp sân bay PQC → nhận phòng Dương Đông → ngắm hoàng hôn Sunset Sanato & dạo chợ đêm.\n• Ngày 2: Tour 4 đảo Nam Đảo + cáp treo Hòn Thơm.\n• Ngày 3: Rạch Vẹm / Grand World → mua đặc sản tiêu & nước mắm.",
-    ctaLabel: "Xem Tour Phú Quốc",
-    ctaPath: "/tours/search",
-  },
-  {
-    keywords: ["đà nẵng", "da nang", "hội an", "hoi an", "bà nà"],
-    reply:
-      "Lịch trình **Đà Nẵng – Hội An 4N3Đ** (Demo):\n• Ngày 1: Biển Mỹ Khê → cầu Rồng & cầu Tình Yêu.\n• Ngày 2: Bà Nà Hills & Cầu Vàng trọn ngày.\n• Ngày 3: Ngũ Hành Sơn → Phố cổ Hội An thả đèn hoa đăng.\n• Ngày 4: Bán đảo Sơn Trà → chùa Linh Ứng → ra sân bay.",
-    ctaLabel: "Khám phá Tour miền Trung",
-    ctaPath: "/tours/search",
-  },
-  {
-    keywords: ["đà lạt", "da lat", "cuối tuần", "cặp đôi", "núi"],
-    reply:
-      "Gợi ý **Đà Lạt 3N2Đ thư giãn** (Demo):\n• Ngày 1: Check-in homestay đồi thông → café ngắm thung lũng → lẩu gà lá é.\n• Ngày 2: Săn mây Cầu Đất → Vườn ánh sáng Lumiere → dạo Hồ Xuân Hương.\n• Ngày 3: Chợ Đà Lạt mua dâu & mứt trước giờ về.",
-    ctaLabel: "Tìm Khách sạn Đà Lạt",
-    ctaPath: "/hotels/search",
-  },
-  {
-    keywords: ["combo", "rẻ", "tiết kiệm", "vé", "khách sạn"],
-    reply:
-      "Mẹo tiết kiệm 15–25% cùng VietVoyage (Demo):\n• Chọn **Combo Vé máy bay + Khách sạn** cho chuyến đi 2–4 ngày.\n• Khởi hành giữa tuần (Thứ 3 – Thứ 5) thường rẻ hơn cuối tuần 20%.\n• Theo dõi mục Khuyến mãi Hot để lấy mã giảm trực tiếp.",
-    ctaLabel: "Xem Combo Tiết kiệm",
-    ctaPath: "/combos/search",
-  },
+  "Combo vé + khách sạn tiết kiệm",
 ];
 
 const INITIAL_MESSAGES = [
   {
     id: "welcome",
     role: "assistant",
-    text: "Xin chào! Mình là **AI Trợ lý Du lịch VietVoyage** (phiên bản Demo).\nBạn muốn gợi ý lịch trình đi đâu, mấy ngày hay tìm Combo tiết kiệm? Chọn nhanh gợi ý bên dưới hoặc nhắn cho mình nhé!",
+    text: "Xin chào! Mình là **Trợ lý Du lịch BambooTravel**.\nBạn muốn gợi ý lịch trình đi đâu, mấy ngày hay tìm Tour/Khách sạn phù hợp ngân sách? Nhắn cho mình hoặc chọn nhanh gợi ý bên dưới nhé!",
     ctaLabel: "Khám phá Tour nổi bật",
     ctaPath: "/tours/search",
   },
 ];
-
-/** Trả về phản hồi mẫu dựa trên từ khóa người dùng nhập (Demo UI). */
-function buildDemoReply(inputText) {
-  const normalized = inputText.toLowerCase();
-  const matched = DEMO_SCENARIOS.find((scenario) =>
-    scenario.keywords.some((kw) => normalized.includes(kw))
-  );
-  if (matched) return matched;
-
-  return {
-    reply:
-      "Cảm ơn bạn! Đây là **giao diện Demo AI Trợ lý Du lịch** — tính năng sinh lịch trình thông minh theo ngân sách thực tế đang được đội ngũ phát triển.\n\nTrong lúc chờ ra mắt bản chính thức, bạn có thể tham khảo ngay các Tour & Combo có sẵn trên VietVoyage:",
-    ctaLabel: "Tìm Tour phù hợp",
-    ctaPath: "/tours/search",
-  };
-}
 
 /** Hiển thị văn bản có hỗ trợ in đậm đơn giản dạng **text** và xuống dòng. */
 function FormattedMessage({ text }) {
@@ -92,7 +44,7 @@ function FormattedMessage({ text }) {
 }
 
 /**
- * Widget AI Trợ lý du lịch nổi ở góc dưới bên phải (Demo chat popup).
+ * Widget AI Trợ lý du lịch nổi ở góc dưới bên phải (Kết nối Google Gemini + Catalog BambooTravel).
  * Tự động ẩn trên các tuyến đường quản trị (/admin*).
  */
 export default function AiAssistantWidget() {
@@ -105,7 +57,7 @@ export default function AiAssistantWidget() {
   const [isTyping, setIsTyping] = useState(false);
 
   const scrollEndRef = useRef(null);
-  const replyTimerRef = useRef(null);
+  const abortControllerRef = useRef(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -115,7 +67,7 @@ export default function AiAssistantWidget() {
 
   useEffect(() => {
     return () => {
-      if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
+      if (abortControllerRef.current) abortControllerRef.current.abort();
     };
   }, []);
 
@@ -123,7 +75,7 @@ export default function AiAssistantWidget() {
     return null;
   }
 
-  const sendMessageText = (rawText) => {
+  const sendMessageText = async (rawText) => {
     const trimmed = rawText.trim();
     if (!trimmed || isTyping) return;
 
@@ -133,25 +85,61 @@ export default function AiAssistantWidget() {
       text: trimmed,
     };
 
+    const historySnapshot = messages
+      .filter((m) => m.id !== "welcome")
+      .slice(-6)
+      .map((m) => ({ role: m.role, text: m.text }));
+
     setMessages((prev) => [...prev, userMsg]);
     setInputValue("");
     setIsTyping(true);
 
-    if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
-    replyTimerRef.current = setTimeout(() => {
-      const demo = buildDemoReply(trimmed);
+    if (abortControllerRef.current) abortControllerRef.current.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    try {
+      const res = await fetch("/api/v1/itineraries/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          message: trimmed,
+          history: historySnapshot,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success || !json.data) {
+        throw new Error(json.message || "Không thể kết nối AI Trợ lý");
+      }
+
       setMessages((prev) => [
         ...prev,
         {
           id: `ai-${Date.now()}`,
           role: "assistant",
-          text: demo.reply,
-          ctaLabel: demo.ctaLabel,
-          ctaPath: demo.ctaPath,
+          text: json.data.reply,
+          suggestedItems: json.data.suggestedItems || [],
+          ctaLabel: json.data.ctaLabel,
+          ctaPath: json.data.ctaPath,
+          aiPowered: json.aiPowered,
         },
       ]);
+    } catch (err) {
+      if (err.name === "AbortError") return;
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `ai-err-${Date.now()}`,
+          role: "assistant",
+          text: "Xin lỗi, kết nối tới trợ lý AI đang gián đoạn tạm thời. Bạn có thể thử lại hoặc xem trực tiếp các tour nổi bật bên dưới nhé!",
+          ctaLabel: "Xem Tour nổi bật",
+          ctaPath: "/tours/search",
+        },
+      ]);
+    } finally {
       setIsTyping(false);
-    }, 450);
+    }
   };
 
   const handleSubmit = (e) => {
@@ -160,7 +148,7 @@ export default function AiAssistantWidget() {
   };
 
   const handleReset = () => {
-    if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
+    if (abortControllerRef.current) abortControllerRef.current.abort();
     setIsTyping(false);
     setMessages(INITIAL_MESSAGES);
   };
@@ -176,27 +164,31 @@ export default function AiAssistantWidget() {
       {isOpen && (
         <div
           role="dialog"
-          aria-label="AI Trợ lý Du lịch Demo"
-          className="w-[calc(100vw-2rem)] sm:w-[380px] bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col animate-in slide-in-from-bottom-4 fade-in duration-200"
+          aria-label="Trợ lý Du lịch BambooTravel"
+          className="w-[calc(100vw-2rem)] sm:w-[390px] bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col animate-in slide-in-from-bottom-4 fade-in duration-200"
         >
           {/* Header */}
           <div className="bg-gradient-to-r from-[#005baa] to-[#003d73] text-white px-4 py-3.5 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
-                <Sparkles className="w-4 h-4 text-amber-300" />
+              <div className="w-10 h-10 rounded-full bg-white p-0.5 shadow-xs shrink-0 overflow-hidden">
+                <img
+                  src={aiMascotImg}
+                  alt="AI Trợ lý Du lịch"
+                  className="w-full h-full rounded-full object-cover"
+                />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-bold truncate">
                     AI Trợ lý Du lịch
                   </h3>
-                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-400/20 text-amber-200 border border-amber-300/30">
-                    Demo
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-400/20 text-emerald-200 border border-emerald-300/30">
+                    Thông minh
                   </span>
                 </div>
                 <p className="text-[11px] text-sky-100/90 flex items-center gap-1.5 truncate">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" />
-                  Gợi ý lịch trình & điểm đến 24/7
+                  Gợi ý lịch trình & dịch vụ BambooTravel
                 </p>
               </div>
             </div>
@@ -242,6 +234,37 @@ export default function AiAssistantWidget() {
                     }`}
                   >
                     <FormattedMessage text={msg.text} />
+
+                    {!isUser &&
+                      Array.isArray(msg.suggestedItems) &&
+                      msg.suggestedItems.length > 0 && (
+                        <div className="mt-2.5 space-y-1.5">
+                          {msg.suggestedItems.map((item) => (
+                            <button
+                              key={`${item.type}-${item.id}`}
+                              type="button"
+                              onClick={() => handleNavigateCta(item.path)}
+                              className="w-full text-left px-2.5 py-2 rounded-xl bg-slate-50 hover:bg-sky-50 border border-slate-200/80 hover:border-sky-200 transition-colors flex items-center justify-between gap-2 cursor-pointer"
+                            >
+                              <div className="min-w-0">
+                                <span className="text-[10px] font-bold uppercase text-[#005baa] block">
+                                  {item.type === "hotel"
+                                    ? "Khách sạn"
+                                    : item.type === "combo"
+                                      ? "Combo"
+                                      : "Tour"}
+                                </span>
+                                <span className="text-xs font-semibold text-slate-800 truncate block">
+                                  {item.title}
+                                </span>
+                              </div>
+                              <span className="text-[11px] font-extrabold text-teal-600 shrink-0">
+                                {Number(item.price || 0).toLocaleString("vi-VN")} ₫
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
 
                     {!isUser && msg.ctaPath && (
                       <button
@@ -313,7 +336,7 @@ export default function AiAssistantWidget() {
               </button>
             </div>
             <p className="text-[10px] text-slate-400 text-center">
-              Chế độ Demo giao diện — tính năng AI trực tuyến đang hoàn thiện
+              Trợ lý gợi ý lịch trình & dịch vụ của BambooTravel
             </p>
           </form>
         </div>
@@ -325,26 +348,29 @@ export default function AiAssistantWidget() {
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
         aria-label={isOpen ? "Thu gọn AI Trợ lý Du lịch" : "Mở AI Trợ lý Du lịch"}
-        className="group inline-flex items-center gap-2.5 h-12 px-4 sm:px-5 rounded-full bg-gradient-to-r from-[#005baa] to-[#003d73] hover:from-[#004c91] hover:to-[#002f59] text-white shadow-xl shadow-[#005baa]/25 hover:shadow-2xl hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer select-none"
+        title={isOpen ? "Đóng trợ lý" : "AI Trợ lý du lịch"}
+        className={
+          isOpen
+            ? "w-12 h-12 rounded-full bg-[#005baa] hover:bg-[#003d73] text-white shadow-xl shadow-[#005baa]/25 flex items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer"
+            : "group relative w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-full p-0.5 bg-white border-2 border-sky-200/90 shadow-xl shadow-sky-900/20 hover:shadow-2xl hover:scale-105 active:scale-95 flex items-center justify-center transition-all duration-200 cursor-pointer select-none"
+        }
       >
         {isOpen ? (
-          <>
-            <X className="w-4 h-4" />
-            <span className="text-sm font-bold">Đóng trợ lý</span>
-          </>
+          <X className="w-5 h-5" />
         ) : (
           <>
-            <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-white/15">
-              <Sparkles className="w-3.5 h-3.5 text-amber-300 group-hover:rotate-12 transition-transform" />
-              <span className="absolute -top-0.5 -right-0.5 flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
-              </span>
+            <img
+              src={aiMascotImg}
+              alt="AI Trợ lý du lịch"
+              className="w-full h-full rounded-full object-cover"
+            />
+            <span
+              aria-hidden="true"
+              className="absolute bottom-0.5 right-0.5 flex h-3.5 w-3.5"
+            >
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500 ring-2 ring-white" />
             </span>
-            <span className="text-sm font-bold hidden sm:inline">
-              AI Trợ lý du lịch
-            </span>
-            <MessageCircle className="w-4 h-4 sm:hidden" />
           </>
         )}
       </button>

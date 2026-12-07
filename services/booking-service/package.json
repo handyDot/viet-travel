@@ -9,8 +9,12 @@
     "dev": "node --watch index.js"
   },
   "dependencies": {
+    "dotenv": "^16.4.7",
     "express": "^4.21.2",
-    "ioredis": "^5.4.2"
+    "googleapis": "^189.0.0",
+    "ioredis": "^6.0.0",
+    "nodemailer": "^10.4.0",
+    "pg": "^8.23.1"
   }
 }
 

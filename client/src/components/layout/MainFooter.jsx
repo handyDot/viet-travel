@@ -15,11 +15,11 @@ export default function MainFooter({ onNavigateAdmin }) {
           <div className="lg:col-span-2 space-y-3">
             <div className="flex items-center gap-2 mb-2">
               <span className="text-2xl font-black text-brand-blue">
-                VietVoyage
+                BambooTravel
               </span>
             </div>
             <p className="font-bold text-slate-800 text-sm">
-              Công Ty Cổ Phần Du Lịch & Lữ Hành VietVoyage
+              Công Ty Cổ Phần Du Lịch & Lữ Hành BambooTravel
             </p>
             <p className="text-xs flex items-start gap-2">
               <MapPin className="w-3.5 h-3.5 text-brand-red mt-0.5 shrink-0" />
@@ -29,9 +29,9 @@ export default function MainFooter({ onNavigateAdmin }) {
               <Mail className="w-3.5 h-3.5 text-brand-blue shrink-0" />
               <a
                 className="hover:underline"
-                href="mailto:contact@vietvoyage.vn"
+                href="mailto:contact@bambootravel.vn"
               >
-                contact@vietvoyage.vn
+                contact@bambootravel.vn
               </a>
             </p>
 
@@ -128,23 +128,6 @@ export default function MainFooter({ onNavigateAdmin }) {
                   Trợ giúp & Hỏi đáp
                 </a>
               </li>
-              <li>
-                <a
-                  className="hover:text-rose-600 transition flex items-center gap-1.5 font-medium"
-                  href="/admin"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (onNavigateAdmin) {
-                      onNavigateAdmin();
-                    } else {
-                      window.location.href = "/admin";
-                    }
-                  }}
-                >
-                  <ShieldCheck className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-                  <span>Quản trị hệ thống (Admin)</span>
-                </a>
-              </li>
             </ul>
           </div>
 
@@ -210,8 +193,8 @@ export default function MainFooter({ onNavigateAdmin }) {
               <span className="w-10 h-6 bg-slate-100 border border-slate-200 rounded flex items-center justify-center text-[10px] font-bold text-emerald-700">
                 JCB
               </span>
-              <span className="w-10 h-6 bg-slate-100 border border-slate-200 rounded flex items-center justify-center text-[10px] font-bold text-blue-600">
-                VNPAY
+              <span className="w-12 h-6 bg-slate-100 border border-slate-200 rounded flex items-center justify-center text-[10px] font-bold text-[#005baa]">
+                PAYOS
               </span>
               <span className="w-10 h-6 bg-slate-100 border border-slate-200 rounded flex items-center justify-center text-[10px] font-bold text-pink-600">
                 MOMO
@@ -226,8 +209,8 @@ export default function MainFooter({ onNavigateAdmin }) {
         {/* Bottom Copyright */}
         <div className="border-t border-slate-100 pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-400 text-center md:text-left">
           <p>
-            © 2026 Bản quyền thuộc về VietVoyage - Nền tảng du lịch hàng đầu
-            Việt Nam. Thiết kế chuẩn giao diện VietVoyage
+            © 2026 Bản quyền thuộc về BambooTravel - Nền tảng du lịch hàng đầu
+            Việt Nam. Thiết kế chuẩn giao diện BambooTravel
           </p>
           <div className="flex items-center gap-4">
             <a className="hover:underline" href="#">

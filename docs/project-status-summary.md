@@ -1,4 +1,4 @@
-# 📊 BÁO CÁO TỔNG QUAN & HIỆN TRẠNG DỰ ÁN VIETVOYAGE
+# 📊 BÁO CÁO TỔNG QUAN & HIỆN TRẠNG DỰ ÁN BAMBOOTRAVEL
 > **Hệ Thống Đặt Tour & Dịch Vụ Du Lịch Kiến Trúc Hướng Dịch Vụ (SOA Microservices Fullstack)**  
 > **Cập nhật:** Tháng 11/2026 | **Phiên bản:** 1.0.0
 
@@ -54,7 +54,7 @@ flowchart TD
 | **Catalog Service** | `5002` | MongoDB / In-Memory | Quản lý danh mục: Tour trọn gói, Khách sạn/Resort, Điểm đến, Nhà hàng, Combo du lịch và **Banner khuyến mãi trang chủ động**. Hỗ trợ tìm kiếm, lọc theo giá, thời lượng, hạng sao, vị trí địa lý. |
 | **Itinerary Service** | `5003` | MongoDB / In-Memory | Lập lịch trình tour cá nhân hóa thông minh, tích hợp mẫu thiết kế **Circuit Breaker** (ngắt mạch bảo vệ) chống lỗi dây chuyền khi tương tác chéo giữa các service. |
 | **Booking Service** | `5004` | PostgreSQL / In-Memory | Xử lý tạo và quản lý đơn đặt chỗ (Tour, Vé máy bay, Khách sạn). Áp dụng **Redis Distributed Lock** giữ chỗ trong 15 phút chống đặt trùng chỗ (overbooking). Đóng vai trò **Event Producer** phát sự kiện `ORDER_CREATED`. |
-| **Payment Service** | `5005` | PostgreSQL / In-Memory | Quản lý đối soát và xử lý giao dịch. Tự động sinh mã **VietQR** chuyển khoản chính xác theo đơn, Sandbox VNPay. Đóng vai trò **Event Consumer** lắng nghe `ORDER_CREATED` và **Event Producer** phát sự kiện `PAYMENT_SUCCESS` / `PAYMENT_FAILED`. |
+| **Payment Service** | `5005` | PostgreSQL / In-Memory | Quản lý đối soát và xử lý giao dịch. Tự động sinh mã **VietQR** chuyển khoản chính xác theo đơn, tích hợp cổng **PayOS**. Đóng vai trò **Event Consumer** lắng nghe `ORDER_CREATED` và **Event Producer** phát sự kiện `PAYMENT_SUCCESS` / `PAYMENT_FAILED`. |
 
 ---
 
@@ -89,7 +89,7 @@ Xây dựng trên nền tảng **React 18 + Vite + Tailwind CSS**, hỗ trợ th
   * Đã gỡ bỏ Header và Footer lớn của trang khách hàng để tối đa hóa không gian quản trị.
   * Kết nối trực tiếp React Router: `/admin/orders`, `/admin/transactions`, `/admin/banners`, `/admin/users`, `/admin/topology`, `/admin/events`.
 * **`AdminSidebar.jsx` (Component độc lập)**:
-  * **Brand**: Logo khiên VietVoyage + nhãn *Admin Console* (bấm để quay về trang chủ).
+  * **Brand**: Logo khiên BambooTravel + nhãn *Admin Console* (bấm để quay về trang chủ).
   * **Quản lý nghiệp vụ**:
     * Đơn hàng (Orders)
     * Giao dịch (Transactions)

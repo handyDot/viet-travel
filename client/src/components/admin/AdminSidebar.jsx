@@ -14,7 +14,6 @@ import {
   Home,
   FileCode,
   ExternalLink,
-  ArrowLeftRight,
 } from "lucide-react";
 
 export const NAV_GROUPS = [
@@ -42,8 +41,8 @@ export const NAV_GROUPS = [
     id: "system",
     label: "Giám sát hệ thống",
     items: [
-      { id: "topology", label: "Kiến trúc dịch vụ", icon: Database },
-      { id: "events", label: "Sự kiện Redis", icon: Radio },
+      { id: "topology", label: "Trạng thái dịch vụ", icon: Database },
+      { id: "events", label: "Nhật ký hệ thống", icon: Radio },
     ],
   },
 ];
@@ -54,7 +53,6 @@ export default function AdminSidebar({
   counts = {},
   fetchError = false,
   serviceCount = 0,
-  onOpenRoleSwitcher,
   onNavigateHome,
   eventCount = 0,
 }) {
@@ -66,7 +64,7 @@ export default function AdminSidebar({
           <div
             onClick={onNavigateHome}
             className="flex items-center gap-2.5 cursor-pointer group select-none"
-            title="Quay lại giao diện VietVoyage"
+            title="Quay lại giao diện BambooTravel"
           >
             <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-rose-600 to-red-500 flex items-center justify-center text-white font-bold shadow-sm shadow-rose-600/25 group-hover:scale-105 transition-transform shrink-0">
               <ShieldCheck className="w-4 h-4" />
@@ -74,7 +72,7 @@ export default function AdminSidebar({
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <span className="font-black text-slate-900 text-sm tracking-tight group-hover:text-rose-600 transition-colors whitespace-nowrap">
-                  VietVoyage
+                  BambooTravel
                 </span>
                 <span className="text-[9px] uppercase font-extrabold tracking-wider px-1.5 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200">
                   Admin
@@ -85,17 +83,6 @@ export default function AdminSidebar({
               </p>
             </div>
           </div>
-
-          {onOpenRoleSwitcher && (
-            <button
-              type="button"
-              onClick={onOpenRoleSwitcher}
-              className="lg:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-bold transition cursor-pointer"
-            >
-              <ArrowLeftRight className="w-3.5 h-3.5" />
-              <span>Đổi vai trò</span>
-            </button>
-          )}
         </div>
 
         {/* 2. Navigation Groups (Đã nén khoảng cách dọc & ẩn thanh cuộn thô) */}
@@ -179,7 +166,7 @@ export default function AdminSidebar({
               className="shrink-0 lg:w-full flex items-center gap-2.5 px-2.5 py-1 rounded-xl text-[13px] font-medium text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 transition-colors"
             >
               <FileCode className="w-4 h-4 shrink-0 text-emerald-600" />
-              <span className="flex-1 whitespace-nowrap">Swagger API Docs</span>
+              <span className="flex-1 whitespace-nowrap">Tài liệu kết nối hệ thống</span>
               <ExternalLink className="hidden lg:inline w-3.5 h-3.5 shrink-0 text-slate-400" />
             </a>
           </div>
@@ -205,22 +192,10 @@ export default function AdminSidebar({
 
             {eventCount > 0 && (
               <span className="text-[10px] font-mono font-semibold text-amber-700 bg-amber-100/80 px-1.5 py-0.5 rounded shrink-0">
-                Redis: {eventCount}
+                Sự kiện: {eventCount}
               </span>
             )}
           </div>
-
-          {onOpenRoleSwitcher && (
-            <button
-              type="button"
-              onClick={onOpenRoleSwitcher}
-              className="w-full flex items-center justify-center gap-2 px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer"
-              title="Chuyển sang vai trò Khách hàng"
-            >
-              <ArrowLeftRight className="w-3.5 h-3.5" />
-              <span>Đổi vai trò</span>
-            </button>
-          )}
         </div>
       </div>
     </aside>

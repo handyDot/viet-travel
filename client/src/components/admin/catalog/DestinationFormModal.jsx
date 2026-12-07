@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Save, X, AlertTriangle, RefreshCw } from "lucide-react";
 import ImageSourceInput from "../ImageSourceInput";
-import { useUnsavedModalGuard } from "../adminShared";
+import { useUnsavedModalGuard, adminFetch } from "../adminShared";
 import { VN_REGIONS } from "./tourPresets";
 
 export default function DestinationFormModal({
@@ -53,7 +53,7 @@ export default function DestinationFormModal({
       const url = isEdit
         ? `/api/v1/catalog/destinations/${editingId}`
         : "/api/v1/catalog/destinations";
-      const res = await fetch(url, {
+      const res = await adminFetch(url, {
         method: isEdit ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

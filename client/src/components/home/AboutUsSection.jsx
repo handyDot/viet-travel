@@ -14,7 +14,7 @@ export default function AboutUsSection() {
               Nâng tầm giá trị cuộc sống
             </h2>
             <p className="text-slate-600 text-sm leading-relaxed mb-8">
-              VietVoyage là một trong những công ty du lịch hàng đầu Việt Nam, tiên phong kiến tạo những hành trình trọn vẹn, an toàn và giàu trải nghiệm. Với phương châm "Nâng tầm giá trị cuộc sống", chúng tôi không chỉ mang đến các chuyến đi, mà còn đem lại cơ hội khám phá, kết nối và lan tỏa những giá trị tốt đẹp cho khách hàng, cộng đồng và xã hội.
+              BambooTravel là một trong những công ty du lịch hàng đầu Việt Nam, tiên phong kiến tạo những hành trình trọn vẹn, an toàn và giàu trải nghiệm. Với phương châm "Nâng tầm giá trị cuộc sống", chúng tôi không chỉ mang đến các chuyến đi, mà còn đem lại cơ hội khám phá, kết nối và lan tỏa những giá trị tốt đẹp cho khách hàng, cộng đồng và xã hội.
             </p>
 
             {/* Key Metrics */}
@@ -39,13 +39,13 @@ export default function AboutUsSection() {
             <div className="w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-gradient-to-tr from-brand-blue via-sky-600 to-blue-400 p-1 flex items-center justify-center shadow-lg">
               <div className="w-full h-full bg-white rounded-full flex items-center justify-center">
                 <span className="text-7xl sm:text-8xl font-black tracking-tighter text-brand-blue">
-                  V
+                  B
                 </span>
               </div>
             </div>
             <div className="text-center mt-4">
               <span className="text-2xl font-black tracking-wider text-brand-blue block">
-                VietVoyage
+                BambooTravel
               </span>
               <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">
                 HÀNH TRÌNH VIỆT - GIÁ TRỊ VIỆT

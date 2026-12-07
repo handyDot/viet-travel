@@ -78,7 +78,8 @@ export default function UsersTab({ users, loading }) {
         />
       }
       columns={USER_COLUMNS}
-      rows={filter.filteredRows}
+      rows={filter.pagedRows}
+      pagination={filter.pagination}
       rowKey={(u) => u.id || u.email || Math.random()}
       loading={loading && users.length === 0}
       empty={filter.empty}

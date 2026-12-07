@@ -1,6 +1,10 @@
 import jwt from 'jsonwebtoken';
+import dotenv from 'dotenv';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'vietvoyage_super_secret_jwt_key_2026';
+dotenv.config();
+
+const JWT_SECRET =
+  process.env.JWT_SECRET || 'bambootravel_super_secret_jwt_key_2026';
 
 /**
  * Middleware xác thực JSON Web Token (JWT) tại tầng API Gateway
@@ -12,7 +16,7 @@ export function authenticateJWT(req, res, next) {
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return res.status(401).json({
       success: false,
-      message: 'Truy cập bị từ chối: Yêu cầu JWT Bearer Token trong header Authorization'
+      message: 'Vui lòng đăng nhập để tiếp tục truy cập.'
     });
   }
 
@@ -25,7 +29,7 @@ export function authenticateJWT(req, res, next) {
   } catch (err) {
     return res.status(401).json({
       success: false,
-      message: 'JWT Token không hợp lệ hoặc đã hết hạn',
+      message: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.',
       error: err.message
     });
   }

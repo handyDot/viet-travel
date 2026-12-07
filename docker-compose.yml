@@ -8,7 +8,7 @@
 # 5. catalog-service  : Node.js Microservice (Hotels, Restaurants - Port 5002)
 # 6. itinerary-service: Node.js Microservice (AI Planner, Circuit Breaker - Port 5003)
 # 7. booking-service  : Node.js Microservice (Orders & Event Producer - Port 5004)
-# 8. payment-service  : Node.js Microservice (Transactions, VietQR & Consumer - Port 5005)
+# 8. payment-service  : Node.js Microservice (Transactions, PayOS & Consumer - Port 5005)
 # 9. api-gateway      : Node.js Gateway & Swagger UI (Port 5000)
 # 10. frontend        : ReactJS + Tailwind CSS Production Nginx (Port 80 / 5173)
 # 11. pgadmin         : pgAdmin 4 - PostgreSQL Web Viewer (Port 5050)
@@ -162,6 +162,8 @@ services:
       dockerfile: ./services/itinerary-service/Dockerfile
     container_name: dulich_itinerary_service
     restart: unless-stopped
+    env_file:
+      - .env
     ports:
       - "5003:5003"
     environment:
@@ -191,6 +193,8 @@ services:
       dockerfile: ./services/booking-service/Dockerfile
     container_name: dulich_booking_service
     restart: unless-stopped
+    env_file:
+      - .env
     ports:
       - "5004:5004"
     environment:
@@ -213,7 +217,7 @@ services:
       - dulich-network
 
   # ============================================================================
-  # 8. MICROSERVICE 5: Payment Service (Transactions, VietQR & Event Consumer)
+  # 8. MICROSERVICE 5: Payment Service (Transactions, PayOS & Event Consumer)
   # ============================================================================
   payment-service:
     build:
@@ -221,6 +225,8 @@ services:
       dockerfile: ./services/payment-service/Dockerfile
     container_name: dulich_payment_service
     restart: unless-stopped
+    env_file:
+      - .env
     ports:
       - "5005:5005"
     environment:
@@ -234,6 +240,7 @@ services:
       POSTGRES_DB: payment_db
       REDIS_HOST: redis
       REDIS_PORT: 6379
+      BOOKING_SERVICE_URL: http://booking-service:5004
     depends_on:
       postgres:
         condition: service_healthy

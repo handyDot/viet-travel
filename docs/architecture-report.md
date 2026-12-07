@@ -153,6 +153,6 @@ Dự án đã hiện thực hoá đầy đủ các nguyên lý cốt lõi của 
 - Phân rã nghiệp vụ chuẩn mực cho 3 nhóm tác nhân.
 - 5 Microservices lõi giao tiếp qua API Gateway.
 - Chuẩn hoá hợp đồng dịch vụ bằng OpenAPI 3.0 / Swagger UI.
-- Giao diện VietVoyage chuyên nghiệp, cách ly giao diện theo vai trò (Role-based UI isolation).
+- Giao diện BambooTravel chuyên nghiệp, cách ly giao diện theo vai trò (Role-based UI isolation).
 - 100% kịch bản kiểm thử tích hợp tự động vượt qua (10/10 Passed).
 

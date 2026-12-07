@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   Routes,
   Route,
@@ -28,10 +28,7 @@ import {
 import { MainHeader, MainFooter } from "./components/layout";
 
 // 3. Authentication & Account Modals
-import { AuthModal, RoleSwitcherModal } from "./components/auth";
-
-// 4. Booking & Cart Modals
-import { MyBookingsModal } from "./components/booking";
+import { AuthModal } from "./components/auth";
 
 // 5. Intelligent AI Itinerary Generation Components
 import { AiAssistantWidget } from "./components/itinerary";
@@ -48,27 +45,48 @@ import { TourSearchWidget, TourQuickViewModal } from "./components/tour";
 // 9. Combo Search Components
 import { ComboSearchWidget } from "./components/combo";
 
+const AUTH_ROUTES = [
+  "/login",
+  "/register",
+  "/forgot-password",
+  "/auth",
+  "/reset-password",
+];
+
+function RequireAdmin({ currentUser, onUnauthorized, children }) {
+  const isAdmin = Boolean(currentUser && currentUser.role === "ADMIN");
+
+  useEffect(() => {
+    if (!isAdmin) {
+      onUnauthorized?.();
+    }
+  }, [isAdmin, onUnauthorized]);
+
+  if (!isAdmin) {
+    return <Navigate to="/" replace />;
+  }
+
+  return children;
+}
+
 export default function App() {
   const navigate = useNavigate();
   const location = useLocation();
-
-  // Current Role: 'CONSUMER' | 'ADMIN'
-  const [currentRole, setCurrentRole] = useState("CONSUMER");
-  const [showRoleSwitcherModal, setShowRoleSwitcherModal] = useState(false);
+  const latestLocationRef = useRef(location);
+  latestLocationRef.current = location;
 
   // Authentication State (Identity Service)
   const [currentUser, setCurrentUser] = useState(() => {
     try {
-      const saved = localStorage.getItem("vietvoyage_user");
-      return saved
-        ? JSON.parse(saved)
-        : {
-            id: "c0000000-0000-0000-0000-000000000001",
-            fullName: "Nguyễn Văn An",
-            email: "khachhang@gmail.com",
-            role: "CONSUMER",
-            phone: "0905556666",
-          };
+      const saved = localStorage.getItem("bambootravel_user");
+      const token = localStorage.getItem("bambootravel_token");
+      if (saved && token) {
+        return JSON.parse(saved);
+      }
+      if (saved && !token) {
+        localStorage.removeItem("bambootravel_user");
+      }
+      return null;
     } catch {
       return null;
     }
@@ -84,7 +102,6 @@ export default function App() {
 
   // Modals state
   const [introTour, setIntroTour] = useState(null);
-  const [showBookingsModal, setShowBookingsModal] = useState(false);
   const [bookingCount, setBookingCount] = useState(0);
 
   // Flight Search & Booking States
@@ -127,21 +144,21 @@ export default function App() {
   });
 
   // Toast notification
-  const [toastMessage, setToastMessage] = useState(null);
+  const [toastState, setToastState] = useState(null);
+  const toastTimerRef = useRef(null);
 
-  const showToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 4500);
-  };
+  const showToast = useCallback((msg, type = "success") => {
+    setToastState({ message: msg, type });
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToastState(null), 4500);
+  }, []);
 
-  // Tự động đồng bộ currentRole theo đường dẫn URL khi người dùng F5 hoặc gõ URL trực tiếp
-  useEffect(() => {
-    if (location.pathname.startsWith("/admin")) {
-      setCurrentRole("ADMIN");
-    } else {
-      setCurrentRole("CONSUMER");
-    }
-  }, [location.pathname]);
+  const handleUnauthorizedAdmin = useCallback(() => {
+    showToast(
+      "Khu vực quản trị: Vui lòng đăng nhập bằng tài khoản Quản trị viên.",
+      "error",
+    );
+  }, [showToast]);
 
   // Điều hướng bằng React Router
   const handleNavigateHome = () => {
@@ -169,6 +186,10 @@ export default function App() {
   };
 
   const handleNavigateAdmin = (tab = "") => {
+    if (currentUser?.role !== "ADMIN") {
+      handleUnauthorizedAdmin();
+      return;
+    }
     navigate(tab ? `/admin/${tab}` : "/admin");
   };
 
@@ -196,9 +217,6 @@ export default function App() {
         duration: params.duration,
       }),
     );
-    showToast(
-      `🎁 Đang tìm kiếm gói combo tiết kiệm từ ${params.departure} đến ${params.destination}...`,
-    );
   };
 
   // Handle Tour Search -> /tours/search?...
@@ -210,9 +228,6 @@ export default function App() {
         destination: params.destination,
         departDate: params.departDate,
       }),
-    );
-    showToast(
-      `🎯 Đang tìm kiếm tour du lịch khởi hành từ ${params.departure} đến ${params.destination}...`,
     );
   };
 
@@ -231,9 +246,6 @@ export default function App() {
         infants: params.passengers?.infants ?? 0,
       }),
     );
-    showToast(
-      `✈ Đang tìm kiếm chuyến bay từ ${params.origin} đến ${params.destination}...`,
-    );
   };
 
   // Handle Hotel Search -> /hotels/search?...
@@ -250,14 +262,24 @@ export default function App() {
         children: params.guests?.children ?? 0,
       }),
     );
-    showToast(
-      `🏨 Đang tìm kiếm khách sạn & resort tại ${params.destination}...`,
-    );
   };
+
+  const hasAuthenticatedSession = useCallback(() => {
+    try {
+      return Boolean(currentUser && localStorage.getItem("bambootravel_token"));
+    } catch {
+      return false;
+    }
+  }, [currentUser]);
 
   // Điều hướng sang trang Đặt chỗ (/booking/:type/:id hoặc /booking)
   const navigateToBooking = (item, defaultType = "tour") => {
     if (!item) return;
+    if (!hasAuthenticatedSession()) {
+      showToast("Vui lòng đăng nhập để đặt dịch vụ.", "error");
+      handleOpenAuth("login");
+      return;
+    }
     const itemType = item.bookingType || defaultType;
     const bookingItem = { ...item, bookingType: itemType };
     const targetPath = item.id
@@ -266,7 +288,7 @@ export default function App() {
     navigate(targetPath, { state: { bookingItem } });
   };
 
-  // Điều hướng sang trang Thanh toán VietQR (/payment/:orderId)
+  // Điều hướng sang trang Thanh toán PayOS (/payment/:orderId)
   const navigateToPayment = (order) => {
     if (!order?.id) return;
     navigate(`/payment/${encodeURIComponent(order.id)}`, {
@@ -281,18 +303,38 @@ export default function App() {
 
   // Handle Book Flight
   const handleBookFlight = (bookingInfo) => {
+    if (!hasAuthenticatedSession()) {
+      showToast("Vui lòng đăng nhập để đặt vé máy bay.", "error");
+      handleOpenAuth("login");
+      return;
+    }
     setFlightBookingData(bookingInfo);
     setShowFlightBookingModal(true);
   };
 
-  // Handle Flight Proceed Payment -> Chuyển sang trang thanh toán VietQR (/payment/:orderId)
+  // Handle Flight Proceed Payment -> Chuyển sang trang thanh toán PayOS (/payment/:orderId)
   const handleFlightProceedPayment = async (flightOrder) => {
+    const token = (() => {
+      try {
+        return localStorage.getItem("bambootravel_token") || "";
+      } catch {
+        return "";
+      }
+    })();
+
+    if (!currentUser || !token) {
+      setShowFlightBookingModal(false);
+      showToast("Vui lòng đăng nhập để đặt vé máy bay.", "error");
+      handleOpenAuth("login");
+      return;
+    }
+
     setShowFlightBookingModal(false);
     const items = [
       {
         itemType: "FLIGHT",
         itemId: flightOrder.outbound?.id || `flt_${Date.now()}`,
-        itemName: `Vé máy bay ${flightOrder.outbound?.airline || "VietVoyage"} (${flightOrder.outbound?.departureAirport} - ${flightOrder.outbound?.arrivalAirport})`,
+        itemName: `Vé máy bay ${flightOrder.outbound?.airline || "BambooTravel"} (${flightOrder.outbound?.departureAirport} - ${flightOrder.outbound?.arrivalAirport})`,
         unitPrice: flightOrder.totalAmount,
         quantity: 1,
         checkInDate:
@@ -301,90 +343,117 @@ export default function App() {
       },
     ];
 
-    let paymentTarget = {
-      id: flightOrder.id,
-      customerName: flightOrder.customerName,
-      customerPhone: flightOrder.customerPhone,
-      customerEmail: flightOrder.customerEmail,
-      totalAmount: flightOrder.totalAmount,
-      items,
-    };
-
     try {
       const res = await fetch("/api/v1/bookings/checkout", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
           orderId: flightOrder.id,
-          userId: currentUser?.id,
-          customerName:
-            flightOrder.customerName || currentUser?.fullName || "Khách hàng",
-          customerPhone:
-            flightOrder.customerPhone || currentUser?.phone || "0000000000",
-          customerEmail: flightOrder.customerEmail || currentUser?.email || "",
+          customerName: flightOrder.customerName || currentUser.fullName,
+          customerPhone: flightOrder.customerPhone || currentUser.phone,
+          customerEmail: flightOrder.customerEmail || currentUser.email,
           totalAmount: flightOrder.totalAmount,
           items,
         }),
       });
       const json = await res.json();
-      if (json.success && json.data) {
-        paymentTarget = json.data;
-      }
-    } catch {
-      // fallback to local order payload
-    }
-
-    fetchBookingCount();
-    showToast(
-      `🎉 Đã tạo đơn vé máy bay ${flightOrder.id}! Đang chuyển sang trang thanh toán VietQR...`,
-    );
-    navigateToPayment(paymentTarget);
-  };
-
-  // Lấy số lượng đơn hàng / giỏ hàng thực tế từ CSDL PostgreSQL (booking_db)
-  const fetchBookingCount = useCallback(async () => {
-    try {
-      if (!currentUser?.email) {
-        setBookingCount(0);
+      if (res.status === 401) {
+        showToast("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.", "error");
+        handleOpenAuth("login");
         return;
       }
-      const targetEmail = currentUser.email.trim().toLowerCase();
-      const res = await fetch(
-        `/api/v1/bookings?customerEmail=${encodeURIComponent(targetEmail)}&userId=${encodeURIComponent(currentUser.id || "")}`,
-      );
-      const json = await res.json();
-      if (json.success && Array.isArray(json.data)) {
-        const activeOrders = json.data.filter(
-          (o) =>
-            o.status !== "CANCELLED" &&
-            ((o.customerEmail || "").trim().toLowerCase() === targetEmail ||
-              (currentUser.id && o.userId === currentUser.id)),
-        );
-        setBookingCount(activeOrders.length);
+      if (!res.ok || !json.success || !json.data) {
+        showToast(json.message || "Đặt vé không thành công.", "error");
+        return;
       }
-    } catch (err) {
-      console.warn("Lỗi tải số lượng giỏ hàng:", err);
+
+      fetchBookingCount();
+      navigateToPayment(json.data);
+    } catch {
+      showToast("Không thể kết nối máy chủ đặt vé lúc này.", "error");
     }
-  }, [currentUser]);
+  };
+
+  // Lấy số lượng đơn hàng đang chờ thanh toán trên icon giỏ hàng (CSDL PostgreSQL booking_db)
+  const fetchBookingCount = useCallback(
+    async (ordersOverride) => {
+      const isPendingOrder = (o) =>
+        o?.status === "PENDING_PAYMENT" || o?.status === "INITIATED";
+
+      if (Array.isArray(ordersOverride)) {
+        setBookingCount(ordersOverride.filter(isPendingOrder).length);
+        return;
+      }
+
+      try {
+        if (!currentUser?.email && !currentUser?.id) {
+          setBookingCount(0);
+          return;
+        }
+        const targetEmail = (currentUser?.email || "").trim().toLowerCase();
+        const targetId = currentUser?.id
+          ? String(currentUser.id).trim().toLowerCase()
+          : "";
+        const res = await fetch(
+          `/api/v1/bookings?customerEmail=${encodeURIComponent(targetEmail)}&userId=${encodeURIComponent(currentUser?.id || "")}`,
+        );
+        const json = await res.json();
+        if (json.success && Array.isArray(json.data)) {
+          const pendingOrders = json.data.filter((o) => {
+            if (!isPendingOrder(o)) return false;
+            const matchesEmail =
+              Boolean(targetEmail) &&
+              (o.customerEmail || "").trim().toLowerCase() === targetEmail;
+            const matchesUserId =
+              Boolean(targetId) &&
+              Boolean(o.userId) &&
+              String(o.userId).trim().toLowerCase() === targetId;
+            return matchesEmail || matchesUserId;
+          });
+          setBookingCount(pendingOrders.length);
+        }
+      } catch (err) {
+        console.warn("Lỗi tải số lượng giỏ hàng:", err);
+      }
+    },
+    [currentUser],
+  );
 
   useEffect(() => {
     fetchBookingCount();
   }, [fetchBookingCount]);
 
-  // Poll system events count for Admin metrics
+  // Chỉ poll số sự kiện hệ thống khi đang ở phân hệ Admin với tài khoản ADMIN
   useEffect(() => {
+    if (
+      currentUser?.role !== "ADMIN" ||
+      !location.pathname.startsWith("/admin")
+    ) {
+      return undefined;
+    }
     const checkEvents = () => {
-      fetch("/api/v1/system/events")
-        .then((res) => res.json())
+      let token = "";
+      try {
+        token = localStorage.getItem("bambootravel_token") || "";
+      } catch {
+        token = "";
+      }
+      fetch("/api/v1/system/events", {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      })
+        .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
-          if (data.success) setEventCount(data.totalEvents || 0);
+          if (data?.success) setEventCount(data.totalEvents || 0);
         })
         .catch(() => {});
     };
     checkEvents();
     const interval = setInterval(checkEvents, 4000);
     return () => clearInterval(interval);
-  }, []);
+  }, [currentUser, location.pathname]);
 
   // Fetch Tours from API Gateway
   const fetchTours = useCallback(async () => {
@@ -405,21 +474,13 @@ export default function App() {
     }
   }, [fetchTours, location.pathname]);
 
-  // Handle Booking Created -> sync cart badge and show toast (BookingPage handles navigation)
-  const handleBookingCreated = (newBooking) => {
+  // Handle Booking Created -> sync cart badge (BookingPage handles navigation)
+  const handleBookingCreated = () => {
     fetchBookingCount();
-    showToast(
-      `🎉 Tạo đơn thành công: ${newBooking.id}! Vui lòng quét mã VietQR để hoàn tất.`,
-    );
   };
 
   // Nhận diện các đường dẫn Authentication của React Router
-  const isAuthRoute =
-    location.pathname === "/login" ||
-    location.pathname === "/register" ||
-    location.pathname === "/forgot-password" ||
-    location.pathname === "/auth" ||
-    location.pathname === "/reset-password";
+  const isAuthRoute = AUTH_ROUTES.includes(location.pathname);
 
   const getAuthTabFromPath = () => {
     if (location.pathname === "/register") return "register";
@@ -449,27 +510,27 @@ export default function App() {
     navigate(targetPath, { state: { backgroundLocation: location } });
   };
 
-  // Đóng Modal Auth: Trả lại URL về trang nền trước đó (hoặc về "/")
-  const handleCloseAuth = () => {
+  // Đóng Modal Auth: Trả lại URL về trang nền trước đó (chỉ khi thực sự còn ở Auth route)
+  const handleCloseAuth = useCallback(() => {
     setShowAuthModal(false);
-    if (isAuthRoute) {
-      if (location.state?.backgroundLocation) {
+    const currentLoc = latestLocationRef.current;
+    if (AUTH_ROUTES.includes(currentLoc.pathname)) {
+      if (currentLoc.state?.backgroundLocation) {
         navigate(-1);
       } else {
         navigate("/", { replace: true });
       }
     }
-  };
+  }, [navigate]);
 
   const handleLoginSuccess = (user, token) => {
     setCurrentUser(user);
-    setCurrentRole(user.role);
     try {
-      localStorage.setItem("vietvoyage_user", JSON.stringify(user));
-      if (token) localStorage.setItem("vietvoyage_token", token);
+      localStorage.setItem("bambootravel_user", JSON.stringify(user));
+      if (token) localStorage.setItem("bambootravel_token", token);
     } catch {}
     showToast(
-      `🎉 Xin chào ${user.fullName} (${user.role === "ADMIN" ? "Quản Trị Viên" : "Khách Hàng"})!`,
+      `Xin chào ${user.fullName} (${user.role === "ADMIN" ? "Quản trị viên" : "Khách hàng"})!`,
     );
     setShowAuthModal(false);
 
@@ -490,12 +551,11 @@ export default function App() {
   const handleLogout = () => {
     const name = currentUser?.fullName || "bạn";
     setCurrentUser(null);
-    setCurrentRole("CONSUMER");
     try {
-      localStorage.removeItem("vietvoyage_user");
-      localStorage.removeItem("vietvoyage_token");
+      localStorage.removeItem("bambootravel_user");
+      localStorage.removeItem("bambootravel_token");
     } catch {}
-    showToast(`👋 Đã đăng xuất tài khoản ${name}`);
+    showToast(`Đã đăng xuất tài khoản ${name}.`, "info");
     navigate("/");
   };
 
@@ -517,10 +577,16 @@ export default function App() {
       searchTerm={searchTerm}
       onSearchChange={setSearchTerm}
       bookingCount={bookingCount}
-      onOpenBookings={() => setShowBookingsModal(true)}
+      onOpenBookings={() => {
+        if (!hasAuthenticatedSession()) {
+          showToast("Vui lòng đăng nhập để xem giỏ hàng và đơn đặt chỗ.", "info");
+          handleOpenAuth("login");
+          return;
+        }
+        handleOpenAccount("bookings");
+      }}
       selectedCity={selectedCity}
       onSelectCity={setSelectedCity}
-      onOpenRoleSwitcher={() => setShowRoleSwitcherModal(true)}
       currentUser={currentUser}
       onOpenAuth={(tab) => handleOpenAuth(tab)}
       onLogout={handleLogout}
@@ -545,13 +611,15 @@ export default function App() {
             setCurrentUser(updated);
             try {
               localStorage.setItem(
-                "vietvoyage_user",
+                "bambootravel_user",
                 JSON.stringify(updated),
               );
             } catch {}
-            showToast("✅ Đã lưu cập nhật thông tin cá nhân!");
+            showToast("Cập nhật thông tin tài khoản thành công.", "success");
           }}
+          onShowToast={showToast}
           onOpenPayment={(order) => navigateToPayment(order)}
+          onOrderUpdated={fetchBookingCount}
           onNavigateHome={handleNavigateHome}
         />
       </main>
@@ -562,9 +630,17 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-[#f4f7fb] text-slate-800 antialiased selection:bg-[#005baa] selection:text-white">
       {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed top-24 right-6 z-50 bg-slate-900 text-white text-xs sm:text-sm font-semibold px-5 py-3.5 rounded-2xl shadow-2xl border border-slate-700 animate-in fade-in slide-in-from-top-3 duration-300 flex items-center gap-2">
-          <span>{toastMessage}</span>
+      {toastState && (
+        <div
+          className={`fixed top-24 right-6 z-50 text-xs sm:text-sm font-semibold px-5 py-3.5 rounded-2xl shadow-2xl border animate-in fade-in slide-in-from-top-3 duration-300 flex items-center gap-2 ${
+            toastState.type === "error"
+              ? "bg-rose-600 text-white border-rose-500"
+              : toastState.type === "info"
+                ? "bg-slate-900 text-white border-slate-700"
+                : "bg-emerald-600 text-white border-emerald-500"
+          }`}
+        >
+          <span>{toastState.message}</span>
         </div>
       )}
 
@@ -582,29 +658,6 @@ export default function App() {
                 <HomePage
                   serverTours={serverTours}
                   onSelectIntroTour={(t) => setIntroTour(t)}
-                  onSelectDestination={(dest) =>
-                    showToast(`📍 Đã chọn điểm đến: ${dest.name}`)
-                  }
-                  onBookHotel={(hotel) => {
-                    navigateToBooking(
-                      {
-                        id: hotel.id,
-                        bookingType: "hotel",
-                        name: hotel.name,
-                        title: `Kỳ nghỉ dưỡng tại ${hotel.name} (${hotel.stars || 4} sao)`,
-                        location: hotel.city,
-                        duration: "3N2Đ",
-                        price: hotel.pricePerNight,
-                        pricePerNight: hotel.pricePerNight,
-                        availableRooms: hotel.availableRooms,
-                        rating: hotel.stars,
-                        image: hotel.image || hotel.images?.[0] || "",
-                        amenities: hotel.amenities,
-                        transport: "Xe đưa đón sân bay",
-                      },
-                      "hotel",
-                    );
-                  }}
                   onBookTour={(t) => navigateToBooking(t, "tour")}
                   onBookCombo={(c) => navigateToBooking(c, "combo")}
                   onViewMoreTours={handleNavigateTours}
@@ -809,7 +862,7 @@ export default function App() {
           }
         />
 
-        {/* 4.5 TRANG ĐẶT CHỖ & THANH TOÁN VIETQR (/booking, /booking/:type/:id, /payment/:orderId) */}
+        {/* 4.5 TRANG ĐẶT CHỖ & THANH TOÁN PAYOS (/booking, /booking/:type/:id, /payment/:orderId) */}
         <Route
           path="/booking"
           element={
@@ -819,6 +872,7 @@ export default function App() {
                 <BookingPage
                   currentUser={currentUser}
                   onBookingCreated={handleBookingCreated}
+                  onRequireAuth={() => handleOpenAuth("login")}
                 />
               </main>
               <MainFooter onNavigateAdmin={handleNavigateAdmin} />
@@ -834,6 +888,7 @@ export default function App() {
                 <BookingPage
                   currentUser={currentUser}
                   onBookingCreated={handleBookingCreated}
+                  onRequireAuth={() => handleOpenAuth("login")}
                 />
               </main>
               <MainFooter onNavigateAdmin={handleNavigateAdmin} />
@@ -847,10 +902,7 @@ export default function App() {
               {renderCustomerHeader()}
               <main className="flex-1 bg-[#f4f7fb]">
                 <PaymentPage
-                  onPaymentDone={(orderId) => {
-                    showToast(
-                      `✅ Đơn hàng ${orderId} đã được xác nhận thành công!`,
-                    );
+                  onPaymentDone={() => {
                     fetchBookingCount();
                   }}
                 />
@@ -871,33 +923,41 @@ export default function App() {
         <Route path="/forgot-password" element={<Navigate to="/" replace />} />
         <Route path="/reset-password" element={<Navigate to="/" replace />} />
 
-        {/* 6. PHÂN HỆ QUẢN TRỊ VIÊN HỆ THỐNG SOA (/admin & /admin/:tab) */}
+        {/* 6. PHÂN HỆ QUẢN TRỊ VIÊN HỆ THỐNG SOA (/admin & /admin/:tab) - BẮT BUỘC QUYỀN ADMIN */}
         <Route
           path="/admin"
           element={
-            <main className="flex-1 bg-[#f4f7fb] flex flex-col min-h-screen">
-              <AdminPage
-                currentUser={currentUser}
-                onOpenRoleSwitcher={() => setShowRoleSwitcherModal(true)}
-                onNavigateHome={handleNavigateHome}
-                onLogout={handleLogout}
-                eventCount={eventCount}
-              />
-            </main>
+            <RequireAdmin
+              currentUser={currentUser}
+              onUnauthorized={handleUnauthorizedAdmin}
+            >
+              <main className="flex-1 bg-[#f4f7fb] flex flex-col min-h-screen">
+                <AdminPage
+                  currentUser={currentUser}
+                  onNavigateHome={handleNavigateHome}
+                  onLogout={handleLogout}
+                  eventCount={eventCount}
+                />
+              </main>
+            </RequireAdmin>
           }
         />
         <Route
           path="/admin/:tab"
           element={
-            <main className="flex-1 bg-[#f4f7fb] flex flex-col min-h-screen">
-              <AdminPage
-                currentUser={currentUser}
-                onOpenRoleSwitcher={() => setShowRoleSwitcherModal(true)}
-                onNavigateHome={handleNavigateHome}
-                onLogout={handleLogout}
-                eventCount={eventCount}
-              />
-            </main>
+            <RequireAdmin
+              currentUser={currentUser}
+              onUnauthorized={handleUnauthorizedAdmin}
+            >
+              <main className="flex-1 bg-[#f4f7fb] flex flex-col min-h-screen">
+                <AdminPage
+                  currentUser={currentUser}
+                  onNavigateHome={handleNavigateHome}
+                  onLogout={handleLogout}
+                  eventCount={eventCount}
+                />
+              </main>
+            </RequireAdmin>
           }
         />
 
@@ -908,52 +968,6 @@ export default function App() {
       {/* =========================================================================
           CÁC MODAL HỆ THỐNG DÙNG CHUNG (GLOBAL MODALS)
           ========================================================================= */}
-
-      {/* Modal Chuyển Đổi Vai Trò Người Dùng (RBAC Role Switcher) */}
-      <RoleSwitcherModal
-        isOpen={showRoleSwitcherModal}
-        onClose={() => setShowRoleSwitcherModal(false)}
-        currentRole={!currentUser ? "GUEST" : currentRole}
-        onSelectRole={(role) => {
-          if (role === "GUEST") {
-            handleLogout();
-            showToast("Đã chuyển về trạng thái: Chưa đăng nhập");
-            navigate("/");
-          } else if (role === "ADMIN") {
-            const adminUser = {
-              id: "usr_admin_001",
-              fullName: "Trần Quản Trị",
-              email: "admin@dulich.vn",
-              phone: "0909999888",
-              role: "ADMIN",
-            };
-            setCurrentUser(adminUser);
-            setCurrentRole("ADMIN");
-            try {
-              localStorage.setItem("vietvoyage_user", JSON.stringify(adminUser));
-              localStorage.setItem("vietvoyage_token", "mock_admin_token_jwt");
-            } catch {}
-            showToast("Đã chuyển sang vai trò: Quản Trị Viên (Admin)");
-            navigate("/admin");
-          } else {
-            const consumerUser = {
-              id: "usr_consumer_001",
-              fullName: "Nguyễn Văn An",
-              email: "khachhang@gmail.com",
-              phone: "0912345678",
-              role: "CONSUMER",
-            };
-            setCurrentUser(consumerUser);
-            setCurrentRole("CONSUMER");
-            try {
-              localStorage.setItem("vietvoyage_user", JSON.stringify(consumerUser));
-              localStorage.setItem("vietvoyage_token", "mock_consumer_token_jwt");
-            } catch {}
-            showToast("Đã chuyển sang vai trò: Khách Hàng (Customer)");
-            navigate("/");
-          }
-        }}
-      />
 
       {/* Modal Giới Thiệu Tour Chi Tiết (Tour Quick View / Intro) */}
       {introTour && (
@@ -978,15 +992,6 @@ export default function App() {
           onProceedPayment={handleFlightProceedPayment}
         />
       )}
-
-      {/* Modal Giỏ Hàng & Danh Sách Đơn Đặt Chỗ (PostgreSQL booking_db) */}
-      <MyBookingsModal
-        isOpen={showBookingsModal}
-        onClose={() => setShowBookingsModal(false)}
-        currentUser={currentUser}
-        onOpenPayment={(order) => navigateToPayment(order)}
-        onOrderUpdated={fetchBookingCount}
-      />
 
       {/* Modal Đăng Nhập & Đăng Ký Tài Khoản (Identity Service) - Đồng bộ 100% với React Router */}
       <AuthModal

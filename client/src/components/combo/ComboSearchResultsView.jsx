@@ -67,7 +67,7 @@ export default function ComboSearchResultsView({
 
     fetch(`/api/v1/catalog/combos?${query.toString()}`)
       .then((res) => {
-        if (!res.ok) throw new Error("Catalog service error");
+        if (!res.ok) throw new Error("Không thể tải danh sách combo");
         return res.json();
       })
       .then((json) => {
@@ -490,7 +490,7 @@ export default function ComboSearchResultsView({
               <div className="bg-white rounded-3xl p-12 text-center shadow-sm border border-slate-200/80 space-y-4">
                 <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
                 <div className="text-slate-600 font-semibold text-sm">
-                  Đang tải danh sách gói combo tiết kiệm từ Catalog Service...
+                  Đang tải danh sách gói combo tiết kiệm...
                 </div>
               </div>
             ) : filteredCombos.length === 0 ? (

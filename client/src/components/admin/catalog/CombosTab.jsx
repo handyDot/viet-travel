@@ -12,7 +12,13 @@ import {
   Star,
   Clock,
 } from "lucide-react";
-import { formatPrice, EmptyState } from "../adminShared";
+import {
+  formatPrice,
+  EmptyState,
+  adminFetch,
+  Pagination,
+  usePagination,
+} from "../adminShared";
 import ComboFormModal from "./ComboFormModal";
 
 const COMBO_TYPES = [
@@ -76,6 +82,12 @@ export default function CombosTab({
     });
   }, [combos, search, typeFilter, statusFilter]);
 
+  const pagination = usePagination(filteredCombos, 3, [
+    search,
+    typeFilter,
+    statusFilter,
+  ]);
+
   const openCreateModal = () => {
     setEditingId(null);
     setModalInitialCombo(emptyCombo());
@@ -114,7 +126,7 @@ export default function CombosTab({
   const handleToggleActive = async (combo) => {
     const nextActive = combo.isActive === false;
     try {
-      const res = await fetch(`/api/v1/catalog/combos/${combo.id}`, {
+      const res = await adminFetch(`/api/v1/catalog/combos/${combo.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isActive: nextActive }),
@@ -144,7 +156,7 @@ export default function CombosTab({
       danger: true,
       onConfirm: async () => {
         try {
-          const res = await fetch(`/api/v1/catalog/combos/${combo.id}`, {
+          const res = await adminFetch(`/api/v1/catalog/combos/${combo.id}`, {
             method: "DELETE",
           });
           const data = await res.json();
@@ -221,8 +233,9 @@ export default function CombosTab({
           />
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          {filteredCombos.map((combo) => {
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            {pagination.pagedItems.map((combo) => {
             const isActive = combo.isActive !== false;
             const discountPct =
               combo.originalPrice > combo.price && combo.originalPrice > 0
@@ -364,7 +377,13 @@ export default function CombosTab({
               </div>
             );
           })}
-        </div>
+          </div>
+          <Pagination
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            onPageChange={pagination.setPage}
+          />
+        </>
       )}
 
       <ComboFormModal

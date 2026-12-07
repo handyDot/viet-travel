@@ -1,9 +1,11 @@
 import React, { useState } from "react";
 import { Radio, Clock, Pause, Play } from "lucide-react";
+import { Pagination, usePagination } from "../adminShared";
 
 export default function EventsTab({ events }) {
   const [pausedEvents, setPausedEvents] = useState(null);
   const shownEvents = pausedEvents ?? events;
+  const pagination = usePagination(shownEvents, 5);
 
   return (
     <div className="bg-slate-900 rounded-2xl shadow-lg border border-slate-800 text-white overflow-hidden">
@@ -52,9 +54,9 @@ export default function EventsTab({ events }) {
             </p>
           </div>
         ) : (
-          shownEvents.map((evt, idx) => (
+          pagination.pagedItems.map((evt, idx) => (
             <div
-              key={`${evt.timestamp || "t"}-${idx}`}
+              key={`${evt.timestamp || "t"}-${pagination.startIndex + idx}`}
               className="p-3.5 bg-slate-950/80 rounded-xl border border-slate-800"
             >
               <div className="flex items-center justify-between text-xs text-slate-400 mb-1.5">
@@ -74,6 +76,14 @@ export default function EventsTab({ events }) {
           ))
         )}
       </div>
+
+      <Pagination
+        page={pagination.page}
+        totalPages={pagination.totalPages}
+        onPageChange={pagination.setPage}
+        variant="dark"
+        className="px-5 py-3 border-t border-slate-800"
+      />
     </div>
   );
 }

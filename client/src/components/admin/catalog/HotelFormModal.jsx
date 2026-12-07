@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Save, X, AlertTriangle, RefreshCw } from "lucide-react";
 import ImageSourceInput from "../ImageSourceInput";
-import { useUnsavedModalGuard } from "../adminShared";
+import { useUnsavedModalGuard, adminFetch } from "../adminShared";
 
 const HOTEL_TYPES = [
   { value: "hotel", label: "Khách sạn" },
@@ -66,7 +66,7 @@ export default function HotelFormModal({
         gallery.unshift(mainImage);
       }
 
-      const res = await fetch(url, {
+      const res = await adminFetch(url, {
         method: isEdit ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

@@ -10,7 +10,13 @@ import {
   Compass,
   Calendar,
 } from "lucide-react";
-import { formatPrice, EmptyState } from "../adminShared";
+import {
+  formatPrice,
+  EmptyState,
+  adminFetch,
+  Pagination,
+  usePagination,
+} from "../adminShared";
 import { VN_REGIONS } from "./tourPresets";
 import DestinationFormModal from "./DestinationFormModal";
 
@@ -65,6 +71,12 @@ export default function DestinationsTab({
     });
   }, [destinations, search, regionFilter, statusFilter]);
 
+  const pagination = usePagination(filteredDestinations, 3, [
+    search,
+    regionFilter,
+    statusFilter,
+  ]);
+
   const openCreateModal = () => {
     setEditingId(null);
     setModalInitialDest(emptyDestination());
@@ -104,7 +116,7 @@ export default function DestinationsTab({
   const handleToggleActive = async (dest) => {
     const nextActive = dest.isActive === false;
     try {
-      const res = await fetch(`/api/v1/catalog/destinations/${dest.id}`, {
+      const res = await adminFetch(`/api/v1/catalog/destinations/${dest.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isActive: nextActive }),
@@ -134,7 +146,7 @@ export default function DestinationsTab({
       danger: true,
       onConfirm: async () => {
         try {
-          const res = await fetch(`/api/v1/catalog/destinations/${dest.id}`, {
+          const res = await adminFetch(`/api/v1/catalog/destinations/${dest.id}`, {
             method: "DELETE",
           });
           const data = await res.json();
@@ -211,8 +223,9 @@ export default function DestinationsTab({
           />
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          {filteredDestinations.map((dest) => {
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            {pagination.pagedItems.map((dest) => {
             const isActive = dest.isActive !== false;
             return (
               <div
@@ -323,7 +336,13 @@ export default function DestinationsTab({
               </div>
             );
           })}
-        </div>
+          </div>
+          <Pagination
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            onPageChange={pagination.setPage}
+          />
+        </>
       )}
 
       <DestinationFormModal

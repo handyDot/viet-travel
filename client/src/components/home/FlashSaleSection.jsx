@@ -6,7 +6,7 @@ import {
   CAROUSEL_CARD_CLASS,
   LayeredPromoCard,
 } from '../layout';
-import { TourQuickViewModal } from '../tour';
+import { TourQuickViewModal, DepartureDateStrip } from '../tour';
 
 function formatShortDate(iso) {
   if (!iso || typeof iso !== 'string') return '';
@@ -88,7 +88,7 @@ export default function FlashSaleSection({
               detailState={{ previewData: deal }}
               topLeftBadge={
                 deal.discountPct > 0 ? (
-                  <span className="inline-flex items-center gap-1 bg-rose-100 text-rose-700 text-[11px] font-bold px-3 py-1 rounded-full shadow-xs">
+                  <span className="inline-flex items-center gap-1 bg-rose-100/95 text-rose-700 text-[10px] font-semibold px-2.5 py-0.5 rounded-full shadow-xs">
                     <Tags className="w-3 h-3 text-brand-red" />
                     <span>Giảm {deal.discountPct}%</span>
                   </span>
@@ -121,11 +121,15 @@ export default function FlashSaleSection({
               priceClass="text-brand-red"
               ctaClass="bg-brand-red hover:bg-red-700"
             >
-              <div className="flex items-center gap-1.5 text-[11px] text-rose-600 font-semibold overflow-x-auto no-scrollbar">
-                <span className="px-2 py-0.5 rounded border border-rose-300 bg-rose-50/40 whitespace-nowrap">
-                  {deal.dateInfo}
-                </span>
-              </div>
+              {Array.isArray(deal.departureDates) && deal.departureDates.length > 0 ? (
+                <DepartureDateStrip dates={deal.departureDates} maxVisible={4} />
+              ) : (
+                <div className="flex items-center gap-1.5 text-[11px] text-rose-600 font-medium overflow-x-auto no-scrollbar">
+                  <span className="px-2 py-0.5 rounded-md border border-rose-200 bg-rose-50/40 whitespace-nowrap">
+                    {deal.dateInfo}
+                  </span>
+                </div>
+              )}
             </LayeredPromoCard>
           ))}
         </HorizontalCarousel>

@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import TourQuickViewModal from "./TourQuickViewModal";
 import TourSearchWidget from "./TourSearchWidget";
+import DepartureDateStrip from "./DepartureDateStrip";
 
 // Danh sách điểm khởi hành phổ biến
 const BASE_DEPARTURES = [
@@ -81,7 +82,6 @@ export default function TourSearchResultsView({
   const [selectedTiers, setSelectedTiers] = useState([]);
   const [selectedTransports, setSelectedTransports] = useState([]);
   const [selectedPriceRanges, setSelectedPriceRanges] = useState([]);
-  const [esgLeiOnly, setEsgLeiOnly] = useState(false);
 
   // Đồng bộ khi searchParams thay đổi từ TourSearchWidget
   useEffect(() => {
@@ -138,7 +138,7 @@ export default function TourSearchResultsView({
 
     fetch(`/api/v1/catalog/tours?${query.toString()}`)
       .then((res) => {
-        if (!res.ok) throw new Error("Catalog service error");
+        if (!res.ok) throw new Error("Không thể tải danh sách tour");
         return res.json();
       })
       .then((json) => {
@@ -246,7 +246,7 @@ export default function TourSearchResultsView({
     );
   };
 
-  // Bộ lọc bổ sung phía client (lịch ngày cụ thể, tier, transport, price, ESG)
+  // Bộ lọc bổ sung phía client (lịch ngày cụ thể, tier, transport, price)
   const filteredTours = useMemo(() => {
     return tours.filter((t) => {
       // 1. Lọc theo điểm đến (khớp không dấu phòng trường hợp filter client)
@@ -291,12 +291,7 @@ export default function TourSearchResultsView({
         if (!t.transport || !selectedTransports.includes(t.transport)) return false;
       }
 
-      // 6. Lọc ESG & LEI
-      if (esgLeiOnly) {
-        if ((t.esg || 0) < 70 || (t.lei || 0) < 70) return false;
-      }
-
-      // 7. Lọc Mức giá
+      // 6. Lọc Mức giá
       if (selectedPriceRanges.length > 0) {
         const p = t.price || 0;
         const matchesPrice = selectedPriceRanges.some((range) => {
@@ -317,7 +312,6 @@ export default function TourSearchResultsView({
     selectedCalendarDay,
     selectedTiers,
     selectedTransports,
-    esgLeiOnly,
     selectedPriceRanges,
   ]);
 
@@ -330,7 +324,6 @@ export default function TourSearchResultsView({
     setSelectedTiers([]);
     setSelectedTransports([]);
     setSelectedPriceRanges([]);
-    setEsgLeiOnly(false);
     if (onUpdateSearch) {
       onUpdateSearch({
         tripType: "domestic",
@@ -618,26 +611,7 @@ export default function TourSearchResultsView({
                 </div>
               </div>
 
-              {/* 2. TOGGLE ESG & LEI */}
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center">
-                    <Award className="w-3.5 h-3.5" />
-                  </div>
-                  <span className="text-sm font-bold text-slate-800">ESG & LEI</span>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={esgLeiOnly}
-                    onChange={(e) => setEsgLeiOnly(e.target.checked)}
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-                </label>
-              </div>
-
-              {/* 3. LỌC ĐIỂM ĐẾN */}
+              {/* 2. LỌC ĐIỂM ĐẾN */}
               <div className="pt-2 border-t border-slate-100 space-y-2">
                 <div className="text-xs font-bold text-slate-800 uppercase tracking-wider">
                   Điểm đến
@@ -775,7 +749,7 @@ export default function TourSearchResultsView({
               <div className="bg-white rounded-3xl p-12 text-center shadow-sm border border-slate-200/80 space-y-4">
                 <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
                 <div className="text-slate-600 font-semibold text-sm">
-                  Đang tải danh sách chương trình tour Việt Nam từ Catalog Service...
+                  Đang tải danh sách chương trình tour Việt Nam...
                 </div>
               </div>
             ) : filteredTours.length === 0 ? (
@@ -800,59 +774,69 @@ export default function TourSearchResultsView({
             ) : (
               <div className={viewMode === "grid" ? "grid grid-cols-1 md:grid-cols-2 gap-4" : "space-y-4"}>
                 {filteredTours.map((tour) => {
-                  const isSaved = false;
+                  const isGrid = viewMode === "grid";
 
                   return (
                     <div
                       key={tour.id}
-                      className="bg-white rounded-2xl border border-slate-200/90 hover:border-blue-400 shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col md:flex-row group"
+                      className={`bg-white rounded-2xl border border-slate-200/90 hover:border-blue-300 shadow-xs hover:shadow-lg transition-all duration-300 overflow-hidden flex ${
+                        isGrid ? "flex-col" : "flex-col md:flex-row"
+                      } group`}
                     >
-                      {/* 1. Phần Ảnh bên trái kèm Badges & Nút Xem nhanh (Chuẩn ảnh 2) */}
-                      <div className="relative md:w-72 lg:w-80 h-52 md:h-auto flex-shrink-0 bg-slate-100 overflow-hidden">
-                        <img
-                          src={tour.image || (tour.images && tour.images[0])}
-                          alt={tour.title}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-black/20"></div>
+                      {/* 1. Phần Ảnh bên trái / phía trên kèm 1 badge nhỏ & nút Xem nhanh khi hover */}
+                      <div
+                        className={`relative flex-shrink-0 bg-slate-100 overflow-hidden ${
+                          isGrid
+                            ? "w-full h-52 sm:h-56"
+                            : "md:w-72 lg:w-80 h-52 md:h-auto"
+                        }`}
+                      >
+                        <Link
+                          to={`/tours/${tour.id}`}
+                          state={{ previewData: tour }}
+                          className="block w-full h-full"
+                        >
+                          <img
+                            src={tour.image || (tour.images && tour.images[0])}
+                            alt={tour.title}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          />
+                        </Link>
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-900/25 via-transparent to-transparent"></div>
 
-                        {/* Badge Dòng tour góc trên bên trái (VD: Tiết kiệm / Tiêu chuẩn) */}
-                        <div className="absolute top-3 left-3">
+                        {/* 1 badge nhỏ góc trên bên trái */}
+                        <div className="absolute top-3 left-3 z-10">
                           <span
-                            className={`px-3 py-1 rounded-full text-xs font-bold shadow-md ${
+                            className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold shadow-sm ${
                               tour.tier === "Tiêu chuẩn"
-                                ? "bg-[#0ea5e9] text-white"
+                                ? "bg-sky-100/95 text-sky-800"
                                 : tour.tier === "Cao cấp"
-                                ? "bg-amber-500 text-white"
-                                : "bg-[#a855f7] text-white"
+                                ? "bg-amber-100/95 text-amber-800"
+                                : "bg-purple-100/95 text-purple-800"
                             }`}
                           >
                             {tour.tier || "Tiết kiệm"}
                           </span>
                         </div>
 
-                        {/* Badge ESG & LEI góc dưới bên trái */}
-                        <div className="absolute bottom-3 left-3">
-                          <span className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/95 text-emerald-700 shadow-sm backdrop-blur-sm border border-emerald-100">
-                            ESG: {tour.esg || 82} | LEI: {tour.lei || 74}
-                          </span>
-                        </div>
-
-                        {/* Nút "Xem nhanh" góc dưới bên phải ảnh (viền bo tròn đen mờ có icon mắt) */}
+                        {/* Nút "Xem nhanh" ẩn mặc định, chỉ hiện khi hover vào thẻ */}
                         <button
                           type="button"
-                          onClick={() => setQuickViewTour(tour)}
-                          className="absolute bottom-3 right-3 bg-black/65 hover:bg-black/85 text-white text-[11px] font-semibold px-3 py-1 rounded-full flex items-center gap-1.5 backdrop-blur-sm transition-colors shadow-sm"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setQuickViewTour(tour);
+                          }}
+                          className="absolute bottom-3 right-3 z-10 bg-slate-900/75 hover:bg-slate-900 text-white text-[11px] font-semibold px-3 py-1 rounded-full flex items-center gap-1.5 backdrop-blur-xs shadow-sm cursor-pointer opacity-0 translate-y-1 pointer-events-none group-hover:opacity-100 group-hover:translate-y-0 group-hover:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto transition-all duration-200"
                         >
-                          <Eye className="w-3.5 h-3.5" />
+                          <Eye className="w-3.5 h-3.5 text-amber-300" />
                           <span>Xem nhanh</span>
                         </button>
                       </div>
 
-                      {/* 2. Phần Nội dung Tour bên phải (Chuẩn ảnh 2) */}
-                      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
-                        {/* Dòng 1: Tiêu đề tour kèm Huy hiệu vàng */}
-                        <div className="space-y-1.5">
+                      {/* 2. Phần Nội dung Tour */}
+                      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
+                        <div className="space-y-2">
                           <div className="flex items-start gap-2">
                             <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center flex-shrink-0 mt-0.5">
                               <Award className="w-3.5 h-3.5" />
@@ -868,27 +852,27 @@ export default function TourSearchResultsView({
                             </Link>
                           </div>
 
-                          {/* Dòng 2 & 3: Thuộc tính Mã chương trình, Điểm khởi hành, Thời gian, Phương tiện */}
+                          {/* Thông tin hành trình */}
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-1.5 gap-x-4 text-xs text-slate-600 pt-1">
                             <div className="flex items-center gap-2">
                               <IdCard className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                               <span>
-                                Mã chương trình:{" "}
-                                <strong className="text-slate-800">{tour.code || "NDSGN846"}</strong>
+                                Mã:{" "}
+                                <strong className="font-semibold text-slate-700">{tour.code || "NDSGN846"}</strong>
                               </span>
                             </div>
                             <div className="flex items-center gap-2">
                               <Compass className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                               <span>
-                                Điểm khởi hành:{" "}
-                                <strong className="text-slate-800">{tour.departure || "TP. Hồ Chí Minh"}</strong>
+                                Khởi hành:{" "}
+                                <strong className="font-semibold text-slate-700">{tour.departure || "TP. Hồ Chí Minh"}</strong>
                               </span>
                             </div>
                             <div className="flex items-center gap-2">
                               <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                               <span>
                                 Thời gian:{" "}
-                                <strong className="text-slate-800">{tour.duration || "4 ngày 3 đêm"}</strong>
+                                <strong className="font-semibold text-slate-700">{tour.duration || "4 ngày 3 đêm"}</strong>
                               </span>
                             </div>
                             <div className="flex items-center gap-2">
@@ -899,55 +883,26 @@ export default function TourSearchResultsView({
                               )}
                               <span>
                                 Phương tiện:{" "}
-                                <strong className="text-slate-800">{tour.transport || "Xe"}</strong>
+                                <strong className="font-semibold text-slate-700">{tour.transport || "Xe"}</strong>
                               </span>
                             </div>
                           </div>
                         </div>
 
-                        {/* Dòng 4: Lịch ngày khởi hành dạng Chip clickable */}
+                        {/* Lịch ngày khởi hành có nút -> xem tiếp khi nhiều ngày */}
                         {tour.departureDates && tour.departureDates.length > 0 && (
-                          <div className="pt-2 border-t border-slate-100 flex items-center gap-2 flex-wrap">
-                            <span className="text-xs text-slate-500 font-medium">
-                              Ngày khởi hành:
-                            </span>
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              {tour.departureDates.map((dateStr, idx) => {
-                                const parts = dateStr.split("-");
-                                const displayChip =
-                                  parts.length === 3 ? `${parts[2]}/${parts[1]}` : dateStr;
-                                const isSelected = selectedCalendarDay === dateStr;
-
-                                return (
-                                  <button
-                                    key={idx}
-                                    type="button"
-                                    onClick={() =>
-                                      setSelectedCalendarDay(
-                                        isSelected ? null : dateStr
-                                      )
-                                    }
-                                    className={`px-2 py-0.5 rounded text-[11px] font-semibold transition-all border ${
-                                      isSelected
-                                        ? "bg-red-600 text-white border-red-600 shadow-sm"
-                                        : "bg-red-50 text-red-600 border-red-200 hover:bg-red-100"
-                                    }`}
-                                    title={`Lọc tour ngày ${dateStr}`}
-                                  >
-                                    {displayChip}
-                                  </button>
-                                );
-                              })}
-                              {tour.departureDates.length > 5 && (
-                                <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center cursor-pointer hover:bg-slate-200">
-                                  <ChevronRight className="w-3 h-3" />
-                                </span>
-                              )}
-                            </div>
+                          <div className="pt-2.5 border-t border-slate-100">
+                            <DepartureDateStrip
+                              label="Ngày khởi hành:"
+                              dates={tour.departureDates}
+                              maxVisible={isGrid ? 3 : 5}
+                              selectedDate={selectedCalendarDay}
+                              onSelectDate={setSelectedCalendarDay}
+                            />
                           </div>
                         )}
 
-                        {/* Dòng 5: Giá từ & Nút "Xem chi tiết" (Chuẩn ảnh 2) */}
+                        {/* Giá từ & Nút "Xem chi tiết" */}
                         <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-4">
                           <div>
                             <div className="text-[11px] text-slate-400 font-medium">Giá từ:</div>
@@ -959,7 +914,7 @@ export default function TourSearchResultsView({
                           <button
                             type="button"
                             onClick={() => onBookTour && onBookTour(tour)}
-                            className="bg-[#0055d4] hover:bg-blue-700 active:bg-blue-800 text-white font-bold px-7 py-2.5 rounded-full text-xs sm:text-sm shadow-md shadow-blue-500/20 hover:shadow-lg transition-all hover:scale-[1.02]"
+                            className="bg-[#0055d4] hover:bg-blue-700 active:bg-blue-800 text-white font-bold px-7 py-2.5 rounded-full text-xs sm:text-sm shadow-md shadow-blue-500/20 hover:shadow-lg transition-all hover:scale-[1.02] cursor-pointer"
                           >
                             Xem chi tiết
                           </button>

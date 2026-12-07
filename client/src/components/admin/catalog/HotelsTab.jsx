@@ -11,7 +11,13 @@ import {
   MapPin,
   BedDouble,
 } from "lucide-react";
-import { formatPrice, EmptyState } from "../adminShared";
+import {
+  formatPrice,
+  EmptyState,
+  adminFetch,
+  Pagination,
+  usePagination,
+} from "../adminShared";
 import HotelFormModal from "./HotelFormModal";
 
 const TYPE_LABELS = {
@@ -72,6 +78,12 @@ export default function HotelsTab({
     });
   }, [hotels, search, typeFilter, statusFilter]);
 
+  const pagination = usePagination(filteredHotels, 3, [
+    search,
+    typeFilter,
+    statusFilter,
+  ]);
+
   const openCreateModal = () => {
     setEditingId(null);
     setModalInitialHotel(emptyHotel());
@@ -111,7 +123,7 @@ export default function HotelsTab({
   const handleToggleActive = async (hotel) => {
     const nextActive = hotel.isActive === false;
     try {
-      const res = await fetch(`/api/v1/catalog/hotels/${hotel.id}`, {
+      const res = await adminFetch(`/api/v1/catalog/hotels/${hotel.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isActive: nextActive }),
@@ -141,7 +153,7 @@ export default function HotelsTab({
       danger: true,
       onConfirm: async () => {
         try {
-          const res = await fetch(`/api/v1/catalog/hotels/${hotel.id}`, {
+          const res = await adminFetch(`/api/v1/catalog/hotels/${hotel.id}`, {
             method: "DELETE",
           });
           const data = await res.json();
@@ -218,8 +230,9 @@ export default function HotelsTab({
           />
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          {filteredHotels.map((hotel) => {
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            {pagination.pagedItems.map((hotel) => {
             const isActive = hotel.isActive !== false;
             const thumb = hotel.image || hotel.images?.[0] || "";
             return (
@@ -340,7 +353,13 @@ export default function HotelsTab({
               </div>
             );
           })}
-        </div>
+          </div>
+          <Pagination
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            onPageChange={pagination.setPage}
+          />
+        </>
       )}
 
       <HotelFormModal

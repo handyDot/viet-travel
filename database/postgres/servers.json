@@ -2,7 +2,7 @@
   "Servers": {
     "1": {
       "Name": "1. Identity DB (Users & Auth)",
-      "Group": "VietVoyage SOA Databases",
+      "Group": "BambooTravel SOA Databases",
       "Host": "postgres",
       "Port": 5432,
       "MaintenanceDB": "identity_db",
@@ -11,7 +11,7 @@
     },
     "2": {
       "Name": "2. Booking DB (Orders & Items)",
-      "Group": "VietVoyage SOA Databases",
+      "Group": "BambooTravel SOA Databases",
       "Host": "postgres",
       "Port": 5432,
       "MaintenanceDB": "booking_db",
@@ -20,7 +20,7 @@
     },
     "3": {
       "Name": "3. Payment DB (Transactions)",
-      "Group": "VietVoyage SOA Databases",
+      "Group": "BambooTravel SOA Databases",
       "Host": "postgres",
       "Port": 5432,
       "MaintenanceDB": "payment_db",

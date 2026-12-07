@@ -10,6 +10,7 @@ import {
   Plus,
 } from "lucide-react";
 import ImageSourceInput from "../ImageSourceInput";
+import { adminFetch } from "../adminShared";
 import {
   VN_REGIONS,
   VN_DEPARTURES,
@@ -163,7 +164,7 @@ export default function TourFormModal({
         images: gallery,
       };
 
-      const res = await fetch(url, {
+      const res = await adminFetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

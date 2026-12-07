@@ -572,10 +572,10 @@ export default function FlightSearchResultsView({
               {/* Cute Mascot Avatar illustration in bottom left */}
               <div className="p-3 bg-slate-50/70 flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-600 flex items-center justify-center text-white text-xs shadow-sm">
-                  🚀
+                  <Plane className="w-4 h-4" />
                 </div>
                 <div className="text-[11px] text-slate-500 leading-tight">
-                  <strong className="text-slate-700">Trợ lý VietVoyage:</strong> Đang hiển thị {filteredFlights.length} chuyến bay giá tốt nhất hôm nay!
+                  <strong className="text-slate-700">Trợ lý BambooTravel:</strong> Đang hiển thị {filteredFlights.length} chuyến bay giá tốt nhất hôm nay!
                 </div>
               </div>
             </div>

@@ -7,7 +7,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import AdminSidebar from "../components/admin/AdminSidebar";
-import { ConfirmDialog } from "../components/admin/adminShared";
+import { ConfirmDialog, adminFetch } from "../components/admin/adminShared";
 import OrdersTab from "../components/admin/tabs/OrdersTab";
 import TransactionsTab from "../components/admin/tabs/TransactionsTab";
 import UsersTab from "../components/admin/tabs/UsersTab";
@@ -39,7 +39,7 @@ const PAGE_META = {
   },
   transactions: {
     title: "Giao dịch",
-    desc: "Đối soát thanh toán VietQR với mã giao dịch ngân hàng.",
+    desc: "Đối soát thanh toán trực tuyến với mã giao dịch ngân hàng.",
   },
   tours: {
     title: "Tour du lịch Việt Nam",
@@ -66,12 +66,12 @@ const PAGE_META = {
     desc: "Tài khoản và vai trò của người dùng trong hệ thống.",
   },
   topology: {
-    title: "Kiến trúc dịch vụ",
-    desc: "Dịch vụ đang chạy, cổng kết nối và cơ sở dữ liệu của từng dịch vụ.",
+    title: "Trạng thái dịch vụ",
+    desc: "Tình trạng hoạt động và kết nối của các phân hệ trong hệ thống.",
   },
   events: {
-    title: "Sự kiện Redis",
-    desc: "Sự kiện đặt chỗ và thanh toán được ghi nhận theo thời gian thực.",
+    title: "Nhật ký hệ thống",
+    desc: "Hoạt động đặt chỗ và thanh toán được ghi nhận theo thời gian thực.",
   },
 };
 
@@ -90,7 +90,6 @@ const ENDPOINTS = [
 
 export default function AdminPage({
   currentUser,
-  onOpenRoleSwitcher,
   onNavigateHome,
   onLogout,
   eventCount = 0,
@@ -132,9 +131,17 @@ export default function AdminPage({
   const [bannerToast, setBannerToast] = useState(null);
   const toastTimerRef = useRef(null);
 
-  const showBannerToast = (msg) => {
-    const type = msg.startsWith("❌") ? "error" : "success";
-    setBannerToast({ type, text: msg.replace(/^[^\p{L}\p{N}]+/u, "") });
+  const showBannerToast = (msg, explicitType) => {
+    const cleanText = String(msg || "").replace(/^[^\p{L}\p{N}]+/u, "");
+    const lower = cleanText.toLowerCase();
+    const type =
+      explicitType ||
+      (String(msg || "").startsWith("❌") ||
+      lower.startsWith("lỗi") ||
+      lower.startsWith("không ")
+        ? "error"
+        : "success");
+    setBannerToast({ type, text: cleanText });
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => setBannerToast(null), 4000);
   };
@@ -144,7 +151,7 @@ export default function AdminPage({
     if (!background) setLoading(true);
     const results = await Promise.allSettled(
       ENDPOINTS.map(async (url) => {
-        const res = await fetch(url);
+        const res = await adminFetch(url);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
       }),
@@ -236,7 +243,6 @@ export default function AdminPage({
           serviceCount={serviceCount}
           lastUpdated={lastUpdated}
           currentUser={currentUser}
-          onOpenRoleSwitcher={onOpenRoleSwitcher}
           onNavigateHome={goHome}
           onLogout={onLogout}
           eventCount={eventCount}
@@ -363,10 +369,10 @@ export default function AdminPage({
           )}
 
           <footer className="mt-10 pt-5 border-t border-slate-200 text-xs text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-2">
-            <span>VietVoyage Admin Portal, phiên bản 1.0.0</span>
+            <span>BambooTravel Admin Portal, phiên bản 1.0.0</span>
             <span>
               {serviceCount > 0
-                ? `${serviceCount} microservices đang kết nối`
+                ? `${serviceCount} phân hệ đang kết nối`
                 : "Chưa có dữ liệu dịch vụ"}
             </span>
           </footer>

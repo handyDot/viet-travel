@@ -48,7 +48,7 @@ export default function TopologyTab({ topology, initialLoading }) {
           <EmptyState
             icon={Database}
             title="Chưa lấy được danh sách dịch vụ"
-            hint="Kiểm tra API gateway rồi bấm Làm mới."
+            hint="Vui lòng kiểm tra kết nối máy chủ rồi bấm Làm mới."
           />
         </div>
       )}

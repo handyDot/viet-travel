@@ -232,7 +232,7 @@ export default function ComboDetailPage({ onBookCombo }) {
                 <ul className="list-disc pl-4 space-y-1 text-amber-800/90">
                   <li>Giá combo áp dụng khi đặt từ 2 khách trở lên (nghỉ phòng đôi).</li>
                   <li>Đã bao gồm thuế VAT và phí phục vụ khách sạn.</li>
-                  <li>Thanh toán trực tuyến an toàn bằng VietQR Napas.</li>
+                  <li>Thanh toán trực tuyến an toàn bằng mã QR ngân hàng.</li>
                 </ul>
               </div>
             </div>

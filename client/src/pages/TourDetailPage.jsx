@@ -110,11 +110,6 @@ export default function TourDetailPage({ onBookTour }) {
                       {tour.category}
                     </span>
                   )}
-                  {(tour.esg || tour.lei) && (
-                    <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-sm">
-                      ESG {tour.esg || 85} • LEI {tour.lei || 80}
-                    </span>
-                  )}
                 </div>
 
                 {discountPct > 0 && (
@@ -357,7 +352,7 @@ export default function TourDetailPage({ onBookTour }) {
             <div className="pt-3 border-t border-slate-100 flex items-start gap-2 text-[11px] text-slate-500 leading-relaxed">
               <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
               <span>
-                Xác nhận giữ chỗ tức thì, hỗ trợ thanh toán VietQR Napas an toàn 24/7.
+                Xác nhận giữ chỗ tức thì, hỗ trợ thanh toán trực tuyến an toàn 24/7.
               </span>
             </div>
           </aside>

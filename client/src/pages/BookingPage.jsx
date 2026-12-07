@@ -57,7 +57,11 @@ function normalizeCatalogItem(raw, type) {
   };
 }
 
-export default function BookingPage({ currentUser, onBookingCreated }) {
+export default function BookingPage({
+  currentUser,
+  onBookingCreated,
+  onRequireAuth,
+}) {
   const { type, id } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -166,9 +170,32 @@ export default function BookingPage({ currentUser, onBookingCreated }) {
     }));
   };
 
+  const authToken = (() => {
+    try {
+      return localStorage.getItem("bambootravel_token") || "";
+    } catch {
+      return "";
+    }
+  })();
+  const isAuthenticated = Boolean(currentUser && authToken);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!item) return;
+
+    const token = (() => {
+      try {
+        return localStorage.getItem("bambootravel_token") || "";
+      } catch {
+        return "";
+      }
+    })();
+
+    if (!currentUser || !token) {
+      setSubmitError("Vui lòng đăng nhập để hoàn tất đặt chỗ.");
+      onRequireAuth?.();
+      return;
+    }
 
     setSubmitting(true);
     setSubmitError(null);
@@ -178,9 +205,11 @@ export default function BookingPage({ currentUser, onBookingCreated }) {
       const unitPrice = Number(item.price) || 0;
       const response = await fetch("/api/v1/bookings/checkout", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
-          userId: currentUser?.id,
           customerName: formData.customerName,
           customerEmail: formData.customerEmail,
           customerPhone: formData.customerPhone,
@@ -204,6 +233,12 @@ export default function BookingPage({ currentUser, onBookingCreated }) {
       });
 
       const result = await response.json();
+      if (response.status === 401) {
+        onRequireAuth?.();
+        throw new Error(
+          result.message || "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+        );
+      }
       if (!response.ok || !result.success || !result.data) {
         throw new Error(result.message || "Đặt chỗ không thành công");
       }
@@ -253,7 +288,35 @@ export default function BookingPage({ currentUser, onBookingCreated }) {
         { label: "Đặt chỗ & Thông tin khách hàng" },
       ]}
     >
-      {item && (
+      {!isAuthenticated ? (
+        <div className="max-w-lg mx-auto bg-white rounded-3xl border border-slate-200/80 shadow-sm p-8 text-center space-y-4">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-blue-50 text-brand-blue flex items-center justify-center">
+            <User className="w-7 h-7" />
+          </div>
+          <h2 className="text-xl font-black text-slate-900">
+            Vui lòng đăng nhập để đặt chỗ
+          </h2>
+          <p className="text-sm text-slate-500 leading-relaxed">
+            Bạn cần đăng nhập tài khoản trước khi điền thông tin liên hệ và tạo đơn đặt dịch vụ để theo dõi vé điện tử.
+          </p>
+          <div className="pt-2 flex items-center justify-center gap-3">
+            <Link
+              to={detailBackPath}
+              className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 transition"
+            >
+              Quay lại
+            </Link>
+            <button
+              type="button"
+              onClick={() => onRequireAuth?.()}
+              className="px-6 py-2.5 rounded-xl bg-brand-blue hover:bg-brand-darkBlue text-white font-bold text-xs shadow-sm transition cursor-pointer"
+            >
+              Đăng nhập ngay
+            </button>
+          </div>
+        </div>
+      ) : (
+        item && (
         <form
           onSubmit={handleSubmit}
           className="grid grid-cols-1 lg:grid-cols-3 gap-7 items-start"
@@ -357,7 +420,7 @@ export default function BookingPage({ currentUser, onBookingCreated }) {
                       type="text"
                       name="customerName"
                       required
-                      placeholder="Nguyễn Văn An"
+                      placeholder="Nhập họ và tên của bạn"
                       value={formData.customerName}
                       onChange={handleChange}
                       className="w-full pl-10 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-brand-blue focus:bg-white transition-all"
@@ -530,11 +593,12 @@ export default function BookingPage({ currentUser, onBookingCreated }) {
             <div className="pt-3 border-t border-slate-100 flex items-start gap-2 text-[11px] text-slate-500 leading-relaxed">
               <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
               <span>
-                Bước tiếp theo sẽ chuyển bạn sang trang thanh toán VietQR Napas (hỗ trợ giữ chỗ an toàn bằng Redis Distributed Lock).
+                Bước tiếp theo sẽ chuyển bạn sang trang thanh toán trực tuyến bằng mã QR an toàn (chỗ đặt của bạn được giữ tự động trong 15 phút).
               </span>
             </div>
           </aside>
         </form>
+        )
       )}
     </DetailPageShell>
   );

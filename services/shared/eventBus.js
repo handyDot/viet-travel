@@ -1,9 +1,11 @@
 import { EventEmitter } from 'events';
+import crypto from 'crypto';
 import { createEventPayload } from './events.js';
 
 class MicroserviceEventBus extends EventEmitter {
   constructor() {
     super();
+    this.instanceId = `${process.pid}-${crypto.randomUUID()}`;
     this.eventHistory = [];
     this.maxHistory = 100;
     this.redisPublisher = null;
@@ -55,7 +57,7 @@ class MicroserviceEventBus extends EventEmitter {
         try {
           const { eventType, payload, source } = JSON.parse(msg);
           // Tránh duplicate nếu event do chính process này vừa phát tán
-          if (payload && payload.processId !== process.pid) {
+          if (payload && payload.instanceId !== this.instanceId) {
             this.emit(eventType, payload);
             this.emit('*', payload);
           }
@@ -76,6 +78,7 @@ class MicroserviceEventBus extends EventEmitter {
   publish(eventType, data, sourceService = 'UnknownService') {
     const payload = createEventPayload(eventType, data, sourceService);
     payload.processId = process.pid;
+    payload.instanceId = this.instanceId;
     
     // Lưu lịch sử phục vụ Admin giám sát luồng bất đồng bộ
     this.eventHistory.unshift(payload);

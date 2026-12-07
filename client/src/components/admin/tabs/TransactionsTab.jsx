@@ -37,12 +37,15 @@ const TX_COLUMNS = [
   {
     key: "method",
     header: "Kênh thanh toán",
-    render: (t) =>
-      `${t.paymentMethod || t.payment_method || "VietQR"} (${t.bankCode || t.bank_code || "MB"})`,
+    render: (t) => {
+      const method = t.paymentMethod || t.payment_method || "PAYOS";
+      const bank = t.bankCode || t.bank_code;
+      return bank && bank !== method ? `${method} (${bank})` : method;
+    },
   },
   {
     key: "ref",
-    header: "Mã FT ngân hàng",
+    header: "Mã tham chiếu",
     render: (t) => (
       <span className="font-mono text-slate-500">
         {t.transactionRef || t.transaction_ref || "—"}
@@ -83,7 +86,8 @@ export default function TransactionsTab({ transactions, loading }) {
         />
       }
       columns={TX_COLUMNS}
-      rows={filter.filteredRows}
+      rows={filter.pagedRows}
+      pagination={filter.pagination}
       rowKey={(t) =>
         t.id || t.transactionRef || t.transaction_ref || Math.random()
       }

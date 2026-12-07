@@ -41,11 +41,6 @@ export default function TourQuickViewModal({ tour, isOpen, onClose, onBookNow })
             <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#842cd4] text-white shadow-sm">
               {tour.tier || "Tiêu chuẩn"}
             </span>
-            {(tour.esg || tour.lei) && (
-              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/90 text-emerald-700 shadow-sm">
-                ESG: {tour.esg || 80} | LEI: {tour.lei || 75}
-              </span>
-            )}
           </div>
 
           <div className="absolute bottom-4 left-4 right-4 text-white">

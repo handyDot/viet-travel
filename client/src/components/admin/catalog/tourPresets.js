@@ -50,8 +50,6 @@ export function createEmptyTourForm() {
     price: 3490000,
     originalPrice: 4200000,
     availableSeats: 16,
-    esg: 85,
-    lei: 80,
     rating: 4.9,
     reviewsCount: 120,
     image: "",

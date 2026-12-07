@@ -3,6 +3,7 @@ import { Plus, Eye, Edit3, Trash2, PhoneCall } from "lucide-react";
 import { DynamicIcon } from "../../layout";
 import TourQuickViewModal from "../../tour/TourQuickViewModal";
 import BannerFormModal from "./BannerFormModal";
+import { adminFetch, Pagination, usePagination } from "../adminShared";
 import {
   createEmptyBannerForm,
   normalizeBannerForEdit,
@@ -20,6 +21,8 @@ export default function BannersTab({
   const [initialFormBanner, setInitialFormBanner] = useState(null);
   const [previewTour, setPreviewTour] = useState(null);
 
+  const pagination = usePagination(banners, 2);
+
   const handleOpenCreateBanner = () => {
     setEditingBannerId(null);
     setInitialFormBanner(createEmptyBannerForm(banners.length + 1));
@@ -34,7 +37,7 @@ export default function BannersTab({
 
   const handleToggleBannerActive = async (banner) => {
     try {
-      const res = await fetch(`/api/v1/catalog/banners/${banner.id}`, {
+      const res = await adminFetch(`/api/v1/catalog/banners/${banner.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isActive: !banner.isActive }),
@@ -47,11 +50,11 @@ export default function BannersTab({
           ),
         );
         showBannerToast(
-          `✅ Đã ${!banner.isActive ? "bật hiển thị" : "tắt hiển thị"} banner "${banner.title}"`,
+          `Đã ${!banner.isActive ? "bật hiển thị" : "tắt hiển thị"} banner "${banner.title}".`,
         );
       }
     } catch (err) {
-      showBannerToast(`❌ Lỗi cập nhật: ${err.message}`);
+      showBannerToast(`Lỗi cập nhật: ${err.message}`, "error");
     }
   };
 
@@ -63,18 +66,18 @@ export default function BannersTab({
       danger: true,
       onConfirm: async () => {
         try {
-          const res = await fetch(`/api/v1/catalog/banners/${banner.id}`, {
+          const res = await adminFetch(`/api/v1/catalog/banners/${banner.id}`, {
             method: "DELETE",
           });
           const data = await res.json();
           if (data.success) {
             setBanners((prev) => prev.filter((b) => b.id !== banner.id));
-            showBannerToast("Đã xóa banner");
+            showBannerToast("Đã xóa banner.");
           } else {
             throw new Error(data.message || "Không xóa được");
           }
         } catch (err) {
-          showBannerToast(`❌ Không xóa được banner: ${err.message}`);
+          showBannerToast(`Không xóa được banner: ${err.message}`, "error");
         }
       },
     });
@@ -89,7 +92,7 @@ export default function BannersTab({
       setBanners((prev) => [...prev, savedData]);
     }
     setIsFormOpen(false);
-    showBannerToast(`🎉 Đã lưu banner "${savedTitle}" thành công!`);
+    showBannerToast(`Đã lưu banner "${savedTitle}" thành công.`);
   };
 
   return (
@@ -113,7 +116,7 @@ export default function BannersTab({
 
       {/* Grid of Banners */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {banners.map((banner) => (
+        {pagination.pagedItems.map((banner) => (
           <div
             key={banner.id}
             className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between"
@@ -303,6 +306,12 @@ export default function BannersTab({
           </div>
         ))}
       </div>
+
+      <Pagination
+        page={pagination.page}
+        totalPages={pagination.totalPages}
+        onPageChange={pagination.setPage}
+      />
 
       {/* Modal Form Thêm / Sửa Banner */}
       <BannerFormModal

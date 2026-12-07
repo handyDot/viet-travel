@@ -1,0 +1,208 @@
+import { MongoClient } from 'mongodb';
+import { stores } from './data/index.js';
+
+const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/catalog_db';
+const MONGO_DB_NAME = process.env.MONGO_DB_NAME || 'catalog_db';
+
+let mongoClient = null;
+let mongoDb = null;
+let mongoConnected = false;
+
+export const isDbConnected = () => mongoConnected && Boolean(mongoDb);
+export const getMongoDb = () => mongoDb;
+
+const SEED_COLLECTIONS = [
+  ['hotels', stores.hotels],
+  ['destinations', stores.destinations],
+  ['tours', stores.tours],
+  ['combos', stores.combos],
+  ['banners', stores.banners],
+];
+
+async function seedMongoCollections() {
+  if (!isDbConnected()) return;
+  try {
+    for (const [name, list] of SEED_COLLECTIONS) {
+      const coll = mongoDb.collection(name);
+      if ((await coll.countDocuments()) === 0) {
+        for (const item of list) {
+          await coll.updateOne({ id: item.id }, { $set: { ...item } }, { upsert: true });
+        }
+      }
+    }
+    console.log(
+      `[Catalog Service] Đã đồng bộ đầy đủ dữ liệu CSDL MongoDB (Hotels: ${stores.hotels.length}, Destinations: ${stores.destinations.length}, Tours: ${stores.tours.length}, Combos: ${stores.combos.length}, Banners: ${stores.banners.length})!`,
+    );
+  } catch (seedErr) {
+    console.warn('[Catalog Service] Seed MongoDB error:', seedErr.message);
+  }
+}
+
+export async function initMongoDb() {
+  try {
+    mongoClient = new MongoClient(MONGO_URI, {
+      serverSelectionTimeoutMS: 2000,
+      connectTimeoutMS: 2000,
+    });
+    await mongoClient.connect();
+    mongoDb = mongoClient.db(MONGO_DB_NAME);
+    mongoConnected = true;
+    console.log(
+      `[Catalog Service] Kết nối thành công tới MongoDB (${MONGO_DB_NAME})! Sẵn sàng truy vấn Collections.`,
+    );
+    await seedMongoCollections();
+  } catch (err) {
+    mongoConnected = false;
+    console.warn(
+      `[Catalog Service] Chưa thể kết nối MongoDB (${err.message}). Tự động kích hoạt In-Memory Fallback.`,
+    );
+  }
+}
+
+/** Truy vấn danh sách từ MongoDB nếu đang kết nối, ngược lại fallback về mảng In-Memory. */
+export async function fetchCollectionRecords(
+  collectionName,
+  fallbackList,
+  query = {},
+  sortObj = null,
+) {
+  if (isDbConnected()) {
+    try {
+      let cursor = mongoDb.collection(collectionName).find(query);
+      if (sortObj && Object.keys(sortObj).length > 0) {
+        cursor = cursor.sort(sortObj);
+      }
+      const docs = await cursor.toArray();
+      if (Array.isArray(docs)) {
+        return { records: docs, source: 'MongoDB (catalog_db)' };
+      }
+    } catch (err) {
+      console.warn(
+        `[Catalog Service] Lỗi truy vấn MongoDB ${collectionName}, dùng in-memory fallback:`,
+        err.message,
+      );
+    }
+  }
+  return { records: [...fallbackList], source: 'In-Memory Fallback' };
+}
+
+/** Đếm tổng số document trong collection (fallback về độ dài mảng In-Memory). */
+export async function getCollectionCount(collectionName, fallbackList) {
+  if (isDbConnected()) {
+    try {
+      return await mongoDb.collection(collectionName).countDocuments();
+    } catch {
+      // fallback below
+    }
+  }
+  return fallbackList.length;
+}
+
+/** Tìm 1 bản ghi theo filter trên MongoDB, fallback về mảng In-Memory. */
+export async function findCollectionRecord(
+  collectionName,
+  mongoFilter,
+  fallbackList,
+  matchFn,
+) {
+  if (isDbConnected()) {
+    try {
+      const doc = await mongoDb.collection(collectionName).findOne(mongoFilter);
+      if (doc) return { record: doc, source: 'MongoDB (catalog_db)' };
+    } catch {
+      // fallback below
+    }
+  }
+  return {
+    record: fallbackList.find(matchFn) || null,
+    source: 'In-Memory Fallback',
+  };
+}
+
+/** Thêm bản ghi vào cả In-Memory store lẫn MongoDB. */
+export async function insertCollectionRecord(
+  collectionName,
+  newRecord,
+  fallbackList,
+  { prepend = true } = {},
+) {
+  if (prepend) fallbackList.unshift(newRecord);
+  else fallbackList.push(newRecord);
+
+  if (isDbConnected()) {
+    try {
+      await mongoDb.collection(collectionName).insertOne({ ...newRecord });
+    } catch (err) {
+      console.warn(
+        `Catalog Service] Lưu ${collectionName} vào MongoDB lỗi:`,
+        err.message,
+      );
+    }
+  }
+}
+
+/** Cập nhật bản ghi trên cả In-Memory store lẫn MongoDB. */
+export async function updateCollectionRecord(
+  collectionName,
+  mongoFilter,
+  updateData,
+  fallbackList,
+  matchFn,
+  { upsert = false } = {},
+) {
+  const idx = fallbackList.findIndex(matchFn);
+  if (idx !== -1) {
+    fallbackList[idx] = {
+      ...fallbackList[idx],
+      ...updateData,
+      id: fallbackList[idx].id,
+    };
+  }
+
+  let updated = idx !== -1 ? fallbackList[idx] : null;
+  if (isDbConnected()) {
+    try {
+      const coll = mongoDb.collection(collectionName);
+      await coll.updateOne(mongoFilter, { $set: updateData }, { upsert });
+      const dbUpdated = await coll.findOne(mongoFilter);
+      if (dbUpdated) updated = dbUpdated;
+    } catch (err) {
+      console.warn(
+        `[Catalog Service] Cập nhật MongoDB ${collectionName} lỗi:`,
+        err.message,
+      );
+    }
+  }
+  return updated;
+}
+
+/** Xóa bản ghi khỏi cả In-Memory store lẫn MongoDB. */
+export async function deleteCollectionRecord(
+  collectionName,
+  mongoFilter,
+  fallbackList,
+  matchFn,
+) {
+  let deletedCount = 0;
+  let removed = null;
+  for (let i = fallbackList.length - 1; i >= 0; i--) {
+    if (matchFn(fallbackList[i])) {
+      removed = fallbackList.splice(i, 1)[0];
+      deletedCount += 1;
+    }
+  }
+
+  if (isDbConnected()) {
+    try {
+      const delRes = await mongoDb.collection(collectionName).deleteOne(mongoFilter);
+      deletedCount = Math.max(deletedCount, delRes.deletedCount || 0);
+    } catch (err) {
+      console.warn(
+        `[Catalog Service] Xóa ${collectionName} trong MongoDB lỗi:`,
+        err.message,
+      );
+    }
+  }
+
+  return { deletedCount, removed };
+}

@@ -43,7 +43,7 @@ export default function CombosSection({ onViewMoreCombos }) {
 
   return (
     <section id="combos" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8" data-purpose="attractive-combos">
-      <div className="bg-sky-50/50 border border-sky-100 rounded-3xl p-6 sm:p-8">
+      <div className="bg-sky-50/90 border border-sky-200/90 rounded-3xl p-6 sm:p-8 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
           <div>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">

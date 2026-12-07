@@ -101,4 +101,16 @@ export const PasswordStrengthBar = ({ password, strength }) => {
   );
 };
 
+export const getPasswordValidationError = (strength, label = "Mật khẩu") => {
+  if (!strength || strength.allValid) return null;
+  if (!strength.length) return `${label} phải có độ dài tối thiểu 6 ký tự.`;
+  if (!strength.hasUpper) return `${label} phải chứa ít nhất 1 chữ cái in hoa (A-Z).`;
+  if (!strength.hasLower) return `${label} phải chứa ít nhất 1 chữ cái thường (a-z).`;
+  if (!strength.hasNumber) return `${label} phải chứa ít nhất 1 chữ số (0-9).`;
+  if (!strength.hasSpecial) {
+    return `${label} phải chứa ít nhất 1 ký tự đặc biệt (!@#$%^&*...).`;
+  }
+  return null;
+};
+
 export default PasswordStrengthBar;

@@ -21,9 +21,16 @@ const ORDER_COLUMNS = [
     key: "customer",
     header: "Khách hàng",
     render: (o) => (
-      <span className="font-medium text-slate-900">
-        {o.customerName || o.customer_name || "Khách hàng"}
-      </span>
+      <div className="min-w-0">
+        <span className="font-medium text-slate-900 block">
+          {o.customerName || o.customer_name || "Khách hàng"}
+        </span>
+        {(o.customerEmail || o.customerPhone) && (
+          <span className="text-xs text-slate-500 block truncate">
+            {o.customerEmail || o.customerPhone}
+          </span>
+        )}
+      </div>
     ),
   },
   {
@@ -80,6 +87,8 @@ export default function OrdersTab({ orders, loading }) {
       o.tourTitle,
       o.items?.[0]?.itemName,
       o.customerName,
+      o.customerEmail,
+      o.customerPhone,
     ],
     [],
   );
@@ -105,7 +114,8 @@ export default function OrdersTab({ orders, loading }) {
         />
       }
       columns={ORDER_COLUMNS}
-      rows={filter.filteredRows}
+      rows={filter.pagedRows}
+      pagination={filter.pagination}
       rowKey={(o) => o.id || o.orderCode || o.order_code || Math.random()}
       loading={loading && orders.length === 0}
       empty={filter.empty}
