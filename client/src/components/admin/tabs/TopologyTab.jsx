@@ -26,8 +26,8 @@ export default function TopologyTab({ topology, initialLoading }) {
                     {svc.id}
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-bamboo-50 text-bamboo-700 ring-1 ring-inset ring-bamboo-700/20 shrink-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-bamboo-600" />
                   Hoạt động
                 </span>
               </div>

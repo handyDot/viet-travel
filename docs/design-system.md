@@ -19,48 +19,51 @@ Tài liệu này quy định khung chuẩn cho toàn bộ giao diện frontend t
 
 ## 2. Bảng màu & Token Ngữ nghĩa (Color Tokens)
 
-### 2.1 Màu thương hiệu (`tailwind.config.js`)
+Phong cách: **biên tập, sang trọng** — xanh tre đậm làm màu chủ đạo, đất nung làm điểm nhấn, nền kem ấm. Khai báo tại `tailwind.config.js`.
 
-| Token Tailwind | Giá trị Hex | Mục đích sử dụng chuẩn |
+> Các thang mặc định `slate`/`gray` (→ xám ấm), `blue`/`indigo` (→ `bamboo`), `rose`/`red` (→ `terracotta`), `sky`/`cyan` (→ `lagoon`) đã được ghi đè, nên class cũ như `text-slate-600`, `bg-blue-50` tự dùng bảng màu mới. Code mới nên dùng tên ngữ nghĩa (`bamboo-*`, `terracotta-*`, `cream`).
+
+### 2.1 Màu thương hiệu
+
+| Token Tailwind | Giá trị | Mục đích |
 |---|---|---|
-| `brand-blue` | `#005baa` | Màu chủ đạo: nút CTA chính, tiêu đề giá nổi bật, trạng thái active menu, focus border/ring. |
-| `brand-darkBlue` | `#003d73` | Trạng thái `:hover` của nút chính và nền gradient banner tài khoản/header phụ. |
-| `brand-red` | `#e51937` | Nhấn mạnh khuyến mãi nóng, Flash Sale (Ưu đãi giờ chót), badge số lượng, giá ưu đãi. |
-| `brand-redDark` | `#c20e27` | Trạng thái `:hover` của nút khuyến mãi/đặt chỗ khẩn. |
-| `brand-yellow` | `#ffb300` | Huy hiệu nổi bật, icon AI/VIP, nút thanh toán nổi bật trên nền tối. |
-| `brand-gold` | `#f59e0b` | Đánh giá sao, nút CTA phụ nổi bật (ví dụ nút xem chi tiết khách sạn). |
-| `brand-lightBg` | `#f8fafc` | Nền trang tìm kiếm và vùng nội dung sáng. |
+| `brand-primary` / `bamboo-700` | `#2e5339` | CTA chính, trạng thái active, liên kết. |
+| `brand-primaryDark` / `bamboo-900` | `#1f3627` | Hover nút chính, section nền tối (Ưu đãi, sidebar Admin). |
+| `brand-accent` / `terracotta-600` | `#b04a25` | Điểm nhấn: giảm giá, badge số lượng, gạch chân tab active, eyebrow. |
+| `brand-accentDark` / `terracotta-700` | `#923b20` | Hover của điểm nhấn. |
+| `brand-ink` | `#16201a` | Footer, toast. |
+| `cream` / `brand-lightBg` | `#f6f2ea` | Nền ứng dụng. |
+| `brand-gold` | `#c8963e` | Sao đánh giá. |
 
-### 2.2 Màu nền & Bề mặt (Surfaces)
+### 2.2 Bề mặt
 
-- **Nền ứng dụng mặc định:** `bg-[#f4f7fb] text-slate-800 antialiased` (khai báo tại root wrapper trong [App.jsx](file:///d:/HAU/PHAT_TRIEN_PHAN_MEM_HUONG_DICH_VU/du_lich/client/src/App.jsx#L580) và [index.html](file:///d:/HAU/PHAT_TRIEN_PHAN_MEM_HUONG_DICH_VU/du_lich/client/index.html#L16)).
-- **Nền trang tìm kiếm / kết quả:** `bg-[#f8fafc]`.
-- **Thẻ Card / Panel nổi:** `bg-white border border-slate-200/80` (hoặc `border-slate-100` bên trong card lồng).
-- **Khung phụ / Input mặc định:** `bg-slate-50 border border-slate-200`, chuyển `bg-white` khi focus.
+- **Nền ứng dụng:** `bg-cream` (đặt sẵn trên `body`).
+- **Thẻ / panel:** `bg-white border border-slate-200` hoặc class `.paper`.
+- **Section nhấn mạnh:** `bg-bamboo-900 text-cream` + `.grain` (hạt giấy nhẹ).
 
-### 2.3 Màu ngữ nghĩa & Trạng thái (`adminShared.jsx` & Customer Badges)
+### 2.3 Màu trạng thái
 
-| Ngữ nghĩa | Nền & Chữ & Viền chuẩn | Ví dụ áp dụng |
-|---|---|---|
-| Thành công / Xác nhận / ESG | `bg-emerald-50 text-emerald-700 ring-emerald-600/20` (hoặc `text-emerald-800 border-emerald-200`) | `CONFIRMED`, `SUCCESS`, huy hiệu ESG/LEI, đánh giá tốt. |
-| Chờ xử lý / Cảnh báo | `bg-amber-50 text-amber-800 ring-amber-600/20` | `PENDING_PAYMENT`, `INITIATED`, hạng sao, hạng `Cao cấp`. |
-| Lỗi / Hủy khẩn / Giảm giá | `bg-rose-50 text-rose-700 ring-rose-600/20` (hoặc `bg-rose-100 text-rose-700`) | `FAILED`, chip ngày khởi hành viền đỏ (`border-rose-300 text-rose-600`), pill `Giá tốt`, nút Admin. |
-| Thông tin / Phân khúc | `bg-sky-100 text-sky-800` / `bg-purple-100 text-purple-800` | Badge vùng miền, hạng `Tiêu chuẩn` (`sky`), hạng `Tiết kiệm` (`purple`). |
-| Trung tính / Đã hủy | `bg-slate-100 text-slate-600 ring-slate-500/20` | `CANCELLED`, `EXPIRED`, nhãn phụ không kích hoạt. |
+Giữ quy ước cũ: `emerald` = thành công, `amber` = chờ xử lý, `rose` (nay là đất nung) = lỗi/huỷ, `slate` = trung tính.
 
 ---
 
 ## 3. Hệ thống Kiểu chữ & Định dạng Dữ liệu (Typography)
 
-### 3.1 Cấu hình Font chuẩn
+### 3.1 Font
 
-- **Font UI chính (`sans`):** `'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif`
-  - Nguồn nạp: Google Fonts (`wght@400;500;600;700;800`) tại [index.html](file:///d:/HAU/PHAT_TRIEN_PHAN_MEM_HUONG_DICH_VU/du_lich/client/index.html#L10-L12).
-  - **Không** yêu cầu weight `900` từ Google Fonts (`Plus Jakarta Sans` hỗ trợ tối đa `800`).
-  - Đã áp dụng toàn cục qua `body` trong [index.css](file:///d:/HAU/PHAT_TRIEN_PHAN_MEM_HUONG_DICH_VU/du_lich/client/src/index.css#L10-L12) và `tailwind.config.js` — **không** khai báo lặp lại class `font-sans` trên các page hoặc widget con.
-- **Font đơn cách (`mono`):** `ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace` (khai báo trong [tailwind.config.js](file:///d:/HAU/PHAT_TRIEN_PHAN_MEM_HUONG_DICH_VU/du_lich/client/tailwind.config.js#L22)).
-  - Chỉ dùng `font-mono` cho: mã tour (`tour.code`), mã đơn hàng (`order.id`), mã sân bay (`SGN`, `HAN`), mã OTP, URL input trong Admin, và log sự kiện/port dịch vụ.
-- **Không** nạp lại `Material Symbols Outlined` hay `Font Awesome` qua CDN.
+- **Tiêu đề (`font-display`):** `Fraunces` (serif, có bộ ký tự tiếng Việt). Mọi `h1`, `h2`, `h3` tự dùng font này với trọng lượng 500–600 (xem `index.css`). Dùng `<em className="italic">` để nhấn một từ trong tiêu đề.
+- **Chữ thân & UI (`font-sans`):** `Be Vietnam Pro` 400–800.
+- **Đơn cách (`font-mono`):** chỉ cho mã tour, mã đơn, mã sân bay, OTP, log.
+- **Eyebrow:** class `.eyebrow` (11px, in hoa, `tracking-eyebrow`, màu đất nung).
+
+### 3.1b Component dùng chung mới
+
+| Component | Vị trí | Dùng khi |
+|---|---|---|
+| `BrandMark`, `BambooGlyph` | `components/layout/BrandMark.jsx` | Logo ở header, footer, Admin. |
+| `SectionHeading` | `components/layout/SectionHeading.jsx` | Đầu mỗi section: số thứ tự, eyebrow, tiêu đề serif, mô tả, link "xem tất cả". |
+| `LayeredPromoCard` | `components/layout/LayeredPromoCard.jsx` | Thẻ tour/combo/ưu đãi: ảnh 4:3, tiêu đề serif, giá serif, nút mũi tên tròn. |
+| `.btn-primary`, `.btn-accent`, `.btn-ghost`, `.link-underline` | `index.css` | Nút và liên kết chuẩn. |
 
 ### 3.2 Thang kích thước chữ (Type Scale)
 
@@ -76,7 +79,7 @@ Tài liệu này quy định khung chuẩn cho toàn bộ giao diện frontend t
 
 ### 3.3 Định dạng tiền tệ & thời gian
 
-- **Giá tiền VNĐ:** Sử dụng helper `formatPriceVND` tại [DetailPageShell.jsx](file:///d:/HAU/PHAT_TRIEN_PHAN_MEM_HUONG_DICH_VU/du_lich/client/src/components/layout/DetailPageShell.jsx#L5-L7) hoặc `Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })`. Hiển thị phần nhãn nhỏ `Giá từ:` ở trên và con số `text-base font-extrabold text-brand-blue` (hoặc `text-brand-red` cho deal giảm giá) ở dưới.
+- **Giá tiền VNĐ:** Sử dụng helper `formatPriceVND` tại [DetailPageShell.jsx](file:///d:/HAU/PHAT_TRIEN_PHAN_MEM_HUONG_DICH_VU/du_lich/client/src/components/layout/DetailPageShell.jsx#L5-L7) hoặc `Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })`. Hiển thị phần nhãn nhỏ `Giá từ:` ở trên và con số `font-display text-xl text-slate-900` (hoặc `text-terracotta-600` cho deal giảm giá) ở dưới.
 - **Ngày hiển thị:** Chip ngày khởi hành trên card dùng `DD/MM`; chi tiết lịch khởi hành/tìm kiếm dùng `DD/MM/YYYY` hoặc `DD thg MM, YYYY`.
 
 ---
@@ -170,7 +173,7 @@ Mọi trang chi tiết (`/tours/:id`, `/destinations/:id`, `/hotels/:id`, `/comb
 
 | Loại nút | Class chuẩn | Dùng ở đâu |
 |---|---|---|
-| CTA Pill chính (Customer) | `bg-brand-blue hover:bg-brand-darkBlue text-white font-bold text-xs px-5 py-2.5 rounded-full shadow-xs transition` | Nút tìm kiếm, đặt chỗ, xác nhận thanh toán. |
+| CTA Pill chính (Customer) | `bg-brand-primary hover:bg-brand-primaryDark text-white font-bold text-xs px-5 py-2.5 rounded-full shadow-xs transition` | Nút tìm kiếm, đặt chỗ, xác nhận thanh toán. |
 | CTA Đóng góc Card | `rounded-tl-2xl rounded-br-2xl px-5 py-2.5 text-xs font-bold text-white` | Nút `Xem chi tiết` bên trong `LayeredPromoCard`. |
 | Nút Biểu mẫu / Admin | `rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold transition` | Form `AccountPage`, `AuthModal`, Admin tabs & modals. |
 | Nút Phụ (Secondary/Ghost) | `rounded-full` hoặc `rounded-xl` + `bg-slate-100 hover:bg-slate-200 text-slate-700` hoặc `border border-slate-200 bg-white` | Nút `Đóng`, `Đặt lại`, `Quay lại`. |
@@ -178,7 +181,7 @@ Mọi trang chi tiết (`/tours/:id`, `/destinations/:id`, `/hotels/:id`, `/comb
 
 ### 7.2 Form Input & Modal
 
-- **Input chuẩn:** `w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:bg-white focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 transition`
+- **Input chuẩn:** `w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:bg-white focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 transition`
 - **Modal chuẩn:**
   - Backdrop: `fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4`
   - Hộp thoại: `bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden max-h-[90vh]`

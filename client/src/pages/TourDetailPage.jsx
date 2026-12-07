@@ -1,28 +1,37 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import {
-  MapPin,
-  Clock,
   Bus,
+  CalendarDays,
+  Clock,
+  MapPin,
   Plane,
-  Users,
   Star,
-  CalendarCheck,
-  Check,
-  ShieldCheck,
-  Award,
+  Users,
 } from "lucide-react";
 import {
+  BookingAside,
+  DetailFact,
+  DetailGallery,
   DetailPageShell,
-  useCatalogDetail,
+  FACT_ROW_CLASS,
+  MobileBookBar,
   formatPriceVND,
+  useCatalogDetail,
 } from "../components/layout";
 
+const WEEKDAYS = ["CN", "Th 2", "Th 3", "Th 4", "Th 5", "Th 6", "Th 7"];
+
+function parseIso(iso) {
+  if (!iso || typeof iso !== "string") return null;
+  const [y, m, d] = iso.split("-").map(Number);
+  if (!y || !m || !d) return null;
+  return { y, m, d, weekday: WEEKDAYS[new Date(y, m - 1, d).getDay()] };
+}
+
 function formatShortDate(iso) {
-  if (!iso || typeof iso !== "string") return "";
-  const parts = iso.split("-");
-  if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
-  return iso;
+  const p = parseIso(iso);
+  return p ? `${String(p.d).padStart(2, "0")}/${String(p.m).padStart(2, "0")}/${p.y}` : iso || "";
 }
 
 export default function TourDetailPage({ onBookTour }) {
@@ -36,37 +45,29 @@ export default function TourDetailPage({ onBookTour }) {
   const [selectedImage, setSelectedImage] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
 
+  const galleryImages = useMemo(
+    () =>
+      tour
+        ? Array.from(new Set([tour.image, ...(Array.isArray(tour.images) ? tour.images : [])].filter(Boolean)))
+        : [],
+    [tour],
+  );
+
   useEffect(() => {
     if (!tour) return;
-    const gallery = Array.isArray(tour.images) && tour.images.length > 0
-      ? tour.images
-      : [tour.image].filter(Boolean);
-    setSelectedImage(gallery[0] || "");
+    setSelectedImage(galleryImages[0] || "");
     setSelectedDate(
-      Array.isArray(tour.departureDates) && tour.departureDates.length > 0
-        ? tour.departureDates[0]
-        : "",
+      Array.isArray(tour.departureDates) && tour.departureDates.length > 0 ? tour.departureDates[0] : "",
     );
-  }, [tour]);
+  }, [tour, galleryImages]);
 
-  const galleryImages = tour
-    ? Array.from(
-        new Set(
-          [
-            tour.image,
-            ...(Array.isArray(tour.images) ? tour.images : []),
-          ].filter(Boolean),
-        ),
-      )
-    : [];
+  const hasDiscount = tour && Number(tour.originalPrice) > 0 && Number(tour.originalPrice) > Number(tour.price);
+  const discountPct = hasDiscount ? Math.round((1 - Number(tour.price) / Number(tour.originalPrice)) * 100) : 0;
+  const isFlight = String(tour?.transport || "").toLowerCase().includes("bay");
+  const seats = tour?.availableSeats ?? 15;
 
-  const hasDiscount =
-    tour &&
-    Number(tour.originalPrice) > 0 &&
-    Number(tour.originalPrice) > Number(tour.price);
-  const discountPct = hasDiscount
-    ? Math.round((1 - Number(tour.price) / Number(tour.originalPrice)) * 100)
-    : 0;
+  const handleBook = () =>
+    onBookTour && onBookTour({ ...tour, selectedDepartureDate: selectedDate || undefined });
 
   return (
     <DetailPageShell
@@ -74,289 +75,173 @@ export default function TourDetailPage({ onBookTour }) {
       error={error}
       backFallback="/tours"
       notFoundTitle="Không tìm thấy tour du lịch"
-      breadcrumbs={[
-        { label: "Tour du lịch", to: "/tours" },
-        { label: tour?.title || `Tour #${id}` },
-      ]}
+      breadcrumbs={[{ label: "Tour du lịch", to: "/tours" }, { label: tour?.title || `Tour #${id}` }]}
     >
       {tour && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-7 items-start">
-          {/* Cột trái: Ảnh, thuộc tính, lịch khởi hành, mô tả */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Gallery ảnh */}
-            <div className="bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-sm">
-              <div className="relative aspect-[16/9] bg-slate-900 overflow-hidden">
-                {selectedImage ? (
-                  <img
-                    src={selectedImage}
-                    alt={tour.title}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-slate-400 text-sm">
-                    Chưa có hình ảnh tour
-                  </div>
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-transparent" />
+        <article className="pb-24 lg:pb-0">
+          {/* Tiêu đề */}
+          <header className="max-w-4xl">
+            <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold uppercase tracking-eyebrow text-terracotta-600">
+              {tour.region && <span>{tour.region}</span>}
+              {tour.region && <span className="h-px w-6 bg-slate-300" />}
+              <span className="font-mono normal-case tracking-normal text-slate-500">
+                {tour.code || `TOUR-${tour.id}`}
+              </span>
+            </p>
+            <h1 className="font-display text-3xl leading-[1.08] text-slate-900 sm:text-4xl lg:text-[3.25rem]">
+              {tour.title}
+            </h1>
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-600">
+              {tour.rating && (
+                <span className="inline-flex items-center gap-1.5">
+                  <Star className="h-4 w-4 fill-brand-gold text-brand-gold" aria-hidden="true" />
+                  <strong className="font-semibold text-slate-900">{tour.rating}</strong>
+                  {tour.reviewsCount ? <span>({tour.reviewsCount} đánh giá)</span> : null}
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                {tour.destination || tour.location || "Việt Nam"}
+              </span>
+              {tour.category && (
+                <span className="rounded-full border border-slate-300 px-3 py-0.5 text-xs">{tour.category}</span>
+              )}
+            </div>
+          </header>
 
-                <div className="absolute top-4 left-4 flex flex-wrap items-center gap-2">
+          {/* Bộ ảnh */}
+          <div className="mt-8">
+            <DetailGallery
+              images={galleryImages}
+              selected={selectedImage}
+              onSelect={setSelectedImage}
+              alt={tour.title}
+              badges={
+                <>
                   {tour.tier && (
-                    <span className="px-3 py-1 rounded-full text-xs font-bold bg-brand-blue text-white shadow-sm">
+                    <span className="rounded-full bg-cream/95 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-800">
                       {tour.tier}
                     </span>
                   )}
-                  {tour.category && (
-                    <span className="px-3 py-1 rounded-full text-xs font-bold bg-white/95 text-slate-800 shadow-sm">
-                      {tour.category}
+                  {discountPct > 0 && (
+                    <span className="rounded-full bg-terracotta-600 px-3 py-1 text-[11px] font-semibold text-white">
+                      −{discountPct}%
                     </span>
                   )}
-                </div>
-
-                {discountPct > 0 && (
-                  <div className="absolute top-4 right-4 px-3 py-1 rounded-full bg-rose-600 text-white text-xs font-extrabold shadow-md">
-                    Giảm {discountPct}%
-                  </div>
-                )}
-
-                <div className="absolute bottom-4 left-4 right-4 text-white">
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-amber-300 mb-1">
-                    <span className="inline-flex items-center gap-1">
-                      <Award className="w-3.5 h-3.5" />
-                      Mã tour: {tour.code || `TOUR-${tour.id}`}
-                    </span>
-                    {tour.region && (
-                      <span className="text-white/80">• {tour.region}</span>
-                    )}
-                  </div>
-                  <h1 className="text-xl sm:text-3xl font-black leading-snug drop-shadow-md">
-                    {tour.title}
-                  </h1>
-                </div>
-              </div>
-
-              {galleryImages.length > 1 && (
-                <div className="p-3 bg-slate-50 border-t border-slate-100 flex items-center gap-2.5 overflow-x-auto">
-                  {galleryImages.map((imgUrl, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setSelectedImage(imgUrl)}
-                      className={`w-20 h-14 rounded-xl overflow-hidden border-2 transition cursor-pointer shrink-0 ${
-                        selectedImage === imgUrl
-                          ? "border-brand-blue shadow-sm"
-                          : "border-transparent opacity-70 hover:opacity-100"
-                      }`}
-                    >
-                      <img
-                        src={imgUrl}
-                        alt={`${tour.title} ${idx + 1}`}
-                        className="w-full h-full object-cover"
-                      />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Thông số tóm tắt */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-4">
-                <div className="text-xs text-slate-400 font-medium flex items-center gap-1.5 mb-1">
-                  <Clock className="w-3.5 h-3.5 text-brand-blue" />
-                  <span>Thời lượng</span>
-                </div>
-                <div className="font-bold text-slate-900 text-sm">
-                  {tour.duration || "3 ngày 2 đêm"}
-                </div>
-              </div>
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-4">
-                <div className="text-xs text-slate-400 font-medium flex items-center gap-1.5 mb-1">
-                  <MapPin className="w-3.5 h-3.5 text-rose-500" />
-                  <span>Khởi hành</span>
-                </div>
-                <div className="font-bold text-slate-900 text-sm">
-                  {tour.departure || "TP. Hồ Chí Minh"}
-                </div>
-              </div>
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-4">
-                <div className="text-xs text-slate-400 font-medium flex items-center gap-1.5 mb-1">
-                  {String(tour.transport || "").toLowerCase().includes("bay") ? (
-                    <Plane className="w-3.5 h-3.5 text-sky-600" />
-                  ) : (
-                    <Bus className="w-3.5 h-3.5 text-emerald-600" />
-                  )}
-                  <span>Phương tiện</span>
-                </div>
-                <div className="font-bold text-slate-900 text-sm">
-                  {tour.transport || "Xe du lịch"}
-                </div>
-              </div>
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-4">
-                <div className="text-xs text-slate-400 font-medium flex items-center gap-1.5 mb-1">
-                  <Users className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Số chỗ nhận</span>
-                </div>
-                <div className="font-bold text-emerald-700 text-sm">
-                  Còn {tour.availableSeats ?? 15} chỗ
-                </div>
-              </div>
-            </div>
-
-            {/* Mô tả & Trải nghiệm nổi bật */}
-            <div className="bg-white rounded-3xl border border-slate-200/80 p-6 space-y-5 shadow-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
-                <div className="flex items-center gap-2 text-sm text-slate-700">
-                  <MapPin className="w-4 h-4 text-brand-blue" />
-                  <span>
-                    Điểm đến:{" "}
-                    <strong className="text-slate-900">
-                      {tour.destination || tour.location || "Việt Nam"}
-                    </strong>
-                  </span>
-                </div>
-                <div className="inline-flex items-center gap-1.5 text-sm font-bold text-amber-600 bg-amber-50 px-3 py-1 rounded-full">
-                  <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
-                  <span>{tour.rating || 4.9}</span>
-                  <span className="text-xs text-slate-500 font-medium">
-                    ({tour.reviewsCount || 120}+ đánh giá)
-                  </span>
-                </div>
-              </div>
-
-              <div>
-                <h2 className="text-base font-extrabold text-slate-900 mb-2">
-                  Giới thiệu hành trình
-                </h2>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  {tour.description ||
-                    "Hành trình khám phá những danh thắng nổi tiếng Việt Nam với lịch trình tối ưu, dịch vụ chuẩn mực và trải nghiệm văn hóa, ẩm thực bản địa đặc sắc."}
-                </p>
-              </div>
-
-              {Array.isArray(tour.highlights) && tour.highlights.length > 0 && (
-                <div>
-                  <h2 className="text-base font-extrabold text-slate-900 mb-3">
-                    Điểm nhấn & Dịch vụ bao gồm
-                  </h2>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {tour.highlights.map((h, i) => (
-                      <div
-                        key={i}
-                        className="flex items-start gap-2.5 bg-slate-50 rounded-xl p-3 border border-slate-100 text-xs sm:text-sm text-slate-700"
-                      >
-                        <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                        <span>{h}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {Array.isArray(tour.departureDates) &&
-                tour.departureDates.length > 0 && (
-                  <div>
-                    <h2 className="text-base font-extrabold text-slate-900 mb-3 flex items-center gap-2">
-                      <CalendarCheck className="w-4 h-4 text-rose-500" />
-                      <span>Chọn ngày khởi hành dự kiến</span>
-                    </h2>
-                    <div className="flex flex-wrap gap-2">
-                      {tour.departureDates.map((d) => {
-                        const active = selectedDate === d;
-                        return (
-                          <button
-                            key={d}
-                            type="button"
-                            onClick={() => setSelectedDate(d)}
-                            className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                              active
-                                ? "bg-brand-blue text-white border-brand-blue shadow-xs"
-                                : "bg-white text-slate-700 border-slate-200 hover:border-brand-blue"
-                            }`}
-                          >
-                            {formatShortDate(d)}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-            </div>
+                </>
+              }
+            />
           </div>
 
-          {/* Cột phải: Thẻ đặt tour cố định */}
-          <aside className="lg:sticky lg:top-24 bg-white rounded-3xl border border-slate-200 shadow-lg p-6 space-y-5">
-            <div>
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                Giá trọn gói / khách
-              </span>
-              {hasDiscount && (
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="text-sm text-slate-400 line-through">
-                    {formatPriceVND(tour.originalPrice)}
-                  </span>
-                  <span className="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md">
-                    -{discountPct}%
-                  </span>
-                </div>
+          <div className="mt-12 grid items-start gap-12 lg:grid-cols-12 lg:gap-16">
+            {/* Nội dung chính */}
+            <div className="space-y-14 lg:col-span-7 xl:col-span-8">
+              <dl className={FACT_ROW_CLASS}>
+                <DetailFact Icon={Clock} label="Thời lượng" value={tour.duration || "Liên hệ"} />
+                <DetailFact Icon={MapPin} label="Khởi hành" value={tour.departure || "TP. Hồ Chí Minh"} />
+                <DetailFact Icon={isFlight ? Plane : Bus} label="Phương tiện" value={tour.transport || "Xe du lịch"} />
+                <DetailFact
+                  Icon={Users}
+                  label="Chỗ còn"
+                  value={`${seats} chỗ`}
+                  accent={seats <= 5 ? "text-terracotta-600" : "text-bamboo-700"}
+                />
+              </dl>
+
+              <section>
+                <p className="eyebrow mb-3">Giới thiệu</p>
+                <p className="font-display text-xl leading-relaxed text-slate-800 sm:text-2xl sm:leading-relaxed">
+                  {tour.description ||
+                    "Hành trình khám phá những danh thắng nổi tiếng Việt Nam với lịch trình tối ưu, dịch vụ chuẩn mực và trải nghiệm văn hoá, ẩm thực bản địa đặc sắc."}
+                </p>
+              </section>
+
+              {Array.isArray(tour.highlights) && tour.highlights.length > 0 && (
+                <section>
+                  <p className="eyebrow mb-3">Điểm nhấn hành trình</p>
+                  <h2 className="font-display text-3xl text-slate-900">Những khoảnh khắc đáng nhớ</h2>
+                  <ol className="mt-6 divide-y divide-slate-200 border-y border-slate-200">
+                    {tour.highlights.map((h, i) => (
+                      <li key={i} className="flex items-baseline gap-5 py-5">
+                        <span className="w-8 shrink-0 font-display text-lg italic text-terracotta-600">
+                          {String(i + 1).padStart(2, "0")}
+                        </span>
+                        <span className="text-[15px] leading-relaxed text-slate-700">{h}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
               )}
-              <div className="text-3xl font-black text-brand-blue mt-1">
-                {formatPriceVND(tour.price)}
-              </div>
-            </div>
 
-            <div className="bg-slate-50 rounded-2xl p-4 space-y-2.5 text-xs text-slate-600 border border-slate-100">
-              <div className="flex justify-between gap-2">
-                <span>Mã chương trình:</span>
-                <span className="font-mono font-bold text-slate-900">
-                  {tour.code || `TOUR-${tour.id}`}
-                </span>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span>Khởi hành từ:</span>
-                <span className="font-semibold text-slate-900">
-                  {tour.departure || "TP. Hồ Chí Minh"}
-                </span>
-              </div>
-              {selectedDate && (
-                <div className="flex justify-between gap-2">
-                  <span>Ngày dự kiến:</span>
-                  <span className="font-bold text-brand-blue">
-                    {formatShortDate(selectedDate)}
-                  </span>
-                </div>
+              {Array.isArray(tour.departureDates) && tour.departureDates.length > 0 && (
+                <section>
+                  <p className="eyebrow mb-3">Lịch khởi hành</p>
+                  <h2 className="font-display text-3xl text-slate-900">Chọn ngày bạn muốn đi</h2>
+                  <div className="mt-6 grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">
+                    {tour.departureDates.map((d) => {
+                      const p = parseIso(d);
+                      const active = selectedDate === d;
+                      return (
+                        <button
+                          key={d}
+                          type="button"
+                          onClick={() => setSelectedDate(d)}
+                          aria-pressed={active}
+                          className={`rounded-2xl border px-3 py-3 text-center transition-colors ${
+                            active
+                              ? "border-bamboo-800 bg-bamboo-800 text-cream"
+                              : "border-slate-300 bg-white text-slate-800 hover:border-bamboo-700"
+                          }`}
+                        >
+                          <span className={`block text-[11px] ${active ? "text-cream/70" : "text-slate-500"}`}>
+                            {p ? p.weekday : ""}
+                          </span>
+                          <span className="block font-display text-2xl leading-tight">
+                            {p ? String(p.d).padStart(2, "0") : d}
+                          </span>
+                          <span className={`block text-[11px] ${active ? "text-cream/70" : "text-slate-500"}`}>
+                            {p ? `tháng ${p.m}` : ""}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
               )}
-              <div className="flex justify-between gap-2">
-                <span>Chỗ còn nhận:</span>
-                <span className="font-bold text-emerald-700">
-                  {tour.availableSeats ?? 15} chỗ
-                </span>
-              </div>
             </div>
 
-            <div className="space-y-2.5">
-              <button
-                type="button"
-                onClick={() =>
-                  onBookTour &&
-                  onBookTour({
-                    ...tour,
-                    selectedDepartureDate: selectedDate || undefined,
-                  })
-                }
-                className="w-full py-3.5 px-5 rounded-2xl bg-brand-red hover:bg-brand-redDark text-white font-bold text-sm shadow-lg shadow-rose-500/25 transition cursor-pointer"
-              >
-                Đặt tour ngay
-              </button>
-            </div>
+            {/* Thẻ đặt tour */}
+            <BookingAside
+              priceLabel="Giá trọn gói / khách"
+              priceText={formatPriceVND(tour.price)}
+              originalPriceText={hasDiscount ? formatPriceVND(tour.originalPrice) : undefined}
+              savingsText={
+                hasDiscount
+                  ? `Tiết kiệm ${formatPriceVND(Number(tour.originalPrice) - Number(tour.price))} mỗi khách`
+                  : undefined
+              }
+              rows={[
+                { label: "Ngày đi", Icon: CalendarDays, value: selectedDate ? formatShortDate(selectedDate) : "Liên hệ" },
+                { label: "Khởi hành từ", value: tour.departure || "TP. Hồ Chí Minh" },
+                { label: "Mã chương trình", value: tour.code || `TOUR-${tour.id}`, mono: true },
+                {
+                  label: "Chỗ còn nhận",
+                  value: `${seats} chỗ`,
+                  accent: seats <= 5 ? "text-terracotta-600" : "text-bamboo-700",
+                },
+              ]}
+              ctaLabel={`Đặt tour${selectedDate ? ` ngày ${formatShortDate(selectedDate).slice(0, 5)}` : " ngay"}`}
+              onCta={handleBook}
+            />
+          </div>
 
-            <div className="pt-3 border-t border-slate-100 flex items-start gap-2 text-[11px] text-slate-500 leading-relaxed">
-              <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-              <span>
-                Xác nhận giữ chỗ tức thì, hỗ trợ thanh toán trực tuyến an toàn 24/7.
-              </span>
-            </div>
-          </aside>
-        </div>
+          <MobileBookBar
+            caption={selectedDate ? `Khởi hành ${formatShortDate(selectedDate)}` : "Giá trọn gói"}
+            priceText={formatPriceVND(tour.price)}
+            ctaLabel="Đặt tour"
+            onCta={handleBook}
+          />
+        </article>
       )}
     </DetailPageShell>
   );

@@ -604,7 +604,7 @@ export default function App() {
   const renderAccountElement = () => (
     <>
       {renderCustomerHeader()}
-      <main className="flex-1 bg-[#f4f7fb]">
+      <main className="flex-1 bg-brand-lightBg">
         <AccountPage
           currentUser={currentUser}
           onUpdateUser={(updated) => {
@@ -628,18 +628,24 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f4f7fb] text-slate-800 antialiased selection:bg-[#005baa] selection:text-white">
+    <div className="min-h-screen flex flex-col bg-cream text-slate-800">
       {/* Toast Notification */}
       {toastState && (
         <div
-          className={`fixed top-24 right-6 z-50 text-xs sm:text-sm font-semibold px-5 py-3.5 rounded-2xl shadow-2xl border animate-in fade-in slide-in-from-top-3 duration-300 flex items-center gap-2 ${
-            toastState.type === "error"
-              ? "bg-rose-600 text-white border-rose-500"
-              : toastState.type === "info"
-                ? "bg-slate-900 text-white border-slate-700"
-                : "bg-emerald-600 text-white border-emerald-500"
-          }`}
+          role="status"
+          aria-live="polite"
+          className="rise-in fixed inset-x-0 bottom-6 z-[60] mx-auto flex w-fit max-w-[92vw] items-center gap-3 rounded-full bg-brand-ink py-3 pl-4 pr-6 text-sm text-cream shadow-2xl"
         >
+          <span
+            aria-hidden="true"
+            className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+              toastState.type === "error"
+                ? "bg-terracotta-400"
+                : toastState.type === "info"
+                  ? "bg-cream/60"
+                  : "bg-bamboo-300"
+            }`}
+          />
           <span>{toastState.message}</span>
         </div>
       )}
@@ -675,7 +681,7 @@ export default function App() {
           element={
             <>
               {renderCustomerHeader()}
-              <main className="flex-1 bg-[#f8fafc] relative z-20">
+              <main className="relative flex-1 bg-brand-lightBg">
                 <TourSearchWidget
                   initialValues={tourSearchParams}
                   onSearch={handleTourSearch}
@@ -691,7 +697,7 @@ export default function App() {
           element={
             <>
               {renderCustomerHeader()}
-              <main className="flex-1 bg-[#f8fafc] relative z-20">
+              <main className="relative flex-1 bg-brand-lightBg">
                 <TourSearchResultsPage
                   fallbackParams={tourSearchParams}
                   onBackToHome={handleNavigateHome}
@@ -708,7 +714,7 @@ export default function App() {
           element={
             <>
               {renderCustomerHeader()}
-              <main className="flex-1 bg-[#f4f7fb]">
+              <main className="flex-1 bg-brand-lightBg">
                 <TourDetailPage
                   onBookTour={(tour) => navigateToBooking(tour, "tour")}
                 />
@@ -723,7 +729,7 @@ export default function App() {
           element={
             <>
               {renderCustomerHeader()}
-              <main className="flex-1 bg-[#f4f7fb]">
+              <main className="flex-1 bg-brand-lightBg">
                 <DestinationDetailPage
                   onBookTour={(tour) => navigateToBooking(tour, "tour")}
                   onBookHotel={handleBookHotel}
@@ -740,7 +746,7 @@ export default function App() {
           element={
             <>
               {renderCustomerHeader()}
-              <main className="flex-1 bg-[#f8fafc] relative z-20">
+              <main className="relative flex-1 bg-brand-lightBg">
                 <FlightSearchWidget
                   initialValues={flightSearchParams}
                   onSearch={handleFlightSearch}
@@ -756,7 +762,7 @@ export default function App() {
           element={
             <>
               {renderCustomerHeader()}
-              <main className="flex-1 bg-[#f8fafc] relative z-20">
+              <main className="relative flex-1 bg-brand-lightBg">
                 <FlightSearchResultsPage
                   fallbackParams={flightSearchParams}
                   onBackToHome={handleNavigateHome}
@@ -774,7 +780,7 @@ export default function App() {
           element={
             <>
               {renderCustomerHeader()}
-              <main className="flex-1 bg-[#f8fafc] relative z-20">
+              <main className="relative flex-1 bg-brand-lightBg">
                 <HotelSearchWidget
                   initialValues={hotelSearchParams}
                   onSearch={handleHotelSearch}
@@ -790,7 +796,7 @@ export default function App() {
           element={
             <>
               {renderCustomerHeader()}
-              <main className="flex-1 bg-[#f8fafc] relative z-20">
+              <main className="relative flex-1 bg-brand-lightBg">
                 <HotelSearchResultsPage
                   fallbackParams={hotelSearchParams}
                   onBackToHome={handleNavigateHome}
@@ -806,7 +812,7 @@ export default function App() {
           element={
             <>
               {renderCustomerHeader()}
-              <main className="flex-1 bg-[#f4f7fb]">
+              <main className="flex-1 bg-brand-lightBg">
                 <HotelDetailPage onBookHotel={handleBookHotel} />
               </main>
               <MainFooter onNavigateAdmin={handleNavigateAdmin} />
@@ -820,7 +826,7 @@ export default function App() {
           element={
             <>
               {renderCustomerHeader()}
-              <main className="flex-1 bg-[#f8fafc] relative z-20">
+              <main className="relative flex-1 bg-brand-lightBg">
                 <ComboSearchWidget
                   initialValues={comboSearchParams}
                   onSearch={handleComboSearch}
@@ -836,7 +842,7 @@ export default function App() {
           element={
             <>
               {renderCustomerHeader()}
-              <main className="flex-1 bg-[#f8fafc] relative z-20">
+              <main className="relative flex-1 bg-brand-lightBg">
                 <ComboSearchResultsPage
                   fallbackParams={comboSearchParams}
                   onBackToHome={handleNavigateHome}
@@ -852,7 +858,7 @@ export default function App() {
           element={
             <>
               {renderCustomerHeader()}
-              <main className="flex-1 bg-[#f4f7fb]">
+              <main className="flex-1 bg-brand-lightBg">
                 <ComboDetailPage
                   onBookCombo={(combo) => navigateToBooking(combo, "combo")}
                 />
@@ -868,7 +874,7 @@ export default function App() {
           element={
             <>
               {renderCustomerHeader()}
-              <main className="flex-1 bg-[#f4f7fb]">
+              <main className="flex-1 bg-brand-lightBg">
                 <BookingPage
                   currentUser={currentUser}
                   onBookingCreated={handleBookingCreated}
@@ -884,7 +890,7 @@ export default function App() {
           element={
             <>
               {renderCustomerHeader()}
-              <main className="flex-1 bg-[#f4f7fb]">
+              <main className="flex-1 bg-brand-lightBg">
                 <BookingPage
                   currentUser={currentUser}
                   onBookingCreated={handleBookingCreated}
@@ -900,7 +906,7 @@ export default function App() {
           element={
             <>
               {renderCustomerHeader()}
-              <main className="flex-1 bg-[#f4f7fb]">
+              <main className="flex-1 bg-brand-lightBg">
                 <PaymentPage
                   onPaymentDone={() => {
                     fetchBookingCount();
@@ -931,7 +937,7 @@ export default function App() {
               currentUser={currentUser}
               onUnauthorized={handleUnauthorizedAdmin}
             >
-              <main className="flex-1 bg-[#f4f7fb] flex flex-col min-h-screen">
+              <main className="flex-1 bg-brand-lightBg flex flex-col min-h-screen">
                 <AdminPage
                   currentUser={currentUser}
                   onNavigateHome={handleNavigateHome}
@@ -949,7 +955,7 @@ export default function App() {
               currentUser={currentUser}
               onUnauthorized={handleUnauthorizedAdmin}
             >
-              <main className="flex-1 bg-[#f4f7fb] flex flex-col min-h-screen">
+              <main className="flex-1 bg-brand-lightBg flex flex-col min-h-screen">
                 <AdminPage
                   currentUser={currentUser}
                   onNavigateHome={handleNavigateHome}

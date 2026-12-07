@@ -1,270 +1,74 @@
-import React, {
-  useState,
-  useEffect,
-  useRef,
-  useCallback,
-  useMemo,
-} from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  ArrowRight,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
-import { DynamicIcon } from "../layout";
+import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Compass, Hotel, Luggage, Plane } from "lucide-react";
 
-const SLIDE_DURATION_MS = 5000;
-const SLIDE_TRANSITION_MS = 700;
+const SLIDE_DURATION_MS = 6500;
 
-const TONE_STYLES = {
-  amber: {
-    primaryBadge: "from-amber-500 to-yellow-400 text-slate-950",
-    priceAccent: "text-amber-300",
-  },
-  cyan: {
-    primaryBadge: "from-cyan-400 to-sky-500 text-slate-950",
-    priceAccent: "text-cyan-300",
-  },
-  pink: {
-    primaryBadge: "from-pink-500 to-rose-400 text-white",
-    priceAccent: "text-pink-300",
-  },
-  emerald: {
-    primaryBadge: "from-emerald-400 to-teal-500 text-slate-950",
-    priceAccent: "text-emerald-300",
-  },
-  rose: {
-    primaryBadge: "from-rose-500 to-red-500 text-white",
-    priceAccent: "text-rose-300",
-  },
-};
+const SERVICE_LINKS = [
+  { label: "Tour trọn gói", hint: "Khởi hành hằng tuần", path: "/tours", Icon: Compass },
+  { label: "Khách sạn & Resort", hint: "Chọn lọc từng đêm", path: "/hotels", Icon: Hotel },
+  { label: "Vé máy bay", hint: "Mọi hãng nội địa", path: "/flights", Icon: Plane },
+  { label: "Combo vé + phòng", hint: "Tiết kiệm tới 25%", path: "/combos", Icon: Luggage },
+];
 
-function inferTone(banner) {
-  if (banner.accentTone && TONE_STYLES[banner.accentTone]) {
-    return TONE_STYLES[banner.accentTone];
-  }
-  const grad = (banner.bgGradient || "").toLowerCase();
-  if (grad.includes("sky") || grad.includes("blue") || grad.includes("cyan")) {
-    return TONE_STYLES.cyan;
-  }
-  if (
-    grad.includes("pink") ||
-    grad.includes("rose") ||
-    grad.includes("purple")
-  ) {
-    return TONE_STYLES.pink;
-  }
-  if (grad.includes("emerald") || grad.includes("teal")) {
-    return TONE_STYLES.emerald;
-  }
-  return TONE_STYLES.amber;
-}
+const formatVND = (n) => Number(n).toLocaleString("vi-VN");
 
 export default function HeroPromoBanners({ onSelectTour }) {
   const navigate = useNavigate();
   const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [trackPos, setTrackPos] = useState(1);
-  const [isTransitioning, setIsTransitioning] = useState(true);
-
-  const rafRef = useRef(null);
-  const startTimeRef = useRef(0);
-  const pausedElapsedRef = useRef(0);
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
   const touchStartXRef = useRef(null);
-  const isAnimatingRef = useRef(false);
 
   useEffect(() => {
     let isMounted = true;
-    const fetchBanners = async () => {
+    (async () => {
       try {
         const res = await fetch("/api/v1/catalog/banners");
         const data = await res.json();
-        if (isMounted && data.success && Array.isArray(data.data)) {
-          setBanners(data.data);
-        } else if (isMounted) {
-          setBanners([]);
-        }
+        if (isMounted) setBanners(data.success && Array.isArray(data.data) ? data.data : []);
       } catch (err) {
-        console.warn(
-          "[HeroPromoBanners] Không tải được banner từ máy chủ:",
-          err.message,
-        );
-        if (isMounted) {
-          setBanners([]);
-        }
+        console.warn("[HeroPromoBanners] Không tải được banner từ máy chủ:", err.message);
+        if (isMounted) setBanners([]);
       } finally {
         if (isMounted) setLoading(false);
       }
-    };
-    fetchBanners();
+    })();
     return () => {
       isMounted = false;
     };
   }, []);
 
-  const activeBanners = useMemo(
+  const slides = useMemo(
     () =>
       banners
         .filter((b) => b.isActive !== false)
         .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999)),
     [banners],
   );
+  const total = slides.length;
 
-  const totalSlides = activeBanners.length;
-
-  // Build infinite-loop slide list: [lastClone, ...activeBanners, firstClone]
-  const trackSlides = useMemo(() => {
-    if (totalSlides <= 1) return activeBanners;
-    return [
-      { ...activeBanners[totalSlides - 1], __cloneKey: "clone-prev" },
-      ...activeBanners,
-      { ...activeBanners[0], __cloneKey: "clone-next" },
-    ];
-  }, [activeBanners, totalSlides]);
-
-  // Reset track position safely when banner list length changes
-  useEffect(() => {
-    setIsTransitioning(false);
-    setTrackPos(totalSlides > 1 ? 1 : 0);
-    isAnimatingRef.current = false;
-    if (totalSlides > 1) {
-      const raf = requestAnimationFrame(() => setIsTransitioning(true));
-      return () => cancelAnimationFrame(raf);
-    }
-    return undefined;
-  }, [totalSlides]);
-
-  const safeIndex =
-    totalSlides <= 1
-      ? 0
-      : (((trackPos - 1) % totalSlides) + totalSlides) % totalSlides;
-
-  const snapToPos = useCallback((targetPos) => {
-    setIsTransitioning(false);
-    setTrackPos(targetPos);
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        setIsTransitioning(true);
-        isAnimatingRef.current = false;
-      });
-    });
-  }, []);
-
-  const handleTrackTransitionEnd = useCallback(
-    (e) => {
-      if (
-        e &&
-        (e.target !== e.currentTarget || e.propertyName !== "transform")
-      ) {
-        return;
-      }
-      if (totalSlides <= 1) {
-        isAnimatingRef.current = false;
-        return;
-      }
-      if (trackPos >= totalSlides + 1) {
-        snapToPos(1);
-      } else if (trackPos <= 0) {
-        snapToPos(totalSlides);
-      } else {
-        isAnimatingRef.current = false;
-      }
+  const go = useCallback(
+    (delta) => {
+      if (total <= 1) return;
+      setIndex((i) => (i + delta + total) % total);
     },
-    [totalSlides, trackPos, snapToPos],
+    [total],
   );
 
-  // Fallback timer in case transitionend is skipped (e.g. background tab or reduced motion)
+  // Tự chuyển slide; tạm dừng khi hover hoặc tab bị ẩn.
   useEffect(() => {
-    if (totalSlides <= 1 || !isTransitioning) return undefined;
+    if (total <= 1 || paused) return undefined;
     const id = setTimeout(() => {
-      if (trackPos >= totalSlides + 1) {
-        snapToPos(1);
-      } else if (trackPos <= 0) {
-        snapToPos(totalSlides);
-      } else {
-        isAnimatingRef.current = false;
-      }
-    }, SLIDE_TRANSITION_MS + 80);
+      if (!document.hidden) go(1);
+    }, SLIDE_DURATION_MS);
     return () => clearTimeout(id);
-  }, [totalSlides, trackPos, isTransitioning, snapToPos]);
+  }, [index, total, paused, go]);
 
-  const nextSlide = useCallback(() => {
-    if (totalSlides <= 1 || isAnimatingRef.current) return;
-    isAnimatingRef.current = true;
-    pausedElapsedRef.current = 0;
-    startTimeRef.current = 0;
-    setIsTransitioning(true);
-    setTrackPos((prev) => (prev >= totalSlides + 1 ? 1 : prev + 1));
-  }, [totalSlides]);
-
-  const prevSlide = useCallback(() => {
-    if (totalSlides <= 1 || isAnimatingRef.current) return;
-    isAnimatingRef.current = true;
-    pausedElapsedRef.current = 0;
-    startTimeRef.current = 0;
-    setIsTransitioning(true);
-    setTrackPos((prev) => (prev <= 0 ? totalSlides : prev - 1));
-  }, [totalSlides]);
-
-  // Auto-advance every 5s (pauses only when tab is hidden; hovering keeps running)
   useEffect(() => {
-    if (totalSlides <= 1) return undefined;
-
-    let cancelled = false;
-    startTimeRef.current = 0;
-    pausedElapsedRef.current = 0;
-
-    const handleVisibilityChange = () => {
-      startTimeRef.current = 0;
-    };
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-
-    const step = (timestamp) => {
-      if (cancelled) return;
-      if (document.hidden) {
-        startTimeRef.current = 0;
-        rafRef.current = requestAnimationFrame(step);
-        return;
-      }
-
-      if (!startTimeRef.current) {
-        startTimeRef.current = timestamp - pausedElapsedRef.current;
-      }
-
-      const elapsed = timestamp - startTimeRef.current;
-      pausedElapsedRef.current = elapsed;
-
-      if (elapsed >= SLIDE_DURATION_MS) {
-        nextSlide();
-        return;
-      }
-
-      rafRef.current = requestAnimationFrame(step);
-    };
-
-    rafRef.current = requestAnimationFrame(step);
-    return () => {
-      cancelled = true;
-      cancelAnimationFrame(rafRef.current);
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-    };
-  }, [trackPos, totalSlides, nextSlide]);
-
-  const handleTouchStart = (e) => {
-    touchStartXRef.current = e.touches?.[0]?.clientX ?? null;
-  };
-
-  const handleTouchEnd = (e) => {
-    if (touchStartXRef.current === null || totalSlides <= 1) return;
-    const endX = e.changedTouches?.[0]?.clientX;
-    if (typeof endX !== "number") return;
-    const diff = touchStartXRef.current - endX;
-    touchStartXRef.current = null;
-    if (Math.abs(diff) > 45) {
-      if (diff > 0) nextSlide();
-      else prevSlide();
-    }
-  };
+    if (index >= total && total > 0) setIndex(0);
+  }, [index, total]);
 
   const handleBannerClick = (banner) => {
     const tourPayload = banner.tour || {
@@ -282,227 +86,206 @@ export default function HeroPromoBanners({ onSelectTour }) {
       availableSeats: 10,
       image: banner.image,
       description: banner.subtitle,
-      highlights: [
-        banner.badge,
-        "Dịch vụ chuẩn 4-5 sao",
-        "Hướng dẫn viên nhiệt tình",
-      ].filter(Boolean),
+      highlights: [banner.badge, "Dịch vụ chuẩn 4-5 sao", "Hướng dẫn viên nhiệt tình"].filter(Boolean),
     };
     const targetTourId = banner.tour?.id || banner.tourId;
     if (targetTourId) {
-      navigate(`/tours/${encodeURIComponent(targetTourId)}`, {
-        state: { previewData: tourPayload },
-      });
+      navigate(`/tours/${encodeURIComponent(targetTourId)}`, { state: { previewData: tourPayload } });
       return;
     }
-    if (onSelectTour) {
-      onSelectTour(tourPayload);
-    }
+    onSelectTour && onSelectTour(tourPayload);
   };
 
-  if (loading && activeBanners.length === 0) {
+  const handleTouchEnd = (e) => {
+    if (touchStartXRef.current === null) return;
+    const endX = e.changedTouches?.[0]?.clientX;
+    const diff = touchStartXRef.current - (endX ?? touchStartXRef.current);
+    touchStartXRef.current = null;
+    if (Math.abs(diff) > 45) go(diff > 0 ? 1 : -1);
+  };
+
+  const ServiceStrip = (
+    <div className="container-page relative z-10 -mt-px">
+      <div className="grid grid-cols-2 divide-slate-200 border-b border-slate-200 bg-cream md:grid-cols-4 md:divide-x">
+        {SERVICE_LINKS.map(({ label, hint, path, Icon }) => (
+          <button
+            key={path}
+            type="button"
+            onClick={() => navigate(path)}
+            className="group flex items-center gap-3.5 px-2 py-5 text-left transition-colors hover:bg-white/60 md:px-6"
+          >
+            <Icon className="h-5 w-5 shrink-0 text-bamboo-700" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold text-slate-900">{label}</span>
+              <span className="block truncate text-xs text-slate-500">{hint}</span>
+            </span>
+            <ArrowUpRight className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-terracotta-600" />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  if (loading && total === 0) {
     return (
-      <section
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-3"
-        data-purpose="hero-promotions"
-      >
-        <div className="rounded-3xl bg-slate-200/80 animate-pulse min-h-[440px] md:min-h-[480px] lg:h-[480px]" />
+      <section data-purpose="hero-promotions">
+        <div className="container-page pt-4">
+          <div className="h-[560px] animate-pulse rounded-3xl bg-slate-200 lg:h-[620px]" />
+        </div>
+        {ServiceStrip}
       </section>
     );
   }
 
-  if (activeBanners.length === 0) return null;
+  if (total === 0) return <section data-purpose="hero-promotions">{ServiceStrip}</section>;
+
+  const current = slides[Math.min(index, total - 1)];
+  const hasPrice = Number(current.price) > 0;
+  const hasDiscount = hasPrice && Number(current.originalPrice) > Number(current.price);
 
   return (
-    <section
-      className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-3"
-      data-purpose="hero-promotions"
-    >
-      <div
-        id="hero-slider-container"
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
-        className="relative overflow-hidden rounded-3xl shadow-xl min-h-[440px] md:min-h-[480px] lg:h-[480px] group select-none bg-slate-950"
-      >
-        {/* Slides Track (kéo sang trái mượt mà) */}
+    <section data-purpose="hero-promotions">
+      <div className="container-page pt-4">
         <div
-          onTransitionEnd={handleTrackTransitionEnd}
-          style={{ transform: `translate3d(-${trackPos * 100}%, 0, 0)` }}
-          className={`flex w-full h-full min-h-[440px] md:min-h-[480px] lg:h-[480px] will-change-transform ${
-            isTransitioning
-              ? "transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-              : "transition-none"
-          }`}
+          id="hero-slider-container"
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+          onTouchStart={(e) => (touchStartXRef.current = e.touches?.[0]?.clientX ?? null)}
+          onTouchEnd={handleTouchEnd}
+          className="relative h-[560px] select-none overflow-hidden rounded-3xl bg-bamboo-950 lg:h-[620px]"
+          aria-roledescription="carousel"
+          aria-label="Hành trình nổi bật"
         >
-          {trackSlides.map((banner, idx) => {
-            const logicalIdx =
-              totalSlides <= 1
-                ? 0
-                : idx === 0
-                  ? totalSlides - 1
-                  : idx === totalSlides + 1
-                    ? 0
-                    : idx - 1;
-            const isSlideActive =
-              idx === trackPos ||
-              (totalSlides > 1 &&
-                logicalIdx === safeIndex &&
-                !banner.__cloneKey);
-            const tone = inferTone(banner);
-            const hasNumericPrice = Number(banner.price) > 0;
-            const hasDiscount =
-              hasNumericPrice &&
-              Number(banner.originalPrice) > Number(banner.price);
+          {/* Ảnh nền crossfade */}
+          {slides.map((banner, i) => (
+            <div
+              key={banner.id || i}
+              className={`absolute inset-0 transition-opacity duration-[1200ms] ease-out ${
+                i === index ? "opacity-100" : "opacity-0"
+              }`}
+              aria-hidden={i !== index}
+            >
+              {banner.image ? (
+                <img
+                  src={banner.image}
+                  alt=""
+                  className={`h-full w-full object-cover ${i === index ? "kenburns-active" : ""}`}
+                  loading={i === 0 ? "eager" : "lazy"}
+                />
+              ) : (
+                <div className="h-full w-full bg-gradient-to-br from-bamboo-800 to-bamboo-950" />
+              )}
+            </div>
+          ))}
 
-            return (
-              <div
-                key={
-                  banner.__cloneKey
-                    ? `${banner.id}-${banner.__cloneKey}`
-                    : banner.id || idx
-                }
-                data-index={logicalIdx}
-                onClick={() => handleBannerClick(banner)}
-                className="hero-slide relative w-full shrink-0 h-full min-h-[440px] md:min-h-[480px] lg:h-[480px] cursor-pointer overflow-hidden"
-              >
-                {/* Background Image with Ken-burns effect & gradient fallback */}
-                <div
-                  className={`slide-bg absolute inset-0 w-full h-full overflow-hidden bg-gradient-to-r ${
-                    banner.bgGradient ||
-                    "from-slate-900 via-slate-800 to-slate-900"
-                  }`}
-                >
-                  {banner.image && (
-                    <img
-                      alt={banner.title}
-                      src={banner.image}
-                      className={`w-full h-full object-cover ${
-                        isSlideActive ? "kenburns-active" : ""
-                      }`}
-                    />
-                  )}
-                </div>
+          <div className="absolute inset-0 bg-gradient-to-t from-bamboo-950/95 via-bamboo-950/35 to-bamboo-950/10" />
+          <div className="absolute inset-0 bg-gradient-to-r from-bamboo-950/60 via-transparent to-transparent" />
 
-                {/* Gradient Overlays */}
-                <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-900/60 to-transparent" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/15" />
+          {/* Nội dung */}
+          <div className="relative z-10 flex h-full flex-col justify-end p-6 pb-24 sm:p-10 sm:pb-28 lg:p-14 lg:pb-14">
+            <div key={current.id || index} className="rise-in max-w-3xl">
+              <p className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold uppercase tracking-eyebrow text-cream/80">
+                {current.badge && <span className="text-terracotta-300">{current.badge}</span>}
+                {current.badge && current.secondaryBadge && <span className="h-px w-6 bg-cream/40" />}
+                {current.secondaryBadge && <span>{current.secondaryBadge.replace(/^★\s*/, "")}</span>}
+              </p>
 
-                {/* Top-Left Single Badge */}
-                {banner.badge && (
-                  <div className="absolute top-5 left-6 sm:left-10 z-20 pointer-events-none">
-                    <span
-                      className={`inline-flex items-center gap-1.5 bg-gradient-to-r ${tone.primaryBadge} font-bold text-[11px] px-3 py-1 rounded-full shadow-md tracking-wider uppercase`}
-                    >
-                      {banner.badgeIcon && (
-                        <DynamicIcon
-                          name={banner.badgeIcon}
-                          className="w-3 h-3"
-                        />
-                      )}
-                      <span>{banner.badge}</span>
+              <h1 className="font-display text-[2.1rem] leading-[1.04] text-cream sm:text-5xl lg:text-[4.1rem]">
+                {current.title}
+              </h1>
+
+              {current.subtitle && (
+                <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-cream/80 line-clamp-3 sm:text-base">
+                  {current.subtitle}
+                </p>
+              )}
+
+              <div className="mt-8 flex flex-wrap items-end gap-x-8 gap-y-5">
+                <div>
+                  <span className="block text-[11px] uppercase tracking-eyebrow text-cream/60">
+                    {current.priceLabel || "Trọn gói từ"}
+                  </span>
+                  <span className="mt-1 flex items-baseline gap-3">
+                    <span className="font-display text-3xl text-cream sm:text-4xl">
+                      {hasPrice ? `${formatVND(current.price)} ₫` : current.priceDisplay || "Liên hệ"}
                     </span>
-                  </div>
-                )}
-
-                {/* Slide Main Content */}
-                <div className="relative z-20 h-full flex flex-col justify-end p-6 sm:p-10 lg:p-12 pb-16 max-w-3xl">
-                  <h2 className="text-2xl sm:text-4xl lg:text-[42px] font-black text-white leading-tight drop-shadow-md mb-2.5">
-                    {banner.title}
-                  </h2>
-
-                  {banner.subtitle && (
-                    <p className="text-slate-200 text-xs sm:text-sm lg:text-base font-normal leading-relaxed mb-5 max-w-2xl line-clamp-2 sm:line-clamp-none drop-shadow">
-                      {banner.subtitle}
-                    </p>
-                  )}
-
-                  <div className="flex flex-wrap items-center gap-4 sm:gap-6 pt-1">
-                    <div className="bg-black/40 backdrop-blur-md border border-white/20 px-4 py-2 rounded-2xl">
-                      <span
-                        className={`text-[11px] ${tone.priceAccent} uppercase tracking-wider block font-semibold`}
-                      >
-                        {banner.priceLabel || "Giá trọn gói chỉ từ"}
-                      </span>
-                      <div className="flex items-baseline gap-2">
-                        {hasNumericPrice ? (
-                          <span className="text-2xl sm:text-3xl font-extrabold text-white">
-                            {Number(banner.price).toLocaleString("vi-VN")}{" "}
-                            <span
-                              className={`text-sm font-semibold ${tone.priceAccent}`}
-                            >
-                              ₫
-                            </span>
-                          </span>
-                        ) : (
-                          <span className="text-2xl sm:text-3xl font-extrabold text-white">
-                            {banner.priceDisplay || "Liên hệ"}
-                          </span>
-                        )}
-
-                        {banner.discountNote ? (
-                          <span className="text-xs text-emerald-400 font-semibold">
-                            {banner.discountNote}
-                          </span>
-                        ) : hasDiscount ? (
-                          <span className="text-xs text-slate-300 line-through">
-                            {Number(banner.originalPrice).toLocaleString(
-                              "vi-VN",
-                            )}{" "}
-                            ₫
-                          </span>
-                        ) : null}
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleBannerClick(banner);
-                      }}
-                      className="glow-btn inline-flex items-center gap-2.5 bg-brand-red hover:bg-brand-redDark text-white font-bold text-sm px-6 py-3.5 rounded-full shadow-xl hover:scale-105 transition-all duration-300 cursor-pointer"
-                    >
-                      <span>{banner.buttonText || "Khám phá ngay"}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                    {current.discountNote ? (
+                      <span className="text-sm text-bamboo-200">{current.discountNote}</span>
+                    ) : hasDiscount ? (
+                      <span className="text-sm text-cream/50 line-through">{formatVND(current.originalPrice)} ₫</span>
+                    ) : null}
+                  </span>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleBannerClick(current)}
+                  className="group inline-flex items-center gap-3 rounded-full bg-cream py-2 pl-6 pr-2 text-sm font-semibold text-bamboo-950 transition-colors hover:bg-white"
+                >
+                  {current.buttonText || "Khám phá hành trình"}
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-terracotta-600 text-white transition-transform group-hover:translate-x-0.5">
+                    <ArrowRight className="h-4 w-4" />
+                  </span>
+                </button>
               </div>
-            );
-          })}
+            </div>
+          </div>
+
+          {/* Điều khiển */}
+          {total > 1 && (
+            <div className="absolute bottom-6 left-6 right-6 z-20 flex items-center gap-5 sm:left-10 sm:right-10 lg:bottom-14 lg:left-auto lg:right-14 lg:w-72">
+              <span className="font-display text-sm tabular-nums text-cream">
+                {String(index + 1).padStart(2, "0")}
+                <span className="text-cream/50"> / {String(total).padStart(2, "0")}</span>
+              </span>
+              <div className="flex flex-1 gap-1.5">
+                {slides.map((b, i) => (
+                  <button
+                    key={b.id || i}
+                    type="button"
+                    onClick={() => setIndex(i)}
+                    aria-label={`Chuyển tới slide ${i + 1}`}
+                    className="relative h-[3px] flex-1 overflow-hidden rounded-full bg-cream/25"
+                  >
+                    <span
+                      className={`absolute inset-y-0 left-0 rounded-full bg-cream ${
+                        i < index ? "w-full" : i === index ? "w-full origin-left" : "w-0"
+                      }`}
+                      style={
+                        i === index && !paused
+                          ? { animation: `heroProgress ${SLIDE_DURATION_MS}ms linear both` }
+                          : undefined
+                      }
+                    />
+                  </button>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <button
+                  id="slider-prev"
+                  type="button"
+                  onClick={() => go(-1)}
+                  aria-label="Slide trước"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-cream/30 text-cream transition-colors hover:bg-cream hover:text-bamboo-950"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  id="slider-next"
+                  type="button"
+                  onClick={() => go(1)}
+                  aria-label="Slide tiếp theo"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-cream/30 text-cream transition-colors hover:bg-cream hover:text-bamboo-950"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          )}
+          <style>{`@keyframes heroProgress{from{transform:scaleX(0)}to{transform:scaleX(1)}}`}</style>
         </div>
-
-        {/* Navigation Arrows & Indicators (chỉ hiện khi có từ 2 banner trở lên) */}
-        {totalSlides > 1 && (
-          <>
-            <button
-              id="slider-prev"
-              type="button"
-              aria-label="Slide trước"
-              onClick={(e) => {
-                e.stopPropagation();
-                prevSlide();
-              }}
-              className="absolute left-4 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-black/35 hover:bg-black/70 backdrop-blur-md text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 border border-white/20 hover:scale-110 cursor-pointer"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-
-            <button
-              id="slider-next"
-              type="button"
-              aria-label="Slide tiếp theo"
-              onClick={(e) => {
-                e.stopPropagation();
-                nextSlide();
-              }}
-              className="absolute right-4 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-black/35 hover:bg-black/70 backdrop-blur-md text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 border border-white/20 hover:scale-110 cursor-pointer"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
-          </>
-        )}
       </div>
+      {ServiceStrip}
     </section>
   );
 }

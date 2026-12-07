@@ -268,7 +268,7 @@ export default function AdminPage({
                 type="button"
                 onClick={() => fetchData()}
                 disabled={loading}
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-sm font-semibold transition cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-sm font-semibold transition cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bamboo-700"
               >
                 <RefreshCw
                   className={`w-4 h-4 ${loading ? "animate-spin text-rose-600" : ""}`}

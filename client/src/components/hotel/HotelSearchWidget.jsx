@@ -169,14 +169,14 @@ export default function HotelSearchWidget({
             <button
               type="button"
               onClick={() => setShowGuestPicker(!showGuestPicker)}
-              className="flex items-center gap-2 font-medium text-slate-700 hover:text-[#005baa] py-1 px-2.5 rounded-lg hover:bg-slate-50 transition"
+              className="flex items-center gap-2 font-medium text-slate-700 hover:text-brand-primary py-1 px-2.5 rounded-lg hover:bg-slate-50 transition"
             >
               <span className="text-slate-700 font-semibold">Phòng & Số khách:</span>
               <span className="flex items-center gap-1.5 font-bold text-slate-900">
-                <BedDouble className="w-4 h-4 text-[#005baa]" />
-                <span className="text-[#005baa]">{rooms}</span>
-                <Users className="w-4 h-4 text-[#005baa] ml-1" />
-                <span className="text-[#005baa]">{guests.adults}</span>
+                <BedDouble className="w-4 h-4 text-brand-primary" />
+                <span className="text-brand-primary">{rooms}</span>
+                <Users className="w-4 h-4 text-brand-primary ml-1" />
+                <span className="text-brand-primary">{guests.adults}</span>
                 <Baby className="w-4 h-4 text-slate-500 ml-1" />
                 <span className="text-slate-600">{guests.children}</span>
               </span>
@@ -275,7 +275,7 @@ export default function HotelSearchWidget({
                   <button
                     type="button"
                     onClick={() => setShowGuestPicker(false)}
-                    className="w-full mt-2 py-2.5 bg-[#005baa] text-white rounded-xl text-xs font-bold hover:bg-[#004888] transition shadow-sm"
+                    className="w-full mt-2 py-2.5 bg-brand-primary text-white rounded-xl text-xs font-bold hover:bg-brand-primaryDark transition shadow-sm"
                   >
                     Xác nhận
                   </button>
@@ -290,10 +290,10 @@ export default function HotelSearchWidget({
           {/* Box 1: Destination Group (Col 1 to 5) */}
           <div
             ref={destPickerRef}
-            className="lg:col-span-5 border border-slate-200 rounded-full bg-slate-50/70 hover:bg-white hover:border-[#005baa] transition flex items-center px-4 py-2 relative z-30"
+            className="lg:col-span-5 border border-slate-200 rounded-full bg-slate-50/70 hover:bg-white hover:border-brand-primary transition flex items-center px-4 py-2 relative z-30"
           >
             <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center shadow-xs text-slate-400 mr-2.5 flex-shrink-0">
-              <MapPin className="w-4 h-4 text-[#005baa]" />
+              <MapPin className="w-4 h-4 text-brand-primary" />
             </div>
             <div className="flex-1">
               <span className="block text-[11px] text-slate-500 font-medium">
@@ -304,7 +304,7 @@ export default function HotelSearchWidget({
                 value={destination}
                 onChange={(e) => setDestination(e.target.value)}
                 onFocus={() => setShowDestSuggestions(true)}
-                className="w-full bg-transparent p-0 text-sm font-bold text-[#005baa] border-none focus:ring-0 truncate placeholder-slate-400"
+                className="w-full bg-transparent p-0 text-sm font-bold text-brand-primary border-none focus:ring-0 truncate placeholder-slate-400"
                 placeholder="Nhập thành phố, khách sạn, điểm đến..."
               />
             </div>
@@ -339,7 +339,7 @@ export default function HotelSearchWidget({
                     className="w-full text-left px-4 py-2.5 hover:bg-blue-50/80 flex items-center justify-between text-xs transition cursor-pointer"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-7 h-7 rounded-lg bg-blue-50 text-[#005baa] flex items-center justify-center flex-shrink-0">
+                      <div className="w-7 h-7 rounded-lg bg-blue-50 text-brand-primary flex items-center justify-center flex-shrink-0">
                         <DynamicIcon name={dest.icon} className="w-3.5 h-3.5" />
                       </div>
                       <div>
@@ -361,9 +361,9 @@ export default function HotelSearchWidget({
           </div>
 
           {/* Box 2: Date Picker Group (Col 6 to 10) */}
-          <div className="lg:col-span-5 border border-slate-200 rounded-full bg-slate-50/70 hover:bg-white hover:border-[#005baa] transition flex items-center px-4 py-2 relative z-20">
+          <div className="lg:col-span-5 border border-slate-200 rounded-full bg-slate-50/70 hover:bg-white hover:border-brand-primary transition flex items-center px-4 py-2 relative z-20">
             <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center shadow-xs text-slate-400 mr-2.5 flex-shrink-0">
-              <CalendarDays className="w-4 h-4 text-[#005baa]" />
+              <CalendarDays className="w-4 h-4 text-brand-primary" />
             </div>
 
             {/* Nhận phòng */}
@@ -375,7 +375,7 @@ export default function HotelSearchWidget({
                 type="date"
                 value={checkIn}
                 onChange={(e) => setCheckIn(e.target.value)}
-                className="w-full bg-transparent p-0 text-sm font-bold text-[#005baa] border-none focus:ring-0 cursor-pointer"
+                className="w-full bg-transparent p-0 text-sm font-bold text-brand-primary border-none focus:ring-0 cursor-pointer"
               />
             </div>
 
@@ -391,7 +391,7 @@ export default function HotelSearchWidget({
                 type="date"
                 value={checkOut}
                 onChange={(e) => setCheckOut(e.target.value)}
-                className="w-full bg-transparent p-0 text-sm font-bold text-[#005baa] border-none focus:ring-0 cursor-pointer"
+                className="w-full bg-transparent p-0 text-sm font-bold text-brand-primary border-none focus:ring-0 cursor-pointer"
               />
             </div>
 
@@ -406,7 +406,7 @@ export default function HotelSearchWidget({
             <button
               type="button"
               onClick={handleSearchSubmit}
-              className="w-full h-[52px] bg-[#005baa] hover:bg-[#004888] active:scale-[0.99] text-white font-bold rounded-full shadow-lg shadow-blue-500/20 flex items-center justify-center gap-2 transition duration-200 text-sm tracking-wide"
+              className="w-full h-[52px] bg-brand-primary hover:bg-brand-primaryDark active:scale-[0.99] text-white font-bold rounded-full shadow-lg shadow-blue-500/20 flex items-center justify-center gap-2 transition duration-200 text-sm tracking-wide"
             >
               <Search className="w-4 h-4" />
               <span>Tìm kiếm</span>

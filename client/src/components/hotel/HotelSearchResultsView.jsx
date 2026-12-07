@@ -2,12 +2,11 @@ import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
+  ArrowRight,
   BedDouble,
   Check,
-  ChevronUp,
   Hotel,
   MapPin,
-  Phone,
   Search,
   SlidersHorizontal,
   Star,
@@ -29,6 +28,58 @@ const DESTINATION_HERO_IMAGES = {
   'Hạ Long': 'https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=800&q=80',
   'Sa Pa': 'https://images.unsplash.com/photo-1570789210967-2cac24afeb00?auto=format&fit=crop&w=800&q=80'
 };
+
+const TYPE_OPTIONS = [
+  { id: 'hotel', label: 'Khách sạn' },
+  { id: 'resort', label: 'Khu nghỉ dưỡng / Resort' },
+  { id: 'apartment', label: 'Căn hộ dịch vụ' },
+  { id: 'villa', label: 'Biệt thự / Villa' },
+];
+
+const PRICE_OPTIONS = [
+  { id: 'ALL', label: 'Tất cả mức giá' },
+  { id: 'UNDER_2M', label: 'Dưới 2 triệu' },
+  { id: '2M_35M', label: '2 – 3,5 triệu' },
+  { id: 'OVER_35M', label: 'Trên 3,5 triệu' },
+];
+
+const AMENITY_OPTIONS = ['Bữa sáng miễn phí', 'Hồ bơi ngoài trời', 'Giáp biển', 'Điều hòa', 'Spa cao cấp', 'Phòng gym'];
+
+const DEFAULT_TYPES = ['hotel', 'resort'];
+
+function FilterGroup({ title, children }) {
+  return (
+    <div className="border-t border-slate-200 py-5 first:border-t-0 first:pt-0">
+      <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500" style={{ fontFamily: 'inherit' }}>
+        {title}
+      </h3>
+      {children}
+    </div>
+  );
+}
+
+function CheckRow({ checked, onChange, label, count }) {
+  return (
+    <label className="group flex cursor-pointer items-center gap-3 py-1 text-sm text-slate-700 hover:text-slate-900">
+      <input type="checkbox" checked={checked} onChange={onChange} className="peer sr-only" />
+      <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded border border-slate-400 bg-white transition-colors peer-checked:border-bamboo-800 peer-checked:bg-bamboo-800 peer-focus-visible:ring-2 peer-focus-visible:ring-bamboo-600">
+        {checked && <Check className="h-3 w-3 text-cream" strokeWidth={3} />}
+      </span>
+      <span className="flex-1">{label}</span>
+      {count !== undefined && <span className="text-xs tabular-nums text-slate-400">{count}</span>}
+    </label>
+  );
+}
+
+function StarRow({ count, className = 'h-3 w-3' }) {
+  return (
+    <span className="inline-flex items-center gap-0.5" aria-label={`${count} sao`}>
+      {Array.from({ length: count }).map((_, i) => (
+        <Star key={i} className={`${className} fill-brand-gold text-brand-gold`} />
+      ))}
+    </span>
+  );
+}
 
 export default function HotelSearchResultsView({
   searchParams = {
@@ -56,10 +107,8 @@ export default function HotelSearchResultsView({
   const [selectedPriceRange, setSelectedPriceRange] = useState('ALL'); // 'ALL', 'UNDER_2M', '2M_35M', 'OVER_35M'
   const [selectedAmenities, setSelectedAmenities] = useState([]);
 
-  // Accordion open/close states
-  const [isTypeFilterOpen, setIsTypeFilterOpen] = useState(true);
-  const [isStarFilterOpen, setIsStarFilterOpen] = useState(true);
-  const [isPriceFilterOpen, setIsPriceFilterOpen] = useState(true);
+  // Bộ lọc trên mobile (ẩn/hiện)
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   // Modal Detail State
   const [selectedHotelDetail, setSelectedHotelDetail] = useState(null);
@@ -210,609 +259,482 @@ export default function HotelSearchResultsView({
   // Ảnh đại diện điểm đến
   const destHeroImg = DESTINATION_HERO_IMAGES[currentParams.destination] || 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80';
 
+
+  // Các bộ lọc đang áp dụng (hiển thị thành chip có thể bỏ nhanh)
+  const isDefaultTypes =
+    selectedTypes.length === DEFAULT_TYPES.length && DEFAULT_TYPES.every((t) => selectedTypes.includes(t));
+  const activeChips = [
+    ...(isDefaultTypes
+      ? []
+      : selectedTypes.map((t) => ({
+          key: `type-${t}`,
+          label: TYPE_OPTIONS.find((o) => o.id === t)?.label || t,
+          clear: () => toggleType(t),
+        }))),
+    ...selectedStars.map((s) => ({ key: `star-${s}`, label: `${s} sao`, clear: () => toggleStar(s) })),
+    ...(selectedPriceRange !== 'ALL'
+      ? [{
+          key: 'price',
+          label: PRICE_OPTIONS.find((o) => o.id === selectedPriceRange)?.label,
+          clear: () => setSelectedPriceRange('ALL'),
+        }]
+      : []),
+    ...selectedAmenities.map((a) => ({ key: `am-${a}`, label: a, clear: () => toggleAmenity(a) })),
+  ];
+
+  const hasDestination = currentParams.destination && currentParams.destination !== 'Tất cả';
+  const adults = currentParams.guests?.adults || 2;
+  const children = currentParams.guests?.children || 0;
+
   return (
-    <div className="bg-[#f8fafc] min-h-screen pb-16">
-      {/* 1. TOP BREADCRUMBS */}
-      <div className="bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-          <nav className="flex items-center gap-2 text-xs text-slate-500 font-medium">
-            <button
-              type="button"
-              onClick={onBackToHome}
-              className="hover:text-[#005baa] transition"
-            >
-              Du lịch
-            </button>
-            <span className="text-slate-300">/</span>
-            <button
-              type="button"
-              onClick={onReopenSearch}
-              className="hover:text-[#005baa] transition"
-            >
-              Khách sạn
-            </button>
-            <span className="text-slate-300">/</span>
-            <span className="text-slate-800 font-bold">
-              {currentParams.destination || 'Toàn quốc'}
-            </span>
-          </nav>
-        </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-        {/* INLINE EDIT SEARCH WIDGET (nếu bật chế độ chỉnh sửa) */}
-        {isEditingSearch && (
-          <div className="mb-6 animate-in fade-in duration-200">
-            <HotelSearchWidget
-              initialValues={currentParams}
-              onSearch={(newParams) => {
-                setCurrentParams(newParams);
-                setIsEditingSearch(false);
-              }}
-              standaloneHero={false}
-            />
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* ========================================================= */}
-          {/* CỘT TRÁI (SIDEBAR): ẢNH ĐIỂM ĐẾN + BỘ LỌC (Cols 1 - 3) */}
-          {/* ========================================================= */}
-          <div className="lg:col-span-3 space-y-4">
-            {/* Card 1: Ảnh đại diện Điểm đến (Destination Card) */}
-            <div className="relative rounded-2xl overflow-hidden shadow-md group">
-              <img
-                src={destHeroImg}
-                alt={currentParams.destination}
-                className="w-full h-44 object-cover group-hover:scale-105 transition duration-500"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex items-end p-4">
-                <span className="text-white font-extrabold text-base tracking-wider uppercase drop-shadow">
-                  {currentParams.destination || 'TOÀN QUỐC'}
+    <div className="min-h-screen bg-cream pb-20 text-slate-800">
+      {/* 1. Đầu trang */}
+      <div className="border-b border-slate-200">
+        <div className="container-page pt-8 pb-8 sm:pt-10">
+          <div className="grid items-end gap-8 lg:grid-cols-12">
+            <div className="lg:col-span-8">
+              <nav className="mb-4 flex items-center gap-2 text-xs text-slate-500" aria-label="Breadcrumb">
+                <button type="button" onClick={onBackToHome} className="transition-colors hover:text-bamboo-700">
+                  Trang chủ
+                </button>
+                <span className="text-slate-300">/</span>
+                <button type="button" onClick={onReopenSearch} className="transition-colors hover:text-bamboo-700">
+                  Khách sạn
+                </button>
+                <span className="text-slate-300">/</span>
+                <span className="text-slate-800">{hasDestination ? currentParams.destination : 'Toàn quốc'}</span>
+              </nav>
+              <p className="eyebrow mb-3">Khách sạn &amp; Resort</p>
+              <h1 className="font-display text-4xl leading-[1.05] text-slate-900 sm:text-5xl">
+                {loading ? (
+                  'Đang tìm nơi nghỉ…'
+                ) : (
+                  <>
+                    {filteredHotels.length} nơi nghỉ{' '}
+                    <em className="italic text-bamboo-700">
+                      {hasDestination ? `tại ${currentParams.destination}` : 'đang chờ bạn'}
+                    </em>
+                  </>
+                )}
+              </h1>
+              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-600">
+                <span>
+                  {formatDateDisplay(currentParams.checkIn)} <span className="text-slate-400">→</span>{' '}
+                  {formatDateDisplay(currentParams.checkOut)}
+                </span>
+                <span className="hidden h-1 w-1 rounded-full bg-slate-300 sm:block" />
+                <span>
+                  {adults} người lớn{children > 0 ? `, ${children} trẻ em` : ''}
+                </span>
+                <span className="hidden h-1 w-1 rounded-full bg-slate-300 sm:block" />
+                <span>{currentParams.rooms || 1} phòng</span>
+                <button
+                  type="button"
+                  onClick={() => setIsEditingSearch(!isEditingSearch)}
+                  aria-expanded={isEditingSearch}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-4 py-1.5 text-sm font-medium text-slate-800 transition-colors hover:border-bamboo-700 hover:text-bamboo-800"
+                >
+                  {isEditingSearch ? <X className="h-3.5 w-3.5" /> : <Search className="h-3.5 w-3.5" />}
+                  {isEditingSearch ? 'Đóng' : 'Đổi tìm kiếm'}
+                </button>
+              </div>
+            </div>
+            <div className="hidden lg:col-span-4 lg:block">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-3xl">
+                <img src={destHeroImg} alt={currentParams.destination || 'Điểm đến'} className="h-full w-full object-cover" />
+                <span className="absolute bottom-3 left-3 rounded-full bg-cream/90 px-3 py-1 text-xs font-medium text-slate-800 backdrop-blur">
+                  <MapPin className="mr-1 inline h-3 w-3 text-terracotta-600" />
+                  {hasDestination ? currentParams.destination : 'Toàn quốc'}
                 </span>
               </div>
             </div>
+          </div>
 
-            {/* Card 2: Bộ lọc (Filter Card) */}
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
-              {/* Filter Header */}
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <div className="flex items-center gap-2 text-slate-800 font-bold text-sm">
-                  <SlidersHorizontal className="w-4 h-4 text-slate-500" />
-                  <span>Bộ lọc</span>
-                </div>
+          {isEditingSearch && (
+            <div className="rise-in relative z-30 mt-8">
+              <HotelSearchWidget
+                initialValues={currentParams}
+                onSearch={(newParams) => {
+                  setCurrentParams(newParams);
+                  setIsEditingSearch(false);
+                }}
+                standaloneHero={false}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="container-page pt-8">
+        {/* 2. Thanh công cụ */}
+        <div className="mb-8 flex flex-col-reverse gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-h-[34px] flex-wrap items-center gap-2">
+            {activeChips.length === 0 ? (
+              <span className="text-sm text-slate-500">Khách sạn &amp; resort — mọi mức giá</span>
+            ) : (
+              <>
+                {activeChips.map((chip) => (
+                  <button
+                    key={chip.key}
+                    type="button"
+                    onClick={chip.clear}
+                    className="group inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white py-1 pl-3 pr-2 text-[13px] text-slate-800 transition-colors hover:border-terracotta-500"
+                    aria-label={`Bỏ lọc ${chip.label}`}
+                  >
+                    {chip.label}
+                    <X className="h-3.5 w-3.5 text-slate-400 group-hover:text-terracotta-600" />
+                  </button>
+                ))}
                 <button
                   type="button"
                   onClick={handleResetFilters}
-                  className="text-xs text-[#005baa] hover:underline font-semibold"
+                  className="ml-1 text-[13px] font-medium text-terracotta-700 underline-offset-4 hover:underline"
+                >
+                  Xoá tất cả
+                </button>
+              </>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between gap-3 lg:justify-end">
+            <button
+              type="button"
+              onClick={() => setShowMobileFilters((v) => !v)}
+              aria-expanded={showMobileFilters}
+              className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 lg:hidden"
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+              Bộ lọc{activeChips.length > 0 ? ` (${activeChips.length})` : ''}
+            </button>
+            <label className="flex min-w-0 items-center gap-2 text-sm text-slate-500">
+              <span className="hidden sm:inline">Sắp xếp</span>
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="min-w-0 max-w-full cursor-pointer rounded-full border border-slate-300 bg-white py-2 pl-4 pr-9 text-sm font-medium text-slate-800 focus:border-bamboo-700 focus:outline-none focus:ring-0"
+              >
+                <option value="match">Phù hợp nhất</option>
+                <option value="price_asc">Giá thấp đến cao</option>
+                <option value="price_desc">Giá cao đến thấp</option>
+                <option value="rating_desc">Đánh giá cao nhất</option>
+                <option value="stars_desc">Nhiều sao nhất</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div className="grid items-start gap-10 lg:grid-cols-12">
+          {/* 3. Sidebar bộ lọc */}
+          <aside className={`${showMobileFilters ? 'block' : 'hidden'} lg:block lg:sticky lg:top-32 lg:col-span-4 xl:col-span-3`}>
+            <div className="rounded-3xl border border-slate-200 bg-white p-6">
+              <div className="mb-5 flex items-center justify-between">
+                <span className="flex items-center gap-2 font-display text-xl text-slate-900">
+                  <SlidersHorizontal className="h-4 w-4 text-bamboo-700" />
+                  Bộ lọc
+                </span>
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="text-xs font-medium text-slate-500 transition-colors hover:text-terracotta-600"
                 >
                   Đặt lại
                 </button>
               </div>
 
-              {/* SECTION: Loại hình chỗ ở */}
-              <div className="py-4 border-b border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setIsTypeFilterOpen(!isTypeFilterOpen)}
-                  className="w-full flex items-center justify-between text-xs font-bold text-slate-800 mb-2.5"
-                >
-                  <span>Loại hình chỗ ở</span>
-                  <ChevronUp
-                    className={`w-3.5 h-3.5 text-slate-400 transition-transform ${
-                      !isTypeFilterOpen ? 'rotate-180' : ''
-                    }`}
+              <FilterGroup title="Loại hình chỗ ở">
+                {TYPE_OPTIONS.map((opt) => (
+                  <CheckRow
+                    key={opt.id}
+                    checked={selectedTypes.includes(opt.id)}
+                    onChange={() => toggleType(opt.id)}
+                    label={opt.label}
+                    count={typeCounts[opt.id]}
                   />
-                </button>
+                ))}
+              </FilterGroup>
 
-                {isTypeFilterOpen && (
-                  <div className="space-y-2 text-xs">
-                    <label className="flex items-center justify-between cursor-pointer group">
-                      <div className="flex items-center gap-2.5">
-                        <input
-                          type="checkbox"
-                          checked={selectedTypes.includes('hotel')}
-                          onChange={() => toggleType('hotel')}
-                          className="w-4 h-4 rounded text-[#005baa] focus:ring-[#005baa] border-slate-300"
-                        />
-                        <span className="text-slate-700 group-hover:text-slate-900 font-medium">
-                          Khách sạn
-                        </span>
-                      </div>
-                      <span className="text-slate-400 text-[11px] font-medium">
-                        {typeCounts.hotel}
-                      </span>
-                    </label>
+              <FilterGroup title="Hạng sao">
+                <div className="flex flex-wrap gap-2">
+                  {[5, 4, 3].map((star) => {
+                    const active = selectedStars.includes(star);
+                    return (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => toggleStar(star)}
+                        aria-pressed={active}
+                        className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-[13px] transition-colors ${
+                          active
+                            ? 'border-bamboo-800 bg-bamboo-800 text-cream'
+                            : 'border-slate-300 bg-white text-slate-700 hover:border-bamboo-700'
+                        }`}
+                      >
+                        {star}
+                        <Star className={`h-3 w-3 ${active ? 'fill-cream text-cream' : 'fill-brand-gold text-brand-gold'}`} />
+                      </button>
+                    );
+                  })}
+                </div>
+              </FilterGroup>
 
-                    <label className="flex items-center justify-between cursor-pointer group">
-                      <div className="flex items-center gap-2.5">
-                        <input
-                          type="checkbox"
-                          checked={selectedTypes.includes('resort')}
-                          onChange={() => toggleType('resort')}
-                          className="w-4 h-4 rounded text-[#005baa] focus:ring-[#005baa] border-slate-300"
-                        />
-                        <span className="text-slate-700 group-hover:text-slate-900 font-medium">
-                          Khu nghỉ dưỡng / Resort
-                        </span>
-                      </div>
-                      <span className="text-slate-400 text-[11px] font-medium">
-                        {typeCounts.resort}
-                      </span>
-                    </label>
+              <FilterGroup title="Giá mỗi đêm">
+                <div className="flex flex-wrap gap-2">
+                  {PRICE_OPTIONS.map((item) => {
+                    const active = selectedPriceRange === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setSelectedPriceRange(item.id)}
+                        aria-pressed={active}
+                        className={`rounded-full border px-3 py-1.5 text-[13px] transition-colors ${
+                          active
+                            ? 'border-bamboo-800 bg-bamboo-800 text-cream'
+                            : 'border-slate-300 bg-white text-slate-700 hover:border-bamboo-700'
+                        }`}
+                      >
+                        {item.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </FilterGroup>
 
-                    <label className="flex items-center justify-between cursor-pointer group">
-                      <div className="flex items-center gap-2.5">
-                        <input
-                          type="checkbox"
-                          checked={selectedTypes.includes('apartment')}
-                          onChange={() => toggleType('apartment')}
-                          className="w-4 h-4 rounded text-[#005baa] focus:ring-[#005baa] border-slate-300"
-                        />
-                        <span className="text-slate-700 group-hover:text-slate-900 font-medium">
-                          Căn hộ dịch vụ
-                        </span>
-                      </div>
-                      <span className="text-slate-400 text-[11px] font-medium">
-                        {typeCounts.apartment}
-                      </span>
-                    </label>
-
-                    <label className="flex items-center justify-between cursor-pointer group">
-                      <div className="flex items-center gap-2.5">
-                        <input
-                          type="checkbox"
-                          checked={selectedTypes.includes('villa')}
-                          onChange={() => toggleType('villa')}
-                          className="w-4 h-4 rounded text-[#005baa] focus:ring-[#005baa] border-slate-300"
-                        />
-                        <span className="text-slate-700 group-hover:text-slate-900 font-medium">
-                          Biệt thự / Villa
-                        </span>
-                      </div>
-                      <span className="text-slate-400 text-[11px] font-medium">
-                        {typeCounts.villa}
-                      </span>
-                    </label>
-                  </div>
-                )}
-              </div>
-
-              {/* SECTION: Hạng sao */}
-              <div className="py-4 border-b border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setIsStarFilterOpen(!isStarFilterOpen)}
-                  className="w-full flex items-center justify-between text-xs font-bold text-slate-800 mb-2.5"
-                >
-                  <span>Hạng sao</span>
-                  <ChevronUp
-                    className={`w-3.5 h-3.5 text-slate-400 transition-transform ${
-                      !isStarFilterOpen ? 'rotate-180' : ''
-                    }`}
+              <FilterGroup title="Tiện ích nổi bật">
+                {AMENITY_OPTIONS.map((amenity) => (
+                  <CheckRow
+                    key={amenity}
+                    checked={selectedAmenities.includes(amenity)}
+                    onChange={() => toggleAmenity(amenity)}
+                    label={amenity}
                   />
-                </button>
-
-                {isStarFilterOpen && (
-                  <div className="space-y-2 text-xs">
-                    {[5, 4, 3].map((star) => (
-                      <label key={star} className="flex items-center gap-2.5 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={selectedStars.includes(star)}
-                          onChange={() => toggleStar(star)}
-                          className="w-4 h-4 rounded text-[#005baa] focus:ring-[#005baa] border-slate-300"
-                        />
-                        <span className="flex items-center text-amber-400 gap-0.5">
-                          {Array.from({ length: star }).map((_, i) => (
-                            <Star key={i} className="w-3 h-3 fill-amber-400 text-amber-400" />
-                          ))}
-                        </span>
-                        <span className="text-slate-600 font-medium text-xs">
-                          ({star} sao)
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* SECTION: Khoảng giá */}
-              <div className="py-4 border-b border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setIsPriceFilterOpen(!isPriceFilterOpen)}
-                  className="w-full flex items-center justify-between text-xs font-bold text-slate-800 mb-2.5"
-                >
-                  <span>Khoảng giá mỗi đêm</span>
-                  <ChevronUp
-                    className={`w-3.5 h-3.5 text-slate-400 transition-transform ${
-                      !isPriceFilterOpen ? 'rotate-180' : ''
-                    }`}
-                  />
-                </button>
-
-                {isPriceFilterOpen && (
-                  <div className="space-y-2 text-xs">
-                    {[
-                      { id: 'ALL', label: 'Tất cả mức giá' },
-                      { id: 'UNDER_2M', label: 'Dưới 2,000,000₫' },
-                      { id: '2M_35M', label: '2,000,000₫ - 3,500,000₫' },
-                      { id: 'OVER_35M', label: 'Trên 3,500,000₫' }
-                    ].map((item) => (
-                      <label key={item.id} className="flex items-center gap-2.5 cursor-pointer">
-                        <input
-                          type="radio"
-                          name="hotelPriceRange"
-                          checked={selectedPriceRange === item.id}
-                          onChange={() => setSelectedPriceRange(item.id)}
-                          className="w-4 h-4 text-[#005baa] focus:ring-[#005baa] border-slate-300"
-                        />
-                        <span className="text-slate-700 font-medium">{item.label}</span>
-                      </label>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* SECTION: Tiện ích nổi bật */}
-              <div className="pt-4">
-                <span className="block text-xs font-bold text-slate-800 mb-2.5">
-                  Tiện ích nổi bật
-                </span>
-                <div className="space-y-2 text-xs">
-                  {['Bữa sáng miễn phí', 'Hồ bơi ngoài trời', 'Giáp biển', 'Điều hòa', 'Spa cao cấp', 'Phòng gym'].map((amenity) => (
-                    <label key={amenity} className="flex items-center gap-2.5 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={selectedAmenities.includes(amenity)}
-                        onChange={() => toggleAmenity(amenity)}
-                        className="w-4 h-4 rounded text-[#005baa] focus:ring-[#005baa] border-slate-300"
-                      />
-                      <span className="text-slate-700 font-medium">{amenity}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
+                ))}
+              </FilterGroup>
             </div>
-          </div>
+          </aside>
 
-          {/* ========================================================= */}
-          {/* CỘT PHẢI (MAIN CONTENT): BANNER TÓM TẮT + LIST (Cols 4 - 12) */}
-          {/* ========================================================= */}
-          <div className="lg:col-span-9 space-y-4">
-            {/* 1. TOP SUMMARY BANNER */}
-            <div
-              className="relative rounded-2xl overflow-hidden shadow-sm p-4 sm:p-5 flex items-center justify-between bg-cover bg-right"
-              style={{
-                backgroundColor: '#0a192f',
-                backgroundImage: `linear-gradient(to right, rgba(10, 25, 47, 0.95) 40%, rgba(10, 25, 47, 0.4) 100%), url('${destHeroImg}')`
-              }}
-            >
-              {/* White floating pill badge */}
-              <div className="bg-white/95 backdrop-blur-sm rounded-full py-2.5 px-4 sm:px-6 flex items-center gap-3.5 shadow-md border border-white/50 max-w-xl">
-                <div className="w-8 h-8 rounded-full bg-blue-50 text-[#005baa] flex items-center justify-center flex-shrink-0">
-                  <BedDouble className="w-4 h-4" />
-                </div>
-                <div>
-                  <h2 className="text-base font-extrabold text-slate-900 leading-tight">
-                    {currentParams.destination || 'Tất cả điểm đến'}
-                  </h2>
-                  <p className="text-xs text-slate-500 font-medium">
-                    {formatDateDisplay(currentParams.checkIn)} &gt;{' '}
-                    {formatDateDisplay(currentParams.checkOut)} |{' '}
-                    {currentParams.guests?.adults || 2} khách |{' '}
-                    {currentParams.rooms || 1} phòng
-                  </p>
-                </div>
-              </div>
-
-              {/* Nút Đổi tìm kiếm */}
-              <button
-                type="button"
-                onClick={() => setIsEditingSearch(!isEditingSearch)}
-                className="bg-white/90 hover:bg-white text-slate-800 text-xs font-bold px-4 py-2.5 rounded-full shadow-sm hover:shadow transition flex items-center gap-1.5"
-              >
-                <Search className="w-3.5 h-3.5 text-slate-500" />
-                <span>Đổi tìm kiếm</span>
-              </button>
-            </div>
-
-            {/* 2. HEADER KẾT QUẢ & SORTING */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-              <h3 className="text-sm font-bold text-slate-800">
-                Tất cả các <span className="font-extrabold text-[#005baa]">khách sạn &amp; resort:</span>{' '}
-                <span className="text-xs font-normal text-slate-500">
-                  ({loading ? 'Đang tải dữ liệu...' : `${filteredHotels.length} kết quả`})
-                </span>
-              </h3>
-
-              <div className="flex items-center gap-2 text-xs">
-                <span className="text-slate-500">Sắp xếp theo:</span>
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                  className="bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#005baa] focus:ring-0 focus:border-[#005baa] cursor-pointer"
-                >
-                  <option value="match">Khách sạn phù hợp nhất</option>
-                  <option value="price_asc">Giá từ thấp đến cao</option>
-                  <option value="price_desc">Giá từ cao đến thấp</option>
-                  <option value="rating_desc">Điểm đánh giá cao nhất</option>
-                  <option value="stars_desc">Nhiều sao nhất</option>
-                </select>
-              </div>
-            </div>
-
-            {/* ERROR MESSAGE IF ANY */}
+          {/* 4. Danh sách khách sạn */}
+          <div className="min-w-0 space-y-6 lg:col-span-8 xl:col-span-9">
             {error && (
-              <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl text-xs flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-red-500 shrink-0" />
+              <div className="flex items-center gap-3 rounded-2xl border border-terracotta-200 bg-terracotta-50 p-4 text-sm text-terracotta-800">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
                 <span>{error}</span>
-                <button
-                  type="button"
-                  onClick={fetchHotels}
-                  className="ml-auto underline font-bold"
-                >
+                <button type="button" onClick={fetchHotels} className="ml-auto font-medium underline underline-offset-4">
                   Thử lại
                 </button>
               </div>
             )}
 
-            {/* 3. DANH SÁCH HOTEL CARDS HOẶC LOADING SKELETON */}
-            <div className="space-y-4">
-              {/* SKELETON LOADING STATE */}
-              {loading && (
-                <div className="space-y-4">
-                  {[1, 2, 3].map((n) => (
-                    <div
-                      key={n}
-                      className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col md:flex-row gap-5 animate-pulse"
-                    >
-                      <div className="md:w-64 h-48 bg-slate-200 rounded-xl"></div>
-                      <div className="flex-1 space-y-3 py-2">
-                        <div className="h-5 bg-slate-200 rounded w-2/3"></div>
-                        <div className="h-3 bg-slate-200 rounded w-1/3"></div>
-                        <div className="h-4 bg-slate-100 rounded w-full"></div>
-                        <div className="h-4 bg-slate-100 rounded w-3/4"></div>
-                        <div className="pt-6 flex justify-between items-center">
-                          <div className="h-6 bg-slate-200 rounded w-28"></div>
-                          <div className="h-8 bg-slate-200 rounded-full w-28"></div>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* RENDER DỮ LIỆU THẬT */}
-              {!loading && filteredHotels.map((hotel) => (
-                <div
-                  key={hotel.id}
-                  className="bg-white rounded-2xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow overflow-hidden p-4 sm:p-5 flex flex-col md:flex-row gap-5"
-                >
-                  {/* Cột 1: Ảnh khách sạn + Sao vàng */}
-                  <Link
-                    to={`/hotels/${hotel.id}`}
-                    state={{ previewData: hotel }}
-                    className="md:w-64 flex-shrink-0 relative rounded-xl overflow-hidden h-48 md:h-auto block group"
-                  >
-                    <img
-                      src={hotel.image}
-                      alt={hotel.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      loading="lazy"
-                    />
-                    {/* Stars in ảnh */}
-                    <div className="absolute bottom-2 left-2 bg-black/60 backdrop-blur-xs px-2 py-0.5 rounded text-amber-400 flex items-center gap-0.5">
-                      {Array.from({ length: hotel.stars || 4 }).map((_, i) => (
-                        <Star key={i} className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
-                      ))}
-                    </div>
-                  </Link>
-
-                  {/* Cột 2: Thông tin chi tiết */}
-                  <div className="flex-1 flex flex-col justify-between">
-                    <div>
-                      {/* Tiêu đề & Đánh giá badge */}
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <Link
-                            to={`/hotels/${hotel.id}`}
-                            state={{ previewData: hotel }}
-                            className="inline-block"
-                          >
-                            <h4 className="text-base font-bold text-slate-900 hover:text-[#005baa] cursor-pointer transition">
-                              {hotel.name}
-                            </h4>
-                          </Link>
-                          <p className="text-xs text-slate-500 flex items-center gap-1.5 mt-1">
-                            <MapPin className="w-3.5 h-3.5 text-[#005baa] shrink-0" />
-                            <span>{hotel.shortAddress || hotel.city}</span>
-                            <span className="text-slate-300">•</span>
-                            <span className="text-slate-400 text-[11px] truncate max-w-xs">
-                              {hotel.address}
-                            </span>
-                          </p>
-                        </div>
-
-                        {/* Rating Badge */}
-                        <div className="flex items-center gap-1.5 flex-shrink-0">
-                          <span className="w-8 h-8 rounded-lg bg-[#005baa] text-white font-extrabold text-xs flex items-center justify-center">
-                            {hotel.rating}
-                          </span>
-                          <span className="text-xs font-bold text-[#005baa] hidden sm:inline">
-                            {hotel.ratingText}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Tiện ích Badges (Tags) */}
-                      <div className="flex flex-wrap items-center gap-1.5 mt-3">
-                        {(hotel.tags || ['Bữa sáng miễn phí', 'Điều hòa', 'Wifi miễn phí']).map((tag, idx) => (
-                          <span
-                            key={idx}
-                            className={`text-[11px] font-medium px-2.5 py-1 rounded-md ${
-                              tag.startsWith('+')
-                                ? 'bg-slate-700 text-white font-bold'
-                                : 'bg-slate-100 text-slate-600'
-                            }`}
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-
-                      <p className="text-xs text-slate-500 mt-2.5 line-clamp-2">
-                        {hotel.description}
-                      </p>
-                    </div>
-
-                    {/* Hàng Giá & Nút Chọn phòng */}
-                    <div className="flex items-end justify-between pt-4 mt-3 border-t border-slate-100">
-                      <div>
-                        <span className="text-xs text-slate-400 block font-medium">Giá từ:</span>
-                        <div className="flex items-baseline gap-1">
-                          <span className="text-lg font-black text-red-600">
-                            {hotel.pricePerNight?.toLocaleString('vi-VN')}₫
-                          </span>
-                          <span className="text-xs font-semibold text-slate-500">/ đêm</span>
-                        </div>
-                        <span className="text-[10px] text-slate-400 block">
-                          (Giá chưa bao gồm thuế và phí)
-                        </span>
-                      </div>
-
-                      {/* Nút Xem chi tiết */}
-                      <button
-                        type="button"
-                        onClick={() => setSelectedHotelDetail(hotel)}
-                        className="bg-[#f59e0b] hover:bg-[#d97706] active:scale-[0.98] text-slate-900 font-bold text-xs px-5 py-2.5 rounded-full shadow transition"
-                      >
-                        Xem chi tiết
-                      </button>
+            {loading &&
+              [1, 2, 3].map((n) => (
+                <div key={n} className="flex animate-pulse flex-col gap-6 rounded-3xl border border-slate-200 bg-white p-4 md:flex-row">
+                  <div className="h-52 rounded-2xl bg-slate-200 md:w-72" />
+                  <div className="flex-1 space-y-3 py-2">
+                    <div className="h-3 w-1/4 rounded bg-slate-200" />
+                    <div className="h-6 w-2/3 rounded bg-slate-200" />
+                    <div className="h-3 w-1/3 rounded bg-slate-100" />
+                    <div className="h-3 w-full rounded bg-slate-100" />
+                    <div className="flex items-center justify-between pt-6">
+                      <div className="h-7 w-32 rounded bg-slate-200" />
+                      <div className="h-10 w-32 rounded-full bg-slate-200" />
                     </div>
                   </div>
                 </div>
               ))}
 
-              {/* EMPTY STATE */}
-              {!loading && filteredHotels.length === 0 && (
-                <div className="bg-white rounded-2xl p-12 text-center border border-slate-200">
-                  <Hotel className="w-10 h-10 text-slate-300 mb-3 mx-auto" />
-                  <p className="font-bold text-slate-700 text-sm">
-                    Không tìm thấy khách sạn hoặc resort nào tại &quot;{currentParams.destination}&quot;
-                  </p>
-                  <p className="text-xs text-slate-400 mt-1">
-                    Vui lòng thử chọn địa điểm khác (Vũng Tàu, Đà Nẵng, Phú Quốc, Nha Trang, Đà Lạt...) hoặc bấm &quot;Đặt lại&quot; bộ lọc.
-                  </p>
-                  <div className="flex justify-center gap-3 mt-4">
-                    <button
-                      type="button"
-                      onClick={handleResetFilters}
-                      className="px-4 py-2 bg-slate-100 text-slate-700 rounded-full text-xs font-bold hover:bg-slate-200"
-                    >
-                      Đặt lại bộ lọc
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCurrentParams(prev => ({ ...prev, destination: 'Vũng Tàu' }));
-                        handleResetFilters();
-                      }}
-                      className="px-4 py-2 bg-[#005baa] text-white rounded-full text-xs font-bold hover:bg-[#004888]"
-                    >
-                      Xem khách sạn tại Vũng Tàu
-                    </button>
+            {!loading &&
+              filteredHotels.map((hotel) => (
+                <article
+                  key={hotel.id}
+                  className="group flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white transition-shadow hover:shadow-lg md:flex-row"
+                >
+                  <Link
+                    to={`/hotels/${hotel.id}`}
+                    state={{ previewData: hotel }}
+                    className="img-zoom relative block aspect-[4/3] shrink-0 overflow-hidden md:aspect-auto md:w-72 lg:w-80"
+                  >
+                    <img src={hotel.image} alt={hotel.name} className="h-full w-full object-cover" loading="lazy" />
+                    <span className="absolute left-3 top-3 rounded-full bg-cream/95 px-2.5 py-1 backdrop-blur">
+                      <StarRow count={hotel.stars || 4} />
+                    </span>
+                  </Link>
+
+                  <div className="flex min-w-0 flex-1 flex-col p-5 sm:p-6">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <p className="eyebrow mb-1.5 !text-[10px]">
+                          {TYPE_OPTIONS.find((o) => o.id === (hotel.type || 'hotel').toLowerCase())?.label || 'Khách sạn'}
+                        </p>
+                        <Link to={`/hotels/${hotel.id}`} state={{ previewData: hotel }}>
+                          <h2 className="font-display text-2xl leading-tight text-slate-900 transition-colors hover:text-bamboo-700">
+                            {hotel.name}
+                          </h2>
+                        </Link>
+                        <p className="mt-1.5 flex items-center gap-1.5 text-sm text-slate-500">
+                          <MapPin className="h-3.5 w-3.5 shrink-0 text-terracotta-600" />
+                          <span className="truncate">{hotel.address || hotel.shortAddress || hotel.city}</span>
+                        </p>
+                      </div>
+                      {hotel.rating && (
+                        <div className="shrink-0 text-right">
+                          <span className="inline-flex h-10 min-w-[2.5rem] items-center justify-center rounded-xl bg-bamboo-800 px-2 font-display text-lg text-cream">
+                            {hotel.rating}
+                          </span>
+                          {hotel.ratingText && (
+                            <span className="mt-1 hidden text-xs text-slate-500 sm:block">{hotel.ratingText}</span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mt-4 flex flex-wrap gap-1.5">
+                      {(hotel.tags || hotel.amenities || []).slice(0, 4).map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded-full border border-slate-200 bg-cream px-2.5 py-1 text-xs text-slate-600"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+
+                    {hotel.description && (
+                      <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-slate-500">{hotel.description}</p>
+                    )}
+
+                    <div className="mt-auto flex flex-wrap items-end justify-between gap-4 border-t border-slate-200 pt-5">
+                      <div>
+                        <span className="block text-xs text-slate-500">Giá mỗi đêm từ</span>
+                        <span className="font-display text-2xl text-slate-900">
+                          {hotel.pricePerNight?.toLocaleString('vi-VN')}₫
+                        </span>
+                        <span className="block text-[11px] text-slate-400">Chưa gồm thuế và phí</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Link
+                          to={`/hotels/${hotel.id}`}
+                          state={{ previewData: hotel }}
+                          className="rounded-full px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:text-bamboo-800"
+                        >
+                          Chi tiết
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedHotelDetail(hotel)}
+                          className="inline-flex items-center gap-2 rounded-full bg-bamboo-800 py-2 pl-5 pr-2 text-sm font-medium text-cream transition-colors hover:bg-bamboo-900"
+                        >
+                          Chọn phòng
+                          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-terracotta-600">
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </span>
+                        </button>
+                      </div>
+                    </div>
                   </div>
+                </article>
+              ))}
+
+            {!loading && filteredHotels.length === 0 && (
+              <div className="rounded-3xl border border-dashed border-slate-300 bg-white/60 px-6 py-16 text-center">
+                <Hotel className="mx-auto mb-4 h-10 w-10 text-slate-300" />
+                <p className="font-display text-2xl text-slate-900">Chưa có nơi nghỉ phù hợp</p>
+                <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
+                  Không tìm thấy khách sạn hoặc resort nào{hasDestination ? ` tại “${currentParams.destination}”` : ''}. Hãy
+                  thử nới bộ lọc hoặc chọn điểm đến khác như Vũng Tàu, Đà Nẵng, Phú Quốc.
+                </p>
+                <div className="mt-6 flex flex-wrap justify-center gap-3">
+                  <button type="button" onClick={handleResetFilters} className="btn-ghost">
+                    Đặt lại bộ lọc
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCurrentParams((prev) => ({ ...prev, destination: 'Vũng Tàu' }));
+                      handleResetFilters();
+                    }}
+                    className="btn-primary"
+                  >
+                    Xem khách sạn tại Vũng Tàu
+                  </button>
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
 
-      {/* FLOATING CALL BUTTON */}
-      <a
-        href="tel:1800646888"
-        className="fixed bottom-6 left-6 w-12 h-12 rounded-full bg-[#005baa] hover:bg-[#004888] text-white flex items-center justify-center shadow-2xl hover:scale-110 transition-transform z-40"
-        title="Tổng đài hỗ trợ 24/7: 1800 646 888"
-      >
-        <Phone className="w-5 h-5" />
-      </a>
-
-      {/* MODAL CHI TIẾT KHÁCH SẠN & ĐẶT PHÒNG */}
+      {/* 5. Hộp chọn phòng */}
       {selectedHotelDetail && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200 relative my-8">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-brand-ink/60 p-4 backdrop-blur-sm"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSelectedHotelDetail(null);
+          }}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Chọn phòng tại ${selectedHotelDetail.name}`}
+        >
+          <div className="rise-in relative my-8 w-full max-w-3xl overflow-hidden rounded-3xl bg-cream shadow-2xl">
             <button
               type="button"
               onClick={() => setSelectedHotelDetail(null)}
-              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center"
+              className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-slate-600 transition-colors hover:text-slate-900"
               aria-label="Đóng"
             >
-              <X className="w-4 h-4" />
+              <X className="h-4 w-4" />
             </button>
 
-            {/* Header Modal */}
-            <div className="flex items-start gap-4 pb-4 border-b border-slate-100">
+            <div className="flex flex-col gap-5 border-b border-slate-200 bg-white p-6 sm:flex-row sm:items-center">
               <img
                 src={selectedHotelDetail.image}
                 alt={selectedHotelDetail.name}
-                className="w-24 h-24 rounded-xl object-cover"
+                className="h-28 w-full rounded-2xl object-cover sm:w-36"
               />
-              <div>
-                <span className="text-[10px] uppercase font-bold text-[#005baa] bg-blue-50 px-2 py-0.5 rounded-full">
-                  {selectedHotelDetail.stars} Sao Quốc Tế
-                </span>
-                <h3 className="text-lg font-bold text-slate-900 mt-1">
-                  {selectedHotelDetail.name}
-                </h3>
-                <p className="text-xs text-slate-500 flex items-center gap-1 mt-1">
-                  <MapPin className="w-3.5 h-3.5 text-[#005baa] shrink-0" />
-                  {selectedHotelDetail.address}
+              <div className="min-w-0 pr-8">
+                <StarRow count={selectedHotelDetail.stars || 4} />
+                <h3 className="mt-1.5 font-display text-2xl leading-tight text-slate-900">{selectedHotelDetail.name}</h3>
+                <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-500">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-terracotta-600" />
+                  <span className="truncate">{selectedHotelDetail.address}</span>
                 </p>
-                <div className="flex items-center gap-2 mt-2">
-                  <span className="text-xs font-bold text-white bg-[#005baa] px-2 py-0.5 rounded">
-                    {selectedHotelDetail.rating} / 10
-                  </span>
-                  <span className="text-xs text-slate-600 font-semibold">
-                    {selectedHotelDetail.ratingText} ({selectedHotelDetail.reviewsCount} đánh giá)
-                  </span>
-                </div>
+                {selectedHotelDetail.rating && (
+                  <p className="mt-2 text-sm text-slate-600">
+                    <span className="mr-2 rounded-md bg-bamboo-800 px-2 py-0.5 font-medium text-cream">
+                      {selectedHotelDetail.rating}
+                    </span>
+                    {selectedHotelDetail.ratingText}
+                    {selectedHotelDetail.reviewsCount ? ` · ${selectedHotelDetail.reviewsCount} đánh giá` : ''}
+                  </p>
+                )}
               </div>
             </div>
 
-            {/* Danh sách các phòng trống (Rooms Available) */}
-            <div className="py-4">
-              <h4 className="text-sm font-bold text-slate-800 mb-3">
-                Chọn phòng phù hợp ({currentParams.nights} đêm, {currentParams.guests?.adults || 2} khách):
+            <div className="p-6">
+              <p className="eyebrow mb-1">Hạng phòng</p>
+              <h4 className="font-display text-xl text-slate-900">
+                Chọn phòng cho {currentParams.nights || 1} đêm, {adults} khách
               </h4>
-              <div className="space-y-3">
+              <div className="mt-4 divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
                 {(selectedHotelDetail.roomsAvailable || []).map((room) => (
-                  <div
-                    key={room.id}
-                    className="border border-slate-200 rounded-xl p-3.5 hover:border-[#005baa] transition flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-slate-50/50"
-                  >
+                  <div key={room.id} className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                      <p className="font-bold text-slate-900 text-sm">{room.name}</p>
-                      <p className="text-xs text-slate-500 mt-0.5 flex items-center flex-wrap gap-x-2">
+                      <p className="font-display text-lg text-slate-900">{room.name}</p>
+                      <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
                         <span className="inline-flex items-center gap-1">
-                          <BedDouble className="w-3.5 h-3.5 text-slate-400" /> {room.bed}
+                          <BedDouble className="h-3.5 w-3.5" /> {room.bed}
                         </span>
-                        <span className="text-slate-300">•</span>
                         <span className="inline-flex items-center gap-1">
-                          <User className="w-3.5 h-3.5 text-slate-400" /> {room.capacity}
+                          <User className="h-3.5 w-3.5" /> {room.capacity}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-bamboo-700">
+                          <Check className="h-3.5 w-3.5" /> Huỷ miễn phí trước 24h
                         </span>
                       </p>
-                      <span className="inline-block mt-1 text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded font-medium">
-                        ✓ Miễn phí hủy phòng trước 24h
-                      </span>
                     </div>
-
-                    <div className="text-left sm:text-right w-full sm:w-auto flex sm:flex-col items-center sm:items-end justify-between">
-                      <p className="text-base font-extrabold text-red-600">
-                        {room.price?.toLocaleString('vi-VN')}₫
-                        <span className="text-xs text-slate-400 font-normal"> / đêm</span>
+                    <div className="flex items-center justify-between gap-4 sm:justify-end">
+                      <p className="text-right">
+                        <span className="font-display text-xl text-slate-900">{room.price?.toLocaleString('vi-VN')}₫</span>
+                        <span className="block text-[11px] text-slate-400">mỗi đêm</span>
                       </p>
                       <button
                         type="button"
@@ -835,30 +757,34 @@ export default function HotelSearchResultsView({
                           setSelectedHotelDetail(null);
                           if (onBookHotel) onBookHotel(hotelBooking);
                         }}
-                        className="mt-1.5 px-4 py-2 bg-[#005baa] hover:bg-[#004888] text-white text-xs font-bold rounded-lg shadow-sm"
+                        className="shrink-0 rounded-full bg-bamboo-800 px-5 py-2.5 text-sm font-medium text-cream transition-colors hover:bg-bamboo-900"
                       >
                         Đặt phòng này
                       </button>
                     </div>
                   </div>
                 ))}
+                {(selectedHotelDetail.roomsAvailable || []).length === 0 && (
+                  <p className="p-4 text-sm text-slate-500">Khách sạn tạm hết phòng trống cho ngày đã chọn.</p>
+                )}
               </div>
-            </div>
 
-            {/* Tiện ích khách sạn */}
-            <div className="border-t border-slate-100 pt-3">
-              <p className="text-xs font-bold text-slate-700 mb-2">Tiện ích bao gồm:</p>
-              <div className="flex flex-wrap gap-2">
-                {(selectedHotelDetail.amenities || []).map((amenity, i) => (
-                  <span
-                    key={i}
-                    className="text-xs text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full flex items-center gap-1"
-                  >
-                    <Check className="w-3 h-3 text-emerald-600" />
-                    {amenity}
-                  </span>
-                ))}
-              </div>
+              {(selectedHotelDetail.amenities || []).length > 0 && (
+                <div className="mt-6">
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Tiện ích bao gồm</p>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedHotelDetail.amenities.map((amenity) => (
+                      <span
+                        key={amenity}
+                        className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-600"
+                      >
+                        <Check className="h-3 w-3 text-bamboo-700" />
+                        {amenity}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>

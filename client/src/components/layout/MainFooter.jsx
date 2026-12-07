@@ -1,223 +1,126 @@
 import React from "react";
-import { Mail, MapPin, Phone, PhoneCall, ShieldCheck } from "lucide-react";
+import { Mail, MapPin, PhoneCall } from "lucide-react";
 import { BrandLogo } from "./LucideIcon";
+import BrandMark from "./BrandMark";
 
-export default function MainFooter({ onNavigateAdmin }) {
+const LINK_GROUPS = [
+  {
+    title: "Khám phá",
+    links: ["Về chúng tôi", "Cẩm nang du lịch Việt", "Tạp chí du lịch", "Tin tức", "Trợ giúp & Hỏi đáp"],
+  },
+  {
+    title: "Chính sách",
+    links: [
+      "Chính sách riêng tư",
+      "Thoả thuận sử dụng",
+      "Bảo vệ dữ liệu cá nhân",
+      "Quy chế hoạt động",
+      "Giải quyết khiếu nại",
+    ],
+  },
+];
+
+const SOCIALS = [
+  { brand: "facebook", label: "Facebook" },
+  { brand: "instagram", label: "Instagram" },
+  { brand: "youtube", label: "YouTube" },
+  { brand: "tiktok", label: "TikTok" },
+];
+
+const PAYMENTS = ["VISA", "Mastercard", "JCB", "PayOS", "MoMo", "ZaloPay"];
+
+export default function MainFooter() {
   return (
-    <footer
-      className="bg-white border-t border-slate-200 pt-12 pb-8 text-slate-600"
-      data-purpose="page-footer"
-    >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Footer Columns */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 mb-12">
-          {/* Col 1 & 2: Contact Info */}
-          <div className="lg:col-span-2 space-y-3">
-            <div className="flex items-center gap-2 mb-2">
-              <span className="text-2xl font-black text-brand-blue">
-                BambooTravel
-              </span>
-            </div>
-            <p className="font-bold text-slate-800 text-sm">
-              Công Ty Cổ Phần Du Lịch & Lữ Hành BambooTravel
-            </p>
-            <p className="text-xs flex items-start gap-2">
-              <MapPin className="w-3.5 h-3.5 text-brand-red mt-0.5 shrink-0" />
-              <span>190 Pasteur, Phường Xuân Hoà, Quận 3, TP.HCM</span>
-            </p>
-            <p className="text-xs flex items-center gap-2">
-              <Mail className="w-3.5 h-3.5 text-brand-blue shrink-0" />
-              <a
-                className="hover:underline"
-                href="mailto:contact@bambootravel.vn"
-              >
-                contact@bambootravel.vn
-              </a>
-            </p>
+    <footer className="grain relative bg-brand-ink text-cream/75" data-purpose="page-footer">
+      <div className="container-page relative">
+        {/* Tagline lớn */}
+        <div className="flex flex-col gap-8 border-b border-cream/10 py-16 lg:flex-row lg:items-end lg:justify-between lg:py-20">
+          <p className="max-w-3xl font-display text-4xl leading-[1.05] text-cream sm:text-5xl lg:text-6xl">
+            Đi để thấy Việt Nam <em className="italic text-terracotta-300">đẹp</em> theo cách rất riêng.
+          </p>
+          <a
+            href="tel:1800646888"
+            className="group inline-flex shrink-0 items-center gap-4 self-start rounded-full border border-cream/20 py-2 pl-2 pr-6 transition-colors hover:border-cream/60 lg:self-auto"
+          >
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-terracotta-600 text-white">
+              <PhoneCall className="h-5 w-5" />
+            </span>
+            <span>
+              <span className="block text-[10px] uppercase tracking-eyebrow text-cream/50">Tổng đài miễn phí</span>
+              <span className="block font-display text-xl text-cream">1800 646 888</span>
+            </span>
+          </a>
+        </div>
 
-            <div className="pt-2">
-              <span className="text-xs font-bold text-slate-700 block mb-2">
-                Theo dõi chúng tôi trên:
-              </span>
-              <div className="flex items-center gap-2 text-slate-500">
-                <a
-                  className="w-8 h-8 rounded-full bg-slate-100 hover:bg-brand-blue hover:text-white flex items-center justify-center transition"
-                  href="#"
-                  aria-label="Facebook"
-                >
-                  <BrandLogo brand="facebook" className="w-3.5 h-3.5" />
-                </a>
-                <a
-                  className="w-8 h-8 rounded-full bg-slate-100 hover:bg-brand-blue hover:text-white flex items-center justify-center transition"
-                  href="#"
-                  aria-label="Instagram"
-                >
-                  <BrandLogo brand="instagram" className="w-3.5 h-3.5" />
-                </a>
-                <a
-                  className="w-8 h-8 rounded-full bg-slate-100 hover:bg-brand-blue hover:text-white flex items-center justify-center transition"
-                  href="#"
-                  aria-label="YouTube"
-                >
-                  <BrandLogo brand="youtube" className="w-3.5 h-3.5" />
-                </a>
-                <a
-                  className="w-8 h-8 rounded-full bg-slate-100 hover:bg-brand-blue hover:text-white flex items-center justify-center transition"
-                  href="#"
-                  aria-label="TikTok"
-                >
-                  <BrandLogo brand="tiktok" className="w-3.5 h-3.5" />
-                </a>
-                <a
-                  className="w-8 h-8 rounded-full bg-slate-100 hover:bg-brand-blue hover:text-white flex items-center justify-center transition"
-                  href="#"
-                  aria-label="Hotline"
-                >
-                  <Phone className="w-3.5 h-3.5" />
-                </a>
-              </div>
-            </div>
-
-            {/* Hotline Callout */}
-            <div className="inline-flex items-center gap-3 bg-red-50 border border-red-200 text-brand-red px-4 py-2.5 rounded-2xl mt-2">
-              <PhoneCall className="w-5 h-5 shrink-0" />
-              <div>
-                <div className="text-[10px] uppercase font-bold text-slate-500 leading-none">
-                  Tổng đài miễn phí 24/7
-                </div>
-                <div className="text-lg font-black text-brand-red leading-tight">
-                  1800 646 888
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Col 3: Information Links */}
-          <div>
-            <h4 className="font-bold text-slate-900 text-sm uppercase tracking-wider mb-4">
-              THÔNG TIN
-            </h4>
-            <ul className="space-y-2 text-xs">
-              <li>
-                <a className="hover:text-brand-blue transition" href="#">
-                  Về chúng tôi
-                </a>
+        <div className="grid gap-12 py-14 md:grid-cols-2 lg:grid-cols-12">
+          <div className="space-y-5 lg:col-span-5">
+            <BrandMark tone="light" />
+            <p className="max-w-sm text-sm leading-relaxed">Công ty Cổ phần Du lịch &amp; Lữ hành BambooTravel</p>
+            <ul className="space-y-2.5 text-sm">
+              <li className="flex items-start gap-2.5">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-terracotta-300" />
+                190 Pasteur, Phường Xuân Hoà, Quận 3, TP.HCM
               </li>
-              <li>
-                <a className="hover:text-brand-blue transition" href="#">
-                  Cẩm nang du lịch Việt
-                </a>
-              </li>
-              <li>
-                <a className="hover:text-brand-blue transition" href="#">
-                  Tạp chí du lịch
-                </a>
-              </li>
-              <li>
-                <a className="hover:text-brand-blue transition" href="#">
-                  Tin tức
-                </a>
-              </li>
-              <li>
-                <a className="hover:text-brand-blue transition" href="#">
-                  Sơ đồ trang
-                </a>
-              </li>
-              <li>
-                <a className="hover:text-brand-blue transition" href="#">
-                  Trợ giúp & Hỏi đáp
+              <li className="flex items-center gap-2.5">
+                <Mail className="h-4 w-4 shrink-0 text-terracotta-300" />
+                <a className="hover:text-cream" href="mailto:contact@bambootravel.vn">
+                  contact@bambootravel.vn
                 </a>
               </li>
             </ul>
+            <div className="flex gap-2 pt-2">
+              {SOCIALS.map(({ brand, label }) => (
+                <a
+                  key={brand}
+                  href="#"
+                  aria-label={label}
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-cream/15 text-cream/80 transition-colors hover:border-cream hover:bg-cream hover:text-brand-ink"
+                >
+                  <BrandLogo brand={brand} className="h-3.5 w-3.5" />
+                </a>
+              ))}
+            </div>
           </div>
 
-          {/* Col 4: Terms & Policies */}
-          <div>
-            <h4 className="font-bold text-slate-900 text-sm uppercase tracking-wider mb-4">
-              ĐIỀU KIỆN & ĐIỀU KHOẢN
-            </h4>
-            <ul className="space-y-2 text-xs">
-              <li>
-                <a className="hover:text-brand-blue transition" href="#">
-                  Chính sách riêng tư
-                </a>
-              </li>
-              <li>
-                <a className="hover:text-brand-blue transition" href="#">
-                  Thỏa thuận sử dụng
-                </a>
-              </li>
-              <li>
-                <a className="hover:text-brand-blue transition" href="#">
-                  Chính sách bảo vệ dữ liệu cá nhân
-                </a>
-              </li>
-              <li>
-                <a className="hover:text-brand-blue transition" href="#">
-                  Quy chế hoạt động
-                </a>
-              </li>
-              <li>
-                <a className="hover:text-brand-blue transition" href="#">
-                  Giải quyết khiếu nại
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          {/* Col 5: Certifications & Payments */}
-          <div>
-            <h4 className="font-bold text-slate-900 text-sm uppercase tracking-wider mb-4">
-              CHỨNG NHẬN
-            </h4>
-            <div className="flex items-center gap-2 mb-6">
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 border border-blue-200 text-brand-blue text-[10px] font-bold rounded">
-                <ShieldCheck className="w-3 h-3 shrink-0" />
-                <span>ĐÃ THÔNG BÁO BỘ CÔNG THƯƠNG</span>
-              </span>
-              <span className="inline-block px-2.5 py-1 bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold rounded">
-                BẢN QUYỀN SỐ ĐƯỢC BẢO VỆ
-              </span>
+          {LINK_GROUPS.map((group) => (
+            <div key={group.title} className="lg:col-span-2">
+              <h4 className="mb-5 text-[11px] font-semibold uppercase tracking-eyebrow text-cream/45">{group.title}</h4>
+              <ul className="space-y-3 text-sm">
+                {group.links.map((link) => (
+                  <li key={link}>
+                    <a href="#" className="transition-colors hover:text-cream">
+                      {link}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
+          ))}
 
-            <h4 className="font-bold text-slate-900 text-sm uppercase tracking-wider mb-3">
-              CHẤP NHẬN THANH TOÁN
-            </h4>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="w-10 h-6 bg-slate-100 border border-slate-200 rounded flex items-center justify-center text-[10px] font-bold text-blue-700">
-                VISA
-              </span>
-              <span className="w-10 h-6 bg-slate-100 border border-slate-200 rounded flex items-center justify-center text-[10px] font-bold text-red-600">
-                MC
-              </span>
-              <span className="w-10 h-6 bg-slate-100 border border-slate-200 rounded flex items-center justify-center text-[10px] font-bold text-emerald-700">
-                JCB
-              </span>
-              <span className="w-12 h-6 bg-slate-100 border border-slate-200 rounded flex items-center justify-center text-[10px] font-bold text-[#005baa]">
-                PAYOS
-              </span>
-              <span className="w-10 h-6 bg-slate-100 border border-slate-200 rounded flex items-center justify-center text-[10px] font-bold text-pink-600">
-                MOMO
-              </span>
-              <span className="w-10 h-6 bg-slate-100 border border-slate-200 rounded flex items-center justify-center text-[10px] font-bold text-blue-500">
-                ZALOPAY
-              </span>
+          <div className="lg:col-span-3">
+            <h4 className="mb-5 text-[11px] font-semibold uppercase tracking-eyebrow text-cream/45">Thanh toán</h4>
+            <div className="flex flex-wrap gap-2">
+              {PAYMENTS.map((p) => (
+                <span
+                  key={p}
+                  className="rounded-md border border-cream/15 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-cream/80"
+                >
+                  {p}
+                </span>
+              ))}
             </div>
+            <h4 className="mb-4 mt-8 text-[11px] font-semibold uppercase tracking-eyebrow text-cream/45">Chứng nhận</h4>
+            <p className="text-sm">Đã thông báo Bộ Công Thương</p>
           </div>
         </div>
 
-        {/* Bottom Copyright */}
-        <div className="border-t border-slate-100 pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-400 text-center md:text-left">
-          <p>
-            © 2026 Bản quyền thuộc về BambooTravel - Nền tảng du lịch hàng đầu
-            Việt Nam. Thiết kế chuẩn giao diện BambooTravel
-          </p>
-          <div className="flex items-center gap-4">
-            <a className="hover:underline" href="#">
+        <div className="flex flex-col items-center justify-between gap-3 border-t border-cream/10 py-7 text-xs text-cream/45 md:flex-row">
+          <p>© 2026 BambooTravel. Bảo lưu mọi quyền.</p>
+          <div className="flex gap-5">
+            <a href="#" className="hover:text-cream">
               Điều khoản dịch vụ
             </a>
-            <span>•</span>
-            <a className="hover:underline" href="#">
+            <a href="#" className="hover:text-cream">
               Bảo mật thông tin
             </a>
           </div>

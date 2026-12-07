@@ -566,7 +566,7 @@ export default function AuthModal({
                     onChange={(e) => setLoginIdentifier(e.target.value)}
                     required
                     placeholder="Nhập số điện thoại hoặc email"
-                    className="block w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                    className="block w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 bg-slate-50/50"
                   />
                 </div>
               </div>
@@ -596,7 +596,7 @@ export default function AuthModal({
                           : "",
                       );
                     }}
-                    className="text-xs text-brand-blue hover:text-brand-darkBlue hover:underline font-semibold cursor-pointer"
+                    className="text-xs text-brand-primary hover:text-brand-primaryDark hover:underline font-semibold cursor-pointer"
                   >
                     Quên mật khẩu?
                   </button>
@@ -609,7 +609,7 @@ export default function AuthModal({
                     onChange={(e) => setLoginPassword(e.target.value)}
                     required
                     placeholder="Nhập mật khẩu"
-                    className="block w-full rounded-xl border border-slate-200 pl-3.5 pr-10 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                    className="block w-full rounded-xl border border-slate-200 pl-3.5 pr-10 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 bg-slate-50/50"
                   />
                   <button
                     type="button"
@@ -630,7 +630,7 @@ export default function AuthModal({
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-2.5 px-6 rounded-xl bg-brand-blue hover:bg-brand-darkBlue text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+                className="w-full py-2.5 px-6 rounded-xl bg-brand-primary hover:bg-brand-primaryDark text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
               >
                 {isLoading ? (
                   <>
@@ -733,7 +733,7 @@ export default function AuthModal({
                       setActiveTab("register");
                       setErrorMessage("");
                     }}
-                    className="font-bold text-brand-blue hover:text-brand-darkBlue hover:underline transition-colors ml-1 cursor-pointer"
+                    className="font-bold text-brand-primary hover:text-brand-primaryDark hover:underline transition-colors ml-1 cursor-pointer"
                   >
                     Đăng ký ngay
                   </button>
@@ -765,7 +765,7 @@ export default function AuthModal({
                       onChange={(e) => setRegFullName(e.target.value)}
                       required
                       placeholder="Nguyễn Văn A"
-                      className="block w-full rounded-xl border border-slate-200 px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                      className="block w-full rounded-xl border border-slate-200 px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 bg-slate-50/50"
                     />
                   </div>
                 </div>
@@ -785,7 +785,7 @@ export default function AuthModal({
                       onChange={(e) => setRegPhone(e.target.value)}
                       required
                       placeholder="Số điện thoại"
-                      className="block w-full rounded-xl border border-slate-200 px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                      className="block w-full rounded-xl border border-slate-200 px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 bg-slate-50/50"
                     />
                   </div>
                 </div>
@@ -807,7 +807,7 @@ export default function AuthModal({
                     onChange={(e) => setRegEmail(e.target.value)}
                     required
                     placeholder="Nhập địa chỉ email"
-                    className="block w-full rounded-xl border border-slate-200 px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                    className="block w-full rounded-xl border border-slate-200 px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 bg-slate-50/50"
                   />
                 </div>
               </div>
@@ -828,9 +828,9 @@ export default function AuthModal({
                       onChange={handleProvinceChange}
                       className={`block w-full rounded-xl border border-slate-200 px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm ${
                         regProvince
-                          ? "text-brand-blue font-semibold"
+                          ? "text-brand-primary font-semibold"
                           : "text-slate-500 font-normal"
-                      } focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50 cursor-pointer`}
+                      } focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 bg-slate-50/50 cursor-pointer`}
                     >
                       <option value="" className="text-slate-400">
                         Chọn Tỉnh / Thành
@@ -864,7 +864,7 @@ export default function AuthModal({
                         regDistrict
                           ? "text-slate-800 font-medium"
                           : "text-slate-500"
-                      } focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50 cursor-pointer`}
+                      } focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 bg-slate-50/50 cursor-pointer`}
                     >
                       <option value="" className="text-slate-400">
                         Chọn Quận / Huyện
@@ -900,7 +900,7 @@ export default function AuthModal({
                       onChange={(e) => setRegPassword(e.target.value)}
                       required
                       placeholder="Nhập mật khẩu"
-                      className="block w-full rounded-xl border border-slate-200 pl-3.5 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                      className="block w-full rounded-xl border border-slate-200 pl-3.5 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 bg-slate-50/50"
                     />
                     <button
                       type="button"
@@ -932,7 +932,7 @@ export default function AuthModal({
                       onChange={(e) => setRegConfirmPassword(e.target.value)}
                       required
                       placeholder="Nhập lại mật khẩu"
-                      className="block w-full rounded-xl border border-slate-200 pl-3.5 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                      className="block w-full rounded-xl border border-slate-200 pl-3.5 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 bg-slate-50/50"
                     />
                     <button
                       type="button"
@@ -967,20 +967,20 @@ export default function AuthModal({
                     type="checkbox"
                     checked={agreeTerms}
                     onChange={(e) => setAgreeTerms(e.target.checked)}
-                    className="mt-0.5 rounded border-slate-300 text-brand-blue focus:ring-brand-blue"
+                    className="mt-0.5 rounded border-slate-300 text-brand-primary focus:ring-brand-primary"
                   />
                   <span className="text-[11px] text-slate-600 leading-snug">
                     Tôi đồng ý với{" "}
                     <a
                       href="#"
-                      className="text-brand-blue font-semibold hover:underline"
+                      className="text-brand-primary font-semibold hover:underline"
                     >
                       Điều khoản
                     </a>{" "}
                     &{" "}
                     <a
                       href="#"
-                      className="text-brand-blue font-semibold hover:underline"
+                      className="text-brand-primary font-semibold hover:underline"
                     >
                       Chính sách bảo mật
                     </a>
@@ -992,7 +992,7 @@ export default function AuthModal({
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-2.5 px-6 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-900 font-black text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+                className="w-full py-2.5 px-6 rounded-full bg-bamboo-700 hover:bg-bamboo-900 text-cream font-semibold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
               >
                 {isLoading ? (
                   <>
@@ -1018,7 +1018,7 @@ export default function AuthModal({
                       setActiveTab("login");
                       setErrorMessage("");
                     }}
-                    className="font-bold text-brand-blue hover:text-brand-darkBlue hover:underline transition-colors ml-1 cursor-pointer"
+                    className="font-bold text-brand-primary hover:text-brand-primaryDark hover:underline transition-colors ml-1 cursor-pointer"
                   >
                     Đăng nhập ngay
                   </button>
@@ -1033,10 +1033,10 @@ export default function AuthModal({
               {/* Thanh tiến trình 3 bước trực quan */}
               <div className="flex items-center justify-between mb-3.5 px-1">
                 <div
-                  className={`flex items-center gap-1.5 text-xs font-bold ${forgotStep === "email" ? "text-brand-blue" : "text-emerald-600"}`}
+                  className={`flex items-center gap-1.5 text-xs font-bold ${forgotStep === "email" ? "text-brand-primary" : "text-emerald-600"}`}
                 >
                   <span
-                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[10.5px] font-black ${forgotStep === "email" ? "bg-brand-blue text-white shadow-xs" : "bg-emerald-100 text-emerald-700"}`}
+                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[10.5px] font-black ${forgotStep === "email" ? "bg-brand-primary text-white shadow-xs" : "bg-emerald-100 text-emerald-700"}`}
                   >
                     {forgotStep === "email" ? "1" : "✓"}
                   </span>
@@ -1046,10 +1046,10 @@ export default function AuthModal({
                   className={`flex-1 h-0.5 mx-2 transition-all ${forgotStep !== "email" ? "bg-emerald-400" : "bg-slate-200"}`}
                 ></div>
                 <div
-                  className={`flex items-center gap-1.5 text-xs font-bold ${forgotStep === "otp" ? "text-brand-blue" : forgotStep === "new_password" || forgotStep === "success" ? "text-emerald-600" : "text-slate-400"}`}
+                  className={`flex items-center gap-1.5 text-xs font-bold ${forgotStep === "otp" ? "text-brand-primary" : forgotStep === "new_password" || forgotStep === "success" ? "text-emerald-600" : "text-slate-400"}`}
                 >
                   <span
-                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[10.5px] font-black ${forgotStep === "otp" ? "bg-brand-blue text-white shadow-xs" : forgotStep === "new_password" || forgotStep === "success" ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-400"}`}
+                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[10.5px] font-black ${forgotStep === "otp" ? "bg-brand-primary text-white shadow-xs" : forgotStep === "new_password" || forgotStep === "success" ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-400"}`}
                   >
                     {forgotStep === "new_password" || forgotStep === "success"
                       ? "✓"
@@ -1061,10 +1061,10 @@ export default function AuthModal({
                   className={`flex-1 h-0.5 mx-2 transition-all ${forgotStep === "new_password" || forgotStep === "success" ? "bg-emerald-400" : "bg-slate-200"}`}
                 ></div>
                 <div
-                  className={`flex items-center gap-1.5 text-xs font-bold ${forgotStep === "new_password" ? "text-brand-blue" : forgotStep === "success" ? "text-emerald-600" : "text-slate-400"}`}
+                  className={`flex items-center gap-1.5 text-xs font-bold ${forgotStep === "new_password" ? "text-brand-primary" : forgotStep === "success" ? "text-emerald-600" : "text-slate-400"}`}
                 >
                   <span
-                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[10.5px] font-black ${forgotStep === "success" ? "bg-emerald-100 text-emerald-700" : forgotStep === "new_password" ? "bg-brand-blue text-white shadow-xs" : "bg-slate-100 text-slate-400"}`}
+                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[10.5px] font-black ${forgotStep === "success" ? "bg-emerald-100 text-emerald-700" : forgotStep === "new_password" ? "bg-brand-primary text-white shadow-xs" : "bg-slate-100 text-slate-400"}`}
                   >
                     {forgotStep === "success" ? "✓" : "3"}
                   </span>
@@ -1093,7 +1093,7 @@ export default function AuthModal({
                         onChange={(e) => setForgotEmail(e.target.value)}
                         required
                         placeholder="Nhập email của bạn"
-                        className="block w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                        className="block w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 bg-slate-50/50"
                       />
                     </div>
                   </div>
@@ -1101,7 +1101,7 @@ export default function AuthModal({
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full py-2.5 px-6 rounded-xl bg-brand-blue hover:bg-brand-darkBlue text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+                    className="w-full py-2.5 px-6 rounded-xl bg-brand-primary hover:bg-brand-primaryDark text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
                   >
                     {isLoading ? (
                       <>
@@ -1129,7 +1129,7 @@ export default function AuthModal({
                         setErrorMessage("");
                         setSuccessMessage("");
                       }}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-brand-blue transition cursor-pointer"
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-brand-primary transition cursor-pointer"
                     >
                       <ArrowLeft className="w-3 h-3" />
                       <span>Quay lại Đăng nhập</span>
@@ -1146,7 +1146,7 @@ export default function AuthModal({
                 >
                   <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200/70 text-xs text-slate-700">
                     <div className="flex items-start gap-2.5">
-                      <MailOpen className="w-4 h-4 text-brand-blue shrink-0 mt-0.5" />
+                      <MailOpen className="w-4 h-4 text-brand-primary shrink-0 mt-0.5" />
                       <p className="text-[11.5px] leading-relaxed text-slate-600">
                         Mã OTP đã được gửi đến{" "}
                         <strong className="text-slate-900 font-semibold">
@@ -1167,7 +1167,7 @@ export default function AuthModal({
                         Nhập mã xác thực OTP
                       </label>
                       <span
-                        className={`text-[11.5px] font-bold inline-flex items-center gap-1 ${otpTimer > 60 ? "text-brand-blue" : "text-rose-600 animate-pulse"}`}
+                        className={`text-[11.5px] font-bold inline-flex items-center gap-1 ${otpTimer > 60 ? "text-brand-primary" : "text-rose-600 animate-pulse"}`}
                       >
                         <Timer className="w-3.5 h-3.5" />
                         {otpTimer > 0 ? formatOtpTimer(otpTimer) : "Đã hết hạn"}
@@ -1187,7 +1187,7 @@ export default function AuthModal({
                         }
                         required
                         placeholder="000000"
-                        className="block w-full text-center tracking-[0.4em] font-mono text-xl sm:text-2xl font-black py-2.5 rounded-xl border border-slate-300 focus:border-brand-blue focus:ring-4 focus:ring-brand-blue/15 bg-white text-slate-900 transition"
+                        className="block w-full text-center tracking-[0.4em] font-mono text-xl sm:text-2xl font-black py-2.5 rounded-xl border border-slate-300 focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/15 bg-white text-slate-900 transition"
                       />
                     </div>
                     {otpTimer === 0 && (
@@ -1203,7 +1203,7 @@ export default function AuthModal({
                     disabled={
                       isLoading || otpTimer === 0 || otpInput.trim().length < 6
                     }
-                    className="w-full py-2.5 px-6 rounded-xl bg-brand-blue hover:bg-brand-darkBlue text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-50 cursor-pointer"
+                    className="w-full py-2.5 px-6 rounded-xl bg-brand-primary hover:bg-brand-primaryDark text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-50 cursor-pointer"
                   >
                     {isLoading ? (
                       <>
@@ -1226,7 +1226,7 @@ export default function AuthModal({
                         setErrorMessage("");
                         setSuccessMessage("");
                       }}
-                      className="font-bold text-slate-600 hover:text-brand-blue transition cursor-pointer flex items-center gap-1"
+                      className="font-bold text-slate-600 hover:text-brand-primary transition cursor-pointer flex items-center gap-1"
                     >
                       <ArrowLeft className="w-3 h-3" />
                       <span>Đổi email khác</span>
@@ -1236,7 +1236,7 @@ export default function AuthModal({
                       type="button"
                       onClick={handleForgotPasswordSubmit}
                       disabled={isLoading || resendCooldown > 0}
-                      className="font-bold text-brand-blue hover:text-brand-darkBlue hover:underline transition cursor-pointer flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="font-bold text-brand-primary hover:text-brand-primaryDark hover:underline transition cursor-pointer flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <RotateCw className="w-3 h-3" />
                       <span>
@@ -1256,7 +1256,7 @@ export default function AuthModal({
                   className="space-y-3 animate-in fade-in"
                 >
                   <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center gap-2">
-                    <KeyRound className="w-3.5 h-3.5 text-brand-blue shrink-0" />
+                    <KeyRound className="w-3.5 h-3.5 text-brand-primary shrink-0" />
                     <span>
                       Đổi mật khẩu cho tài khoản:{" "}
                       <strong className="text-slate-900">{forgotEmail}</strong>
@@ -1281,7 +1281,7 @@ export default function AuthModal({
                           required
                           autoFocus
                           placeholder="Nhập mật khẩu mới"
-                          className="block w-full rounded-xl border border-slate-200 pl-3.5 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                          className="block w-full rounded-xl border border-slate-200 pl-3.5 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 bg-slate-50/50"
                         />
                         <button
                           type="button"
@@ -1319,7 +1319,7 @@ export default function AuthModal({
                           }
                           required
                           placeholder="Nhập lại mật khẩu mới"
-                          className="block w-full rounded-xl border border-slate-200 pl-3.5 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-slate-50/50"
+                          className="block w-full rounded-xl border border-slate-200 pl-3.5 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-800 focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 bg-slate-50/50"
                         />
                         <button
                           type="button"
@@ -1354,7 +1354,7 @@ export default function AuthModal({
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full py-2.5 px-6 rounded-xl bg-brand-blue hover:bg-brand-darkBlue text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+                    className="w-full py-2.5 px-6 rounded-xl bg-brand-primary hover:bg-brand-primaryDark text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
                   >
                     {isLoading ? (
                       <>
@@ -1382,7 +1382,7 @@ export default function AuthModal({
                         setErrorMessage("");
                         setSuccessMessage("");
                       }}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-brand-blue transition cursor-pointer"
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-brand-primary transition cursor-pointer"
                     >
                       <ArrowLeft className="w-3 h-3" />
                       <span>Quay lại Đăng nhập</span>
@@ -1411,7 +1411,7 @@ export default function AuthModal({
                     <button
                       type="button"
                       onClick={handleGoToLoginAfterReset}
-                      className="w-full py-2.5 px-6 rounded-xl bg-brand-blue hover:bg-brand-darkBlue text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] cursor-pointer"
+                      className="w-full py-2.5 px-6 rounded-xl bg-brand-primary hover:bg-brand-primaryDark text-white font-bold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] cursor-pointer"
                     >
                       <LogIn className="w-3.5 h-3.5" />
                       <span>Đăng nhập ngay</span>
@@ -1421,7 +1421,7 @@ export default function AuthModal({
                       <History className="w-3.5 h-3.5 text-slate-400" />
                       <span>
                         Tự động chuyển về màn hình đăng nhập sau{" "}
-                        <strong className="text-brand-blue font-bold">
+                        <strong className="text-brand-primary font-bold">
                           {redirectCountdown}s
                         </strong>
                         ...
@@ -1439,7 +1439,7 @@ export default function AuthModal({
               <Lock className="w-3.5 h-3.5 text-emerald-600" />
               <span>Bảo mật thông tin tài khoản an toàn tuyệt đối</span>
             </div>
-            <div className="flex items-center gap-1.5 font-bold text-brand-blue">
+            <div className="flex items-center gap-1.5 font-bold text-brand-primary">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>An toàn thông tin 100%</span>
             </div>

@@ -168,7 +168,7 @@ export default function AiAssistantWidget() {
           className="w-[calc(100vw-2rem)] sm:w-[390px] bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col animate-in slide-in-from-bottom-4 fade-in duration-200"
         >
           {/* Header */}
-          <div className="bg-gradient-to-r from-[#005baa] to-[#003d73] text-white px-4 py-3.5 flex items-center justify-between gap-3">
+          <div className="bg-gradient-to-r from-brand-primary to-brand-ink text-white px-4 py-3.5 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-10 h-10 rounded-full bg-white p-0.5 shadow-xs shrink-0 overflow-hidden">
                 <img
@@ -216,7 +216,7 @@ export default function AiAssistantWidget() {
           </div>
 
           {/* Vùng tin nhắn */}
-          <div className="bg-[#f8fafc] h-[320px] overflow-y-auto p-4 space-y-3">
+          <div className="bg-brand-lightBg h-[320px] overflow-y-auto p-4 space-y-3">
             {messages.map((msg) => {
               const isUser = msg.role === "user";
               return (
@@ -229,7 +229,7 @@ export default function AiAssistantWidget() {
                   <div
                     className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-[13px] shadow-xs ${
                       isUser
-                        ? "bg-[#005baa] text-white rounded-br-sm"
+                        ? "bg-brand-primary text-white rounded-br-sm"
                         : "bg-white text-slate-700 border border-slate-200/80 rounded-bl-sm"
                     }`}
                   >
@@ -247,7 +247,7 @@ export default function AiAssistantWidget() {
                               className="w-full text-left px-2.5 py-2 rounded-xl bg-slate-50 hover:bg-sky-50 border border-slate-200/80 hover:border-sky-200 transition-colors flex items-center justify-between gap-2 cursor-pointer"
                             >
                               <div className="min-w-0">
-                                <span className="text-[10px] font-bold uppercase text-[#005baa] block">
+                                <span className="text-[10px] font-bold uppercase text-brand-primary block">
                                   {item.type === "hotel"
                                     ? "Khách sạn"
                                     : item.type === "combo"
@@ -270,7 +270,7 @@ export default function AiAssistantWidget() {
                       <button
                         type="button"
                         onClick={() => handleNavigateCta(msg.ctaPath)}
-                        className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-[#005baa] text-xs font-bold transition-colors cursor-pointer"
+                        className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-brand-primary text-xs font-bold transition-colors cursor-pointer"
                       >
                         <Compass className="w-3.5 h-3.5" />
                         <span>{msg.ctaLabel}</span>
@@ -286,9 +286,9 @@ export default function AiAssistantWidget() {
               <div className="flex items-start">
                 <div className="bg-white border border-slate-200/80 rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-xs text-slate-500 flex items-center gap-2 shadow-xs">
                   <span className="flex gap-1">
-                    <span className="w-1.5 h-1.5 bg-[#005baa]/60 rounded-full animate-bounce" />
-                    <span className="w-1.5 h-1.5 bg-[#005baa]/60 rounded-full animate-bounce [animation-delay:120ms]" />
-                    <span className="w-1.5 h-1.5 bg-[#005baa]/60 rounded-full animate-bounce [animation-delay:240ms]" />
+                    <span className="w-1.5 h-1.5 bg-brand-primary/60 rounded-full animate-bounce" />
+                    <span className="w-1.5 h-1.5 bg-brand-primary/60 rounded-full animate-bounce [animation-delay:120ms]" />
+                    <span className="w-1.5 h-1.5 bg-brand-primary/60 rounded-full animate-bounce [animation-delay:240ms]" />
                   </span>
                   <span>Đang gợi ý lịch trình...</span>
                 </div>
@@ -306,7 +306,7 @@ export default function AiAssistantWidget() {
                 type="button"
                 disabled={isTyping}
                 onClick={() => sendMessageText(prompt)}
-                className="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 hover:bg-sky-50 text-slate-600 hover:text-[#005baa] border border-slate-200/80 hover:border-sky-200 transition-colors cursor-pointer disabled:opacity-50"
+                className="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 hover:bg-sky-50 text-slate-600 hover:text-brand-primary border border-slate-200/80 hover:border-sky-200 transition-colors cursor-pointer disabled:opacity-50"
               >
                 {prompt}
               </button>
@@ -324,13 +324,13 @@ export default function AiAssistantWidget() {
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 placeholder="Nhập điểm đến bạn muốn đi..."
-                className="flex-1 h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#005baa] focus:ring-2 focus:ring-[#005baa]/15 transition-all"
+                className="flex-1 h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15 transition-all"
               />
               <button
                 type="submit"
                 disabled={!inputValue.trim() || isTyping}
                 aria-label="Gửi tin nhắn"
-                className="h-10 w-10 rounded-xl bg-[#005baa] hover:bg-[#003d73] disabled:bg-slate-200 disabled:text-slate-400 text-white flex items-center justify-center transition-colors shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                className="h-10 w-10 rounded-xl bg-brand-primary hover:bg-brand-ink disabled:bg-slate-200 disabled:text-slate-400 text-white flex items-center justify-center transition-colors shrink-0 cursor-pointer disabled:cursor-not-allowed"
               >
                 <Send className="w-4 h-4" />
               </button>
@@ -351,7 +351,7 @@ export default function AiAssistantWidget() {
         title={isOpen ? "Đóng trợ lý" : "AI Trợ lý du lịch"}
         className={
           isOpen
-            ? "w-12 h-12 rounded-full bg-[#005baa] hover:bg-[#003d73] text-white shadow-xl shadow-[#005baa]/25 flex items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer"
+            ? "w-12 h-12 rounded-full bg-brand-primary hover:bg-brand-ink text-white shadow-xl shadow-brand-primary/25 flex items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer"
             : "group relative w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-full p-0.5 bg-white border-2 border-sky-200/90 shadow-xl shadow-sky-900/20 hover:shadow-2xl hover:scale-105 active:scale-95 flex items-center justify-center transition-all duration-200 cursor-pointer select-none"
         }
       >

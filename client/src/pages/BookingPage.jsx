@@ -1,19 +1,36 @@
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams, Link } from "react-router-dom";
 import {
-  Calendar,
-  User,
-  Phone,
-  Mail,
-  Check,
   AlertCircle,
-  Sparkles,
-  ShieldCheck,
-  MapPin,
+  ArrowRight,
+  Calendar,
+  Check,
   Clock,
-  CreditCard,
+  Mail,
+  MapPin,
+  Minus,
+  Phone,
+  Plus,
+  ShieldCheck,
+  User,
 } from "lucide-react";
-import { DetailPageShell, formatPriceVND } from "../components/layout";
+import { CheckoutSteps, DetailPageShell, formatPriceVND } from "../components/layout";
+
+const inputClass =
+  "w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-3 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-bamboo-700 focus:outline-none focus:ring-1 focus:ring-bamboo-700";
+
+function Field({ label, Icon, children }) {
+  return (
+  <label className="block">
+    <span className="mb-1.5 block text-xs text-slate-600">{label}</span>
+    <span className="relative block">
+      <Icon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      {children}
+    </span>
+  </label>
+);
+}
+
 
 const CATALOG_FETCHERS = {
   tour: (id) => `/api/v1/catalog/tours/${encodeURIComponent(id)}`,
@@ -275,6 +292,12 @@ export default function BookingPage({
           : `/tours/${id}`
       : "/";
 
+
+  const formatDateDisplay = (iso) => {
+    const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
+  };
+
   return (
     <DetailPageShell
       loading={loadingItem}
@@ -282,322 +305,232 @@ export default function BookingPage({
       backFallback={detailBackPath}
       notFoundTitle="Chưa có thông tin dịch vụ để đặt"
       breadcrumbs={[
-        ...(item && id && type
-          ? [{ label: item.title, to: detailBackPath }]
-          : []),
-        { label: "Đặt chỗ & Thông tin khách hàng" },
+        ...(item && id && type ? [{ label: item.title, to: detailBackPath }] : []),
+        { label: "Đặt chỗ" },
       ]}
     >
       {!isAuthenticated ? (
-        <div className="max-w-lg mx-auto bg-white rounded-3xl border border-slate-200/80 shadow-sm p-8 text-center space-y-4">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-blue-50 text-brand-blue flex items-center justify-center">
-            <User className="w-7 h-7" />
-          </div>
-          <h2 className="text-xl font-black text-slate-900">
-            Vui lòng đăng nhập để đặt chỗ
-          </h2>
-          <p className="text-sm text-slate-500 leading-relaxed">
-            Bạn cần đăng nhập tài khoản trước khi điền thông tin liên hệ và tạo đơn đặt dịch vụ để theo dõi vé điện tử.
+        <div className="mx-auto max-w-lg rounded-3xl border border-slate-200 bg-white p-8 text-center sm:p-10">
+          <span className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-bamboo-50 text-bamboo-700">
+            <User className="h-6 w-6" />
+          </span>
+          <h1 className="font-display text-3xl text-slate-900">Đăng nhập để đặt chỗ</h1>
+          <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-slate-500">
+            Đăng nhập giúp bạn theo dõi đơn, nhận vé điện tử và quản lý lịch trình ở một nơi.
           </p>
-          <div className="pt-2 flex items-center justify-center gap-3">
-            <Link
-              to={detailBackPath}
-              className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 transition"
-            >
+          <div className="mt-7 flex items-center justify-center gap-3">
+            <Link to={detailBackPath} className="btn-ghost">
               Quay lại
             </Link>
-            <button
-              type="button"
-              onClick={() => onRequireAuth?.()}
-              className="px-6 py-2.5 rounded-xl bg-brand-blue hover:bg-brand-darkBlue text-white font-bold text-xs shadow-sm transition cursor-pointer"
-            >
-              Đăng nhập ngay
+            <button type="button" onClick={() => onRequireAuth?.()} className="btn-primary">
+              Đăng nhập
             </button>
           </div>
         </div>
       ) : (
         item && (
-        <form
-          onSubmit={handleSubmit}
-          className="grid grid-cols-1 lg:grid-cols-3 gap-7 items-start"
-        >
-          {/* Cột trái: Thông tin khách & dịch vụ */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Banner dịch vụ đã chọn */}
-            <div className="bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-sm flex flex-col sm:flex-row">
-              <div className="sm:w-56 h-44 sm:h-auto bg-slate-900 shrink-0 relative">
-                {item.image ? (
-                  <img
-                    src={item.image}
-                    alt={item.title}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-slate-400 text-xs">
-                    Chưa có ảnh
+          <form onSubmit={handleSubmit}>
+            <header className="mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+              <div>
+                <p className="eyebrow mb-3">Bước 1 · Thông tin khách</p>
+                <h1 className="font-display text-4xl leading-[1.05] text-slate-900 sm:text-5xl">
+                  Hoàn tất <em className="italic text-bamboo-700">đặt chỗ</em>
+                </h1>
+              </div>
+              <CheckoutSteps current={1} />
+            </header>
+
+            <div className="grid items-start gap-10 lg:grid-cols-12">
+              {/* Cột trái */}
+              <div className="space-y-8 lg:col-span-7 xl:col-span-8">
+                {submitError && (
+                  <div className="flex items-center gap-3 rounded-2xl border border-terracotta-200 bg-terracotta-50 p-4 text-sm text-terracotta-800" role="alert">
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    <span>{submitError}</span>
                   </div>
                 )}
-              </div>
-              <div className="p-5 flex-1 flex flex-col justify-between gap-3">
-                <div>
-                  <span className="inline-block px-2.5 py-0.5 bg-teal-50 text-teal-700 border border-teal-200 text-[11px] font-bold rounded-full mb-2">
-                    {item.category}
-                  </span>
-                  <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
-                    {item.title}
-                  </h1>
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 mt-2">
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-rose-500" />
-                      {item.location}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5 text-brand-blue" />
-                      {item.duration}
-                    </span>
-                    <span className="font-semibold text-emerald-700">
-                      Còn {maxGuests} chỗ
-                    </span>
-                  </div>
-                </div>
 
-                {id && type && (
-                  <div>
-                    <Link
-                      to={detailBackPath}
-                      className="text-xs font-bold text-brand-blue hover:underline"
-                    >
-                      ← Xem lại chi tiết dịch vụ
-                    </Link>
-                  </div>
-                )}
-              </div>
-            </div>
+                <section className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8">
+                  <h2 className="font-display text-2xl text-slate-900">Thông tin liên hệ</h2>
+                  <p className="mt-1 text-sm text-slate-500">Vé điện tử và xác nhận sẽ được gửi qua email và số điện thoại này.</p>
 
-            {Array.isArray(item.highlights) && item.highlights.length > 0 && (
-              <div className="bg-teal-50/60 border border-teal-100 rounded-3xl p-5">
-                <div className="flex items-center gap-2 text-xs font-bold text-teal-800 uppercase tracking-wider mb-3">
-                  <Sparkles className="w-4 h-4 text-teal-600" />
-                  <span>Quyền lợi & Điểm nhấn</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-medium text-slate-700">
-                  {item.highlights.map((h, i) => (
-                    <div key={i} className="flex items-start gap-2">
-                      <Check className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
-                      <span>{h}</span>
+                  <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                    <div className="sm:col-span-2">
+                      <Field label="Họ và tên" Icon={User}>
+                        <input
+                          type="text"
+                          name="customerName"
+                          required
+                          autoComplete="name"
+                          placeholder="Nguyễn Văn A"
+                          value={formData.customerName}
+                          onChange={handleChange}
+                          className={inputClass}
+                        />
+                      </Field>
                     </div>
-                  ))}
-                </div>
+                    <Field label="Số điện thoại" Icon={Phone}>
+                      <input
+                        type="tel"
+                        name="customerPhone"
+                        required
+                        autoComplete="tel"
+                        placeholder="0912 345 678"
+                        value={formData.customerPhone}
+                        onChange={handleChange}
+                        className={inputClass}
+                      />
+                    </Field>
+                    <Field label="Email nhận vé & hoá đơn" Icon={Mail}>
+                      <input
+                        type="email"
+                        name="customerEmail"
+                        required
+                        autoComplete="email"
+                        placeholder="ban@email.com"
+                        value={formData.customerEmail}
+                        onChange={handleChange}
+                        className={inputClass}
+                      />
+                    </Field>
+                  </div>
+                </section>
+
+                <section className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8">
+                  <h2 className="font-display text-2xl text-slate-900">Chi tiết chuyến đi</h2>
+                  <div className="mt-6 grid gap-6 sm:grid-cols-2">
+                    <Field label="Ngày khởi hành / nhận dịch vụ" Icon={Calendar}>
+                      <input
+                        type="date"
+                        name="bookingDate"
+                        required
+                        value={formData.bookingDate}
+                        onChange={handleChange}
+                        className={inputClass}
+                      />
+                    </Field>
+
+                    <div>
+                      <span className="mb-1.5 block text-xs text-slate-600">Số khách (tối đa {maxGuests})</span>
+                      <div className="inline-flex items-center rounded-full border border-slate-300 bg-white p-1">
+                        <button
+                          type="button"
+                          onClick={() => setFormData((p) => ({ ...p, guests: Math.max(1, p.guests - 1) }))}
+                          disabled={formData.guests <= 1}
+                          className="flex h-9 w-9 items-center justify-center rounded-full text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-40"
+                          aria-label="Bớt một khách"
+                        >
+                          <Minus className="h-4 w-4" />
+                        </button>
+                        <input
+                          type="number"
+                          name="guests"
+                          min="1"
+                          max={maxGuests}
+                          value={formData.guests}
+                          onChange={handleChange}
+                          aria-label="Số khách"
+                          className="w-14 border-0 bg-transparent text-center font-display text-xl text-slate-900 focus:outline-none focus:ring-0 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setFormData((p) => ({ ...p, guests: Math.min(maxGuests, p.guests + 1) }))}
+                          disabled={formData.guests >= maxGuests}
+                          className="flex h-9 w-9 items-center justify-center rounded-full text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-40"
+                          aria-label="Thêm một khách"
+                        >
+                          <Plus className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <label className="block sm:col-span-2">
+                      <span className="mb-1.5 block text-xs text-slate-600">Ghi chú hoặc yêu cầu đặc biệt (không bắt buộc)</span>
+                      <textarea
+                        name="notes"
+                        rows="3"
+                        placeholder="Phòng đôi, ăn chay, đón tại điểm hẹn…"
+                        value={formData.notes}
+                        onChange={handleChange}
+                        className="w-full resize-none rounded-xl border border-slate-300 bg-white p-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-bamboo-700 focus:outline-none focus:ring-1 focus:ring-bamboo-700"
+                      />
+                    </label>
+                  </div>
+                </section>
               </div>
-            )}
 
-            {/* Form điền thông tin liên hệ */}
-            <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6 sm:p-7 space-y-5">
-              <div>
-                <h2 className="text-lg font-extrabold text-slate-900">
-                  Thông tin liên hệ & Hành khách
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Vé điện tử và xác nhận giữ chỗ sẽ được gửi qua email & số điện thoại của bạn.
-                </p>
-              </div>
+              {/* Cột phải: tóm tắt đơn */}
+              <aside className="lg:sticky lg:top-32 lg:col-span-5 xl:col-span-4">
+                <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg">
+                  <div className="relative aspect-[16/9] bg-slate-200">
+                    {item.image && <img src={item.image} alt={item.title} className="h-full w-full object-cover" />}
+                    <span className="absolute left-4 top-4 rounded-full bg-cream/95 px-3 py-1 text-xs font-medium text-slate-800 backdrop-blur">
+                      {item.category}
+                    </span>
+                  </div>
+                  <div className="p-6">
+                    <h2 className="font-display text-xl leading-snug text-slate-900">{item.title}</h2>
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="h-3.5 w-3.5 text-terracotta-600" />
+                        {item.location}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="h-3.5 w-3.5" />
+                        {item.duration}
+                      </span>
+                    </div>
 
-              {submitError && (
-                <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl text-rose-700 text-xs sm:text-sm flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
-                  <span>{submitError}</span>
-                </div>
-              )}
+                    {Array.isArray(item.highlights) && item.highlights.length > 0 && (
+                      <ul className="mt-4 space-y-1.5 text-xs text-slate-600">
+                        {item.highlights.slice(0, 3).map((h) => (
+                          <li key={h} className="flex items-start gap-2">
+                            <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-bamboo-700" />
+                            <span>{h}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                    Họ và tên khách hàng *
-                  </label>
-                  <div className="relative">
-                    <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                    <input
-                      type="text"
-                      name="customerName"
-                      required
-                      placeholder="Nhập họ và tên của bạn"
-                      value={formData.customerName}
-                      onChange={handleChange}
-                      className="w-full pl-10 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-brand-blue focus:bg-white transition-all"
-                    />
+                    <dl className="mt-6 space-y-2.5 border-t border-slate-200 pt-5 text-sm">
+                      <div className="flex justify-between text-slate-600">
+                        <dt>Đơn giá</dt>
+                        <dd className="tabular-nums text-slate-900">{formatPriceVND(item.price)}</dd>
+                      </div>
+                      <div className="flex justify-between text-slate-600">
+                        <dt>Số khách</dt>
+                        <dd className="text-slate-900">× {formData.guests}</dd>
+                      </div>
+                      <div className="flex justify-between text-slate-600">
+                        <dt>Ngày</dt>
+                        <dd className="text-slate-900">{formatDateDisplay(formData.bookingDate)}</dd>
+                      </div>
+                      <div className="flex items-baseline justify-between border-t border-slate-200 pt-4">
+                        <dt className="font-medium text-slate-900">Tổng cộng</dt>
+                        <dd className="font-display text-3xl text-slate-900">{formatPriceVND(totalPrice)}</dd>
+                      </div>
+                    </dl>
+
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="mt-6 flex w-full items-center justify-between rounded-full bg-bamboo-800 py-2.5 pl-6 pr-2.5 text-sm font-medium text-cream transition-colors hover:bg-bamboo-900 disabled:cursor-wait disabled:opacity-70"
+                    >
+                      {submitting ? "Đang tạo đơn…" : "Tiếp tục thanh toán"}
+                      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-terracotta-600">
+                        <ArrowRight className="h-4 w-4" />
+                      </span>
+                    </button>
+
+                    <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-slate-500">
+                      <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-bamboo-700" />
+                      Bước tiếp theo là thanh toán bằng mã QR. Chỗ của bạn được giữ trong 15 phút.
+                    </p>
                   </div>
                 </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                    Số điện thoại liên hệ *
-                  </label>
-                  <div className="relative">
-                    <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                    <input
-                      type="tel"
-                      name="customerPhone"
-                      required
-                      placeholder="0912 345 678"
-                      value={formData.customerPhone}
-                      onChange={handleChange}
-                      className="w-full pl-10 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-brand-blue focus:bg-white transition-all"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                    Email nhận vé & hóa đơn *
-                  </label>
-                  <div className="relative">
-                    <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                    <input
-                      type="email"
-                      name="customerEmail"
-                      required
-                      placeholder="example@gmail.com"
-                      value={formData.customerEmail}
-                      onChange={handleChange}
-                      className="w-full pl-10 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-brand-blue focus:bg-white transition-all"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                    Ngày khởi hành / nhận dịch vụ *
-                  </label>
-                  <div className="relative">
-                    <Calendar className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                    <input
-                      type="date"
-                      name="bookingDate"
-                      required
-                      value={formData.bookingDate}
-                      onChange={handleChange}
-                      className="w-full pl-10 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-brand-blue focus:bg-white transition-all"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Số lượng khách / phòng (tối đa {maxGuests} chỗ)
-                </label>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setFormData((p) => ({
-                        ...p,
-                        guests: Math.max(1, p.guests - 1),
-                      }))
-                    }
-                    className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 transition-colors cursor-pointer"
-                  >
-                    -
-                  </button>
-                  <input
-                    type="number"
-                    name="guests"
-                    min="1"
-                    max={maxGuests}
-                    value={formData.guests}
-                    onChange={handleChange}
-                    className="w-20 text-center py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold focus:outline-none focus:border-brand-blue"
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setFormData((p) => ({
-                        ...p,
-                        guests: Math.min(maxGuests, p.guests + 1),
-                      }))
-                    }
-                    className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 transition-colors cursor-pointer"
-                  >
-                    +
-                  </button>
-                  <span className="text-xs text-slate-500 font-medium ml-1">
-                    khách
-                  </span>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Ghi chú hoặc yêu cầu đặc biệt (tuỳ chọn)
-                </label>
-                <textarea
-                  name="notes"
-                  rows="3"
-                  placeholder="Yêu cầu phòng đôi, ăn chay, đón tại điểm hẹn..."
-                  value={formData.notes}
-                  onChange={handleChange}
-                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-brand-blue focus:bg-white transition-all resize-none"
-                />
-              </div>
+              </aside>
             </div>
-          </div>
-
-          {/* Cột phải: Tóm tắt đơn hàng & nút Tiếp tục thanh toán */}
-          <aside className="lg:sticky lg:top-24 bg-white rounded-3xl border border-slate-200 shadow-lg p-6 space-y-5">
-            <h2 className="text-base font-extrabold text-slate-900">
-              Tóm tắt đơn đặt chỗ
-            </h2>
-
-            <div className="bg-slate-50 rounded-2xl p-4 space-y-2.5 text-xs text-slate-600 border border-slate-100">
-              <div className="flex justify-between gap-2">
-                <span>Đơn giá:</span>
-                <span className="font-bold text-slate-900">
-                  {formatPriceVND(item.price)}
-                </span>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span>Số lượng:</span>
-                <span className="font-bold text-slate-900">
-                  {formData.guests} khách
-                </span>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span>Ngày dự kiến:</span>
-                <span className="font-semibold text-slate-900">
-                  {formData.bookingDate}
-                </span>
-              </div>
-              <div className="pt-2.5 border-t border-slate-200 flex justify-between items-baseline">
-                <span className="font-bold text-slate-800 text-sm">
-                  Tổng thanh toán:
-                </span>
-                <span className="text-2xl font-black text-brand-blue">
-                  {formatPriceVND(totalPrice)}
-                </span>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full py-3.5 px-5 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-extrabold text-sm rounded-2xl shadow-lg shadow-teal-600/25 transition-all disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <CreditCard className="w-4 h-4" />
-              <span>
-                {submitting
-                  ? "Đang tạo đơn hàng..."
-                  : "Xác nhận & Chuyển thanh toán"}
-              </span>
-            </button>
-
-            <div className="pt-3 border-t border-slate-100 flex items-start gap-2 text-[11px] text-slate-500 leading-relaxed">
-              <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-              <span>
-                Bước tiếp theo sẽ chuyển bạn sang trang thanh toán trực tuyến bằng mã QR an toàn (chỗ đặt của bạn được giữ tự động trong 15 phút).
-              </span>
-            </div>
-          </aside>
-        </form>
+          </form>
         )
       )}
     </DetailPageShell>

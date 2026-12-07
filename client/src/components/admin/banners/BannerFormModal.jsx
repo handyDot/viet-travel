@@ -158,7 +158,7 @@ export default function BannerFormModal({
             type="button"
             onClick={requestClose}
             aria-label="Đóng"
-            className="w-9 h-9 shrink-0 rounded-full text-slate-500 hover:bg-slate-100 flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+            className="w-9 h-9 shrink-0 rounded-full text-slate-500 hover:bg-slate-100 flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bamboo-700"
           >
             <X className="w-4 h-4" />
           </button>
@@ -216,7 +216,7 @@ export default function BannerFormModal({
                       onChange={(e) => updateField("title", e.target.value)}
                       required
                       placeholder="Ví dụ: Du Thuyền Vịnh Hạ Long..."
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 font-semibold text-slate-800"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 font-semibold text-slate-800"
                     />
                   </div>
                   <div>
@@ -228,7 +228,7 @@ export default function BannerFormModal({
                       value={bannerForm.subtitle}
                       onChange={(e) => updateField("subtitle", e.target.value)}
                       placeholder="Ví dụ: Hành trình nghỉ dưỡng 5 sao..."
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 text-slate-800"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
                     />
                   </div>
                 </div>
@@ -244,7 +244,7 @@ export default function BannerFormModal({
                       value={bannerForm.badge}
                       onChange={(e) => updateField("badge", e.target.value)}
                       placeholder="Ví dụ: KHUYẾN MÃI MÙA VÀNG"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 text-slate-800"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
                     />
                   </div>
                   <div>
@@ -282,7 +282,7 @@ export default function BannerFormModal({
                       value={bannerForm.secondaryBadge || ""}
                       onChange={(e) => updateField("secondaryBadge", e.target.value)}
                       placeholder="Ví dụ: ★ Top 1 Vịnh Biển Đẹp Nhất Thế Giới"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 text-slate-800"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
                     />
                   </div>
                   <div>
@@ -294,7 +294,7 @@ export default function BannerFormModal({
                       value={bannerForm.dealBadge || ""}
                       onChange={(e) => updateField("dealBadge", e.target.value)}
                       placeholder="Ví dụ: Tiết kiệm tới 35% (bỏ trống nếu dùng đếm ngược)"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 text-slate-800"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
                     />
                   </div>
                 </div>
@@ -310,7 +310,7 @@ export default function BannerFormModal({
                       value={bannerForm.price}
                       onChange={(e) => updateField("price", Number(e.target.value))}
                       placeholder="3290000"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 font-bold text-amber-700"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 font-bold text-amber-700"
                     />
                   </div>
                   <div>
@@ -324,7 +324,7 @@ export default function BannerFormModal({
                         updateField("originalPrice", Number(e.target.value))
                       }
                       placeholder="4800000"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 text-slate-800"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
                     />
                   </div>
                   <div>
@@ -336,7 +336,7 @@ export default function BannerFormModal({
                       value={bannerForm.buttonText}
                       onChange={(e) => updateField("buttonText", e.target.value)}
                       placeholder="Ví dụ: Khám phá ngay, Săn Deal Hot"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 text-slate-800"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
                     />
                   </div>
                 </div>
@@ -352,7 +352,7 @@ export default function BannerFormModal({
                       value={bannerForm.priceLabel || ""}
                       onChange={(e) => updateField("priceLabel", e.target.value)}
                       placeholder="Giá trọn gói chỉ từ"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 text-slate-800"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
                     />
                   </div>
                   <div>
@@ -364,7 +364,7 @@ export default function BannerFormModal({
                       value={bannerForm.priceDisplay}
                       onChange={(e) => updateField("priceDisplay", e.target.value)}
                       placeholder="3.290.000 ₫"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 text-slate-800"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
                     />
                   </div>
                   <div>
@@ -382,7 +382,7 @@ export default function BannerFormModal({
                         )
                       }
                       placeholder="0 (tắt) hoặc 7200"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 text-slate-800"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
                     />
                   </div>
                 </div>
@@ -456,7 +456,7 @@ export default function BannerFormModal({
                       value={bannerForm.hotline}
                       onChange={(e) => updateField("hotline", e.target.value)}
                       placeholder="1800 646 888"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 text-slate-800"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
                     />
                   </div>
                   <div>
@@ -469,7 +469,7 @@ export default function BannerFormModal({
                       onChange={(e) =>
                         updateField("sortOrder", Number(e.target.value))
                       }
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 text-slate-800"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
                     />
                   </div>
                 </div>
@@ -481,7 +481,7 @@ export default function BannerFormModal({
                       type="checkbox"
                       checked={bannerForm.isActive !== false}
                       onChange={(e) => updateField("isActive", e.target.checked)}
-                      className="w-4 h-4 rounded text-rose-600 focus:ring-rose-600"
+                      className="w-4 h-4 rounded text-rose-600 focus:ring-bamboo-700"
                     />
                     <span className="font-bold text-slate-800 text-xs">
                       Kích hoạt hiển thị ngay trên Trang Chủ
@@ -512,7 +512,7 @@ export default function BannerFormModal({
                       value={bannerForm.tour?.title || ""}
                       onChange={(e) => updateTourField("title", e.target.value)}
                       placeholder="Ví dụ: Khám Phá Vịnh Hạ Long – Du Thuyền 5 Sao"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 font-semibold text-slate-800"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 font-semibold text-slate-800"
                     />
                   </div>
                   <div>
@@ -524,7 +524,7 @@ export default function BannerFormModal({
                       value={bannerForm.tour?.code || ""}
                       onChange={(e) => updateTourField("code", e.target.value)}
                       placeholder="NDSGN846"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 font-mono text-slate-800"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 font-mono text-slate-800"
                     />
                   </div>
                 </div>
@@ -591,7 +591,7 @@ export default function BannerFormModal({
                       updateTourField("description", e.target.value)
                     }
                     placeholder="Nhập mô tả hành trình, điểm tham quan nổi bật và trải nghiệm văn hoá..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 text-slate-800"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
                   />
                 </div>
 
@@ -613,7 +613,7 @@ export default function BannerFormModal({
                       updateTourField("highlights", lines);
                     }}
                     placeholder={"Vé máy bay khứ hồi thẳng\nKhách sạn 4-5 sao trung tâm\nTham quan di sản UNESCO"}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 text-slate-800 font-mono text-xs"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800 font-mono text-xs"
                   />
                 </div>
 
@@ -652,14 +652,14 @@ export default function BannerFormModal({
               <button
                 type="button"
                 onClick={requestClose}
-                className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-sm font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-sm font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bamboo-700"
               >
                 Hủy
               </button>
               <button
                 type="submit"
                 disabled={isSaving}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-bamboo-800 hover:bg-bamboo-900 text-cream text-sm font-medium transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bamboo-700 focus-visible:ring-offset-2"
               >
                 {isSaving ? (
                   <>

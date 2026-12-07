@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useLocation, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import {
   AlertTriangle,
   Ban,
@@ -368,798 +368,464 @@ export default function AccountPage({
     return b.status === bookingFilter;
   });
 
+  const countConfirmed = bookings.filter((b) => b.status === "CONFIRMED" || b.status === "SUCCESS").length;
+  const countPending = bookings.filter((b) => b.status === "PENDING_PAYMENT" || b.status === "INITIATED").length;
+  const countCancelled = bookings.filter((b) => b.status === "CANCELLED").length;
+
+  const NAV = [
+    { id: "profile", label: "Thông tin cá nhân", Icon: UserPen },
+    { id: "bookings", label: "Đơn đặt chỗ", Icon: Luggage },
+    { id: "password", label: "Đổi mật khẩu", Icon: KeyRound },
+  ];
+
+  const FILTERS = [
+    { id: "ALL", label: "Tất cả", count: bookings.length },
+    { id: "PENDING_PAYMENT", label: "Chờ thanh toán", count: countPending },
+    { id: "CONFIRMED", label: "Đã xác nhận", count: countConfirmed },
+    { id: "CANCELLED", label: "Đã huỷ", count: countCancelled },
+  ];
+
+  const inputBase =
+    "w-full rounded-xl border border-slate-300 bg-white py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-bamboo-700 focus:outline-none focus:ring-1 focus:ring-bamboo-700";
+  const labelClass = "mb-1.5 block text-xs text-slate-600";
+
+  const formatDay = (value) => {
+    const m = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : value;
+  };
+
+  // Tên gọi: từ cuối của họ tên (bỏ phần trong ngoặc như "(Admin)")
+  const givenName =
+    (currentUser?.fullName || "").replace(/\(.*?\)/g, "").trim().split(/\s+/).pop() || "bạn";
+  const initial = currentUser?.fullName ? currentUser.fullName.trim().charAt(0).toUpperCase() : "U";
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
-      {/* Breadcrumb Navigation */}
-      <nav className="flex items-center gap-2 text-xs text-slate-500 mb-6 font-medium">
-        <button
-          type="button"
-          onClick={onNavigateHome}
-          className="hover:text-brand-blue flex items-center gap-1 transition"
-        >
-          <Home className="w-3.5 h-3.5" />
-          <span>Trang chủ</span>
+    <div className="container-page py-8 sm:py-10">
+      <nav className="mb-8 flex items-center gap-1.5 text-[13px] text-slate-500" aria-label="Điều hướng phân cấp">
+        <button type="button" onClick={onNavigateHome} className="inline-flex items-center gap-1 transition-colors hover:text-slate-900">
+          <Home className="h-3.5 w-3.5" />
+          Trang chủ
         </button>
-        <ChevronRight className="w-3 h-3 text-slate-400" />
-        <span className="text-slate-800 font-bold">
-          {ACCOUNT_TAB_LABELS[activeTab]}
-        </span>
+        <ChevronRight className="h-3 w-3 text-slate-400" />
+        <span className="text-slate-800">{ACCOUNT_TAB_LABELS[activeTab]}</span>
       </nav>
 
-      {/* Page Title & User Summary Banner */}
-      <div className="bg-gradient-to-r from-brand-darkBlue via-[#005baa] to-blue-600 rounded-3xl p-6 sm:p-8 text-white shadow-lg mb-8 relative overflow-hidden">
-        <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-radial from-white/10 to-transparent pointer-events-none"></div>
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 relative z-10">
-          <div className="flex items-center gap-4 sm:gap-5">
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-2xl sm:text-3xl font-black text-amber-300 shadow-inner">
-              {currentUser?.fullName
-                ? currentUser.fullName.charAt(0).toUpperCase()
-                : "U"}
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl sm:text-2xl font-black tracking-tight">
-                  {currentUser?.fullName || "Khách Hàng"}
-                </h1>
-                <span className="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black uppercase tracking-wider shadow-xs">
-                  {currentUser?.role === "ADMIN"
-                    ? "Quản trị viên"
-                    : "Khách hàng"}
-                </span>
-              </div>
-              <p className="text-xs sm:text-sm text-blue-100/90 mt-1 flex items-center gap-3 flex-wrap">
-                <span className="flex items-center gap-1">
-                  <Mail className="w-3.5 h-3.5 text-amber-300" />
-                  {currentUser?.email}
-                </span>
-                {currentUser?.phone && (
-                  <span className="flex items-center gap-1">
-                    <Phone className="w-3.5 h-3.5 text-amber-300" />
-                    {currentUser.phone}
-                  </span>
-                )}
-              </p>
-            </div>
-          </div>
+      {/* Đầu trang */}
+      <header className="mb-10 flex flex-col gap-6 sm:flex-row sm:items-center">
+        <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-bamboo-800 font-display text-4xl text-cream">
+          {initial}
+        </span>
+        <div className="min-w-0">
+          <p className="eyebrow mb-2">{currentUser?.role === "ADMIN" ? "Quản trị viên" : "Thành viên BambooTravel"}</p>
+          <h1 className="font-display text-4xl leading-tight text-slate-900 sm:text-5xl">
+            Xin chào, <em className="italic text-bamboo-700">{givenName}</em>
+          </h1>
+          <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500">
+            <span className="inline-flex min-w-0 items-center gap-1.5">
+              <Mail className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{currentUser?.email}</span>
+            </span>
+            {currentUser?.phone && (
+              <span className="inline-flex items-center gap-1.5">
+                <Phone className="h-3.5 w-3.5" />
+                {currentUser.phone}
+              </span>
+            )}
+          </p>
         </div>
-      </div>
+      </header>
 
-      {/* Full-width Account Content Area */}
-      <div className="space-y-6">
-        {/* ================= PANEL 1: THÔNG TIN TÀI KHOẢN ================= */}
-        {activeTab === "profile" && (
-          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs">
-            <div className="flex items-center justify-between pb-6 mb-6 border-b border-slate-100">
-              <div>
-                <h2 className="text-xl font-black text-slate-900 tracking-tight">
-                  Thông Tin Tài Khoản
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Chỉnh sửa thông tin cá nhân và dữ liệu liên hệ của bạn trên hệ
-                  thống.
-                </p>
-              </div>
-              <div className="w-10 h-10 rounded-2xl bg-blue-50 text-brand-blue flex items-center justify-center">
-                <UserPen className="w-5 h-5" />
-              </div>
-            </div>
-
-            <form onSubmit={handleSaveProfile} className="space-y-5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                {/* Họ và tên */}
-                <div>
-                  <label
-                    className="block text-xs font-bold text-slate-700 mb-1.5"
-                    htmlFor="acc-name"
-                  >
-                    Họ và tên
-                  </label>
-                  <div className="relative">
-                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-                      <User className="w-3.5 h-3.5" />
-                    </div>
-                    <input
-                      id="acc-name"
-                      type="text"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      required
-                      className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:bg-white focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 transition font-medium"
-                    />
-                  </div>
-                </div>
-
-                {/* Số điện thoại */}
-                <div>
-                  <label
-                    className="block text-xs font-bold text-slate-700 mb-1.5"
-                    htmlFor="acc-phone"
-                  >
-                    Số điện thoại liên hệ
-                  </label>
-                  <div className="relative">
-                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-                      <Phone className="w-3.5 h-3.5" />
-                    </div>
-                    <input
-                      id="acc-phone"
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="09xx xxx xxx"
-                      required
-                      className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:bg-white focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 transition font-medium"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Hàng 2: Địa chỉ Email (Định danh tài khoản) */}
-              <div>
-                <label
-                  className="block text-xs font-bold text-slate-700 mb-1.5"
-                  htmlFor="acc-email"
+      <div className="grid items-start gap-10 lg:grid-cols-12">
+        {/* Menu tài khoản */}
+        <aside className="lg:sticky lg:top-32 lg:col-span-3">
+          <nav className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Mục tài khoản">
+            {NAV.map(({ id, label, Icon }) => {
+              const active = activeTab === id;
+              return (
+                <Link
+                  key={id}
+                  to={`/account/${id}`}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex shrink-0 items-center gap-3 rounded-full px-4 py-2.5 text-sm transition-colors lg:rounded-2xl ${
+                    active
+                      ? "bg-bamboo-800 text-cream"
+                      : "border border-slate-300 bg-white text-slate-700 hover:border-bamboo-700 lg:border-transparent lg:bg-transparent lg:hover:bg-white"
+                  }`}
                 >
-                  Địa chỉ Email (Định danh đăng nhập)
-                </label>
-                <div className="relative">
-                  <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-                    <Mail className="w-3.5 h-3.5" />
-                  </div>
-                  <input
-                    id="acc-email"
-                    type="email"
-                    value={email}
-                    disabled
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-500 cursor-not-allowed font-medium"
-                  />
-                </div>
-              </div>
-
-              {/* Hàng 3: Tỉnh / Thành & Quận / Huyện (Đồng bộ 34 tỉnh thành 2025) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                {/* Tỉnh / Thành */}
-                <div>
-                  <label
-                    className="block text-xs font-bold text-slate-700 mb-1.5"
-                    htmlFor="acc-province"
-                  >
-                    Tỉnh / Thành
-                  </label>
-                  <div className="relative">
-                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-brand-blue">
-                      <MapPin className="w-3.5 h-3.5" />
-                    </div>
-                    <select
-                      id="acc-province"
-                      value={province}
-                      onChange={handleProvinceChange}
-                      className={`w-full pl-10 pr-9 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm ${
-                        province
-                          ? "text-brand-blue font-semibold"
-                          : "text-slate-500 font-normal"
-                      } focus:bg-white focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 transition cursor-pointer appearance-none`}
-                    >
-                      <option value="" className="text-slate-400">
-                        Chọn Tỉnh / Thành
-                      </option>
-                      {PROVINCES.map((prov) => (
-                        <option
-                          key={prov}
-                          value={prov}
-                          className="text-slate-800 font-normal"
-                        >
-                          {prov}
-                        </option>
-                      ))}
-                    </select>
-                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400">
-                      <ChevronDown className="w-3.5 h-3.5" />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Quận / Huyện */}
-                <div>
-                  <label
-                    className="block text-xs font-bold text-slate-700 mb-1.5"
-                    htmlFor="acc-district"
-                  >
-                    Quận / Huyện
-                  </label>
-                  <div className="relative">
-                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-                      <MapPinned className="w-3.5 h-3.5" />
-                    </div>
-                    <select
-                      id="acc-district"
-                      value={district}
-                      onChange={(e) => setDistrict(e.target.value)}
-                      className={`w-full pl-10 pr-9 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm ${
-                        district
-                          ? "text-slate-800 font-medium"
-                          : "text-slate-500"
-                      } focus:bg-white focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 transition cursor-pointer appearance-none`}
-                    >
-                      <option value="" className="text-slate-400">
-                        Chọn Quận / Huyện
-                      </option>
-                      {availableDistricts.map((d) => (
-                        <option
-                          key={d}
-                          value={d}
-                          className="text-slate-800 font-normal"
-                        >
-                          {d}
-                        </option>
-                      ))}
-                    </select>
-                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400">
-                      <ChevronDown className="w-3.5 h-3.5" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Submit button */}
-              <div className="pt-2 flex justify-end">
-                <button
-                  type="submit"
-                  disabled={isUpdatingProfile}
-                  className="py-3 px-6 bg-brand-blue hover:bg-brand-darkBlue text-white font-bold text-xs sm:text-sm rounded-xl shadow-sm transition flex items-center gap-2 disabled:opacity-50"
-                >
-                  {isUpdatingProfile ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Đang lưu thay đổi...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Save className="w-4 h-4" />
-                      <span>Lưu thay đổi</span>
-                    </>
+                  <Icon className="h-4 w-4" />
+                  {label}
+                  {id === "bookings" && countPending > 0 && (
+                    <span className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-medium ${active ? "bg-terracotta-600 text-cream" : "bg-terracotta-50 text-terracotta-700"}`}>
+                      {countPending}
+                    </span>
                   )}
-                </button>
-              </div>
-            </form>
-          </div>
-        )}
+                </Link>
+              );
+            })}
+          </nav>
+        </aside>
 
-        {/* ================= PANEL 2: ĐƠN HÀNG VÀ TOUR ĐÃ ĐẶT ================= */}
-        {activeTab === "bookings" && (
-          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 mb-6 border-b border-slate-100">
-              <div>
-                <h2 className="text-xl font-black text-slate-900 tracking-tight">
-                  Đơn Hàng & Tour Đã Đặt
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Quản lý các tour du lịch, phòng khách sạn và lịch trình đã đặt
-                  của bạn.
-                </p>
-              </div>
+        <div className="min-w-0 lg:col-span-9">
+          {/* ===== Thông tin cá nhân ===== */}
+          {activeTab === "profile" && (
+            <section className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8">
+              <h2 className="font-display text-3xl text-slate-900">Thông tin cá nhân</h2>
+              <p className="mt-1 text-sm text-slate-500">Thông tin này được dùng để điền sẵn khi bạn đặt chỗ.</p>
 
-              {/* Filter status buttons & Refresh */}
-              <div className="flex items-center gap-2 flex-wrap">
-                <div className="inline-flex p-1 bg-slate-100 rounded-xl gap-1 flex-wrap">
-                  <button
-                    type="button"
-                    onClick={() => setBookingFilter("ALL")}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                      bookingFilter === "ALL"
-                        ? "bg-white text-brand-blue shadow-xs"
-                        : "text-slate-600 hover:text-slate-900"
-                    }`}
-                  >
-                    Tất cả ({bookings.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBookingFilter("CONFIRMED")}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                      bookingFilter === "CONFIRMED"
-                        ? "bg-emerald-600 text-white shadow-xs"
-                        : "text-slate-600 hover:text-emerald-700"
-                    }`}
-                  >
-                    Đã xác nhận (
-                    {
-                      bookings.filter(
-                        (b) => b.status === "CONFIRMED" || b.status === "SUCCESS",
-                      ).length
-                    }
-                    )
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBookingFilter("PENDING_PAYMENT")}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                      bookingFilter === "PENDING_PAYMENT"
-                        ? "bg-amber-500 text-slate-950 shadow-xs"
-                        : "text-slate-600 hover:text-amber-700"
-                    }`}
-                  >
-                    Chờ thanh toán (
-                    {
-                      bookings.filter(
-                        (b) =>
-                          b.status === "PENDING_PAYMENT" ||
-                          b.status === "INITIATED",
-                      ).length
-                    }
-                    )
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBookingFilter("CANCELLED")}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                      bookingFilter === "CANCELLED"
-                        ? "bg-rose-600 text-white shadow-xs"
-                        : "text-slate-600 hover:text-rose-700"
-                    }`}
-                  >
-                    Đã hủy (
-                    {bookings.filter((b) => b.status === "CANCELLED").length})
-                  </button>
+              <form onSubmit={handleSaveProfile} className="mt-8 space-y-5">
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <label className="block" htmlFor="acc-name">
+                    <span className={labelClass}>Họ và tên</span>
+                    <span className="relative block">
+                      <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      <input id="acc-name" type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} required autoComplete="name" className={`${inputBase} pl-10 pr-4`} />
+                    </span>
+                  </label>
+                  <label className="block" htmlFor="acc-phone">
+                    <span className={labelClass}>Số điện thoại</span>
+                    <span className="relative block">
+                      <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      <input id="acc-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="09xx xxx xxx" required autoComplete="tel" className={`${inputBase} pl-10 pr-4`} />
+                    </span>
+                  </label>
                 </div>
 
+                <label className="block" htmlFor="acc-email">
+                  <span className={labelClass}>Email đăng nhập (không thể thay đổi)</span>
+                  <span className="relative block">
+                    <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <input id="acc-email" type="email" value={email} disabled className={`${inputBase} cursor-not-allowed bg-slate-100 pl-10 pr-4 text-slate-500`} />
+                  </span>
+                </label>
+
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <label className="block" htmlFor="acc-province">
+                    <span className={labelClass}>Tỉnh / Thành</span>
+                    <span className="relative block">
+                      <MapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-terracotta-600" />
+                      <select id="acc-province" value={province} onChange={handleProvinceChange} className={`${inputBase} cursor-pointer appearance-none pl-10 pr-9 ${province ? "" : "text-slate-500"}`}>
+                        <option value="">Chọn Tỉnh / Thành</option>
+                        {PROVINCES.map((prov) => (
+                          <option key={prov} value={prov}>{prov}</option>
+                        ))}
+                      </select>
+                      <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    </span>
+                  </label>
+                  <label className="block" htmlFor="acc-district">
+                    <span className={labelClass}>Quận / Huyện</span>
+                    <span className="relative block">
+                      <MapPinned className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      <select id="acc-district" value={district} onChange={(e) => setDistrict(e.target.value)} disabled={!province} className={`${inputBase} cursor-pointer appearance-none pl-10 pr-9 disabled:cursor-not-allowed disabled:bg-slate-100 ${district ? "" : "text-slate-500"}`}>
+                        <option value="">{province ? "Chọn Quận / Huyện" : "Chọn Tỉnh / Thành trước"}</option>
+                        {availableDistricts.map((d) => (
+                          <option key={d} value={d}>{d}</option>
+                        ))}
+                      </select>
+                      <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    </span>
+                  </label>
+                </div>
+
+                <div className="flex justify-end border-t border-slate-200 pt-6">
+                  <button type="submit" disabled={isUpdatingProfile} className="btn-primary px-6 py-3">
+                    {isUpdatingProfile ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                    {isUpdatingProfile ? "Đang lưu…" : "Lưu thay đổi"}
+                  </button>
+                </div>
+              </form>
+            </section>
+          )}
+
+          {/* ===== Đơn đặt chỗ ===== */}
+          {activeTab === "bookings" && (
+            <section>
+              <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <h2 className="font-display text-3xl text-slate-900">Đơn đặt chỗ</h2>
+                  <p className="mt-1 text-sm text-slate-500">Tour, khách sạn, combo và vé bạn đã đặt.</p>
+                </div>
                 <button
                   type="button"
                   onClick={fetchBookings}
                   disabled={isLoadingBookings}
-                  title="Làm mới danh sách"
-                  className="p-2 rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-brand-blue hover:border-blue-200 transition cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-2 self-start rounded-full border border-slate-300 bg-white px-4 py-2 text-sm text-slate-700 transition-colors hover:border-bamboo-700 hover:text-bamboo-800 disabled:opacity-50 sm:self-auto"
                 >
-                  <RefreshCw
-                    className={`w-4 h-4 ${isLoadingBookings ? "animate-spin" : ""}`}
-                  />
+                  <RefreshCw className={`h-4 w-4 ${isLoadingBookings ? "animate-spin" : ""}`} />
+                  Làm mới
                 </button>
               </div>
-            </div>
 
-            {isLoadingBookings ? (
-              <div className="py-20 text-center">
-                <div className="inline-block w-8 h-8 border-4 border-brand-blue border-t-transparent rounded-full animate-spin mb-3"></div>
-                <p className="text-xs text-slate-400 font-semibold">
-                  Đang tải danh sách đơn hàng...
-                </p>
-              </div>
-            ) : filteredBookings.length === 0 ? (
-              <div className="py-16 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-                <div className="w-14 h-14 mx-auto mb-3 rounded-full bg-blue-50 text-brand-blue flex items-center justify-center">
-                  <Luggage className="w-6 h-6" />
-                </div>
-                <h3 className="text-sm font-bold text-slate-800">
-                  Chưa có đơn đặt chỗ nào
-                </h3>
-                <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-4">
-                  Bạn chưa có lịch trình hoặc phòng khách sạn nào trong mục này.
-                  Hãy khám phá và đặt tour ngay nhé!
-                </p>
-                <button
-                  type="button"
-                  onClick={onNavigateHome}
-                  className="py-2 px-5 bg-brand-blue hover:bg-brand-darkBlue text-white font-bold text-xs rounded-xl shadow-xs transition"
-                >
-                  Khám phá tour & khách sạn
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {filteredBookings.map((order) => {
-                  const firstItem = order.items && order.items[0];
-                  const isConfirmed =
-                    order.status === "CONFIRMED" || order.status === "SUCCESS";
-                  const isPending =
-                    order.status === "PENDING_PAYMENT" ||
-                    order.status === "INITIATED";
-
+              <div className="mb-6 flex gap-6 overflow-x-auto border-b border-slate-200 text-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist">
+                {FILTERS.map((f) => {
+                  const active = bookingFilter === f.id;
                   return (
-                    <div
-                      key={order.id}
-                      className="p-5 rounded-2xl border border-slate-200/80 hover:border-blue-300 transition-all shadow-2xs hover:shadow-md bg-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+                    <button
+                      key={f.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setBookingFilter(f.id)}
+                      className={`-mb-px shrink-0 whitespace-nowrap border-b-2 pb-3 transition-colors ${
+                        active ? "border-terracotta-600 font-medium text-slate-900" : "border-transparent text-slate-500 hover:text-slate-800"
+                      }`}
                     >
-                      <div className="space-y-2 flex-1">
-                        <div className="flex items-center gap-2.5 flex-wrap">
-                          <span className="font-mono text-xs font-black text-brand-blue bg-blue-50 px-2.5 py-1 rounded-md border border-blue-200/60">
-                            {order.id || order.orderCode}
-                          </span>
-                          <span className="text-[11px] text-slate-400">
-                            Ngày đặt:{" "}
-                            {order.createdAt
-                              ? new Date(order.createdAt).toLocaleDateString(
-                                  "vi-VN",
-                                )
-                              : "Mới đây"}
-                          </span>
-                          <span
-                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                              isConfirmed
-                                ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
-                                : isPending
-                                  ? "bg-amber-100 text-amber-800 border border-amber-200 animate-pulse"
-                                  : "bg-rose-100 text-rose-800 border border-rose-200"
-                            }`}
-                          >
-                            {isConfirmed
-                              ? "Đã xác nhận"
-                              : isPending
-                                ? "Chờ thanh toán"
-                                : "Đã hủy"}
-                          </span>
-                        </div>
-
-                        <h3 className="text-base font-extrabold text-slate-900">
-                          {firstItem
-                            ? firstItem.itemName
-                            : order.tourTitle || "Dịch vụ du lịch BambooTravel"}
-                        </h3>
-
-                        <div className="flex items-center gap-4 text-xs text-slate-500 flex-wrap">
-                          {firstItem?.checkInDate && (
-                            <span className="flex items-center gap-1">
-                              <CalendarCheck className="w-3.5 h-3.5 text-brand-blue" />
-                              Nhận phòng/Khởi hành:{" "}
-                              <strong>{firstItem.checkInDate}</strong>
-                            </span>
-                          )}
-                          <span className="flex items-center gap-1">
-                            <Users className="w-3.5 h-3.5 text-slate-400" />
-                            Số lượng: {firstItem?.quantity || 1}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="sm:text-right flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto gap-3 pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100">
-                        <div>
-                          <span className="text-[10px] text-slate-400 block sm:text-right">
-                            Tổng tiền thanh toán
-                          </span>
-                          <span className="text-base font-black text-brand-blue">
-                            {formatVND(order.totalAmount || order.totalPrice)}
-                          </span>
-                        </div>
-
-                        {isPending ? (
-                          <div className="flex items-center gap-2 flex-wrap justify-end">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                onOpenPayment && onOpenPayment(order)
-                              }
-                              className="py-2 px-4 bg-brand-yellow hover:bg-amber-500 text-slate-950 font-black text-xs rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer"
-                            >
-                              <QrCode className="w-3.5 h-3.5" />
-                              <span>Thanh toán ngay</span>
-                            </button>
-                            <button
-                              type="button"
-                              disabled={cancellingId === order.id}
-                              onClick={() => setConfirmCancelOrder(order)}
-                              className="py-2 px-3.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs rounded-xl border border-rose-200 transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                            >
-                              <Ban className="w-3.5 h-3.5" />
-                              <span>
-                                {cancellingId === order.id
-                                  ? "Đang hủy..."
-                                  : "Hủy đơn"}
-                              </span>
-                            </button>
-                          </div>
-                        ) : isConfirmed ? (
-                          <button
-                            type="button"
-                            onClick={() => setSelectedTicket(order)}
-                            className="py-2 px-4 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs rounded-xl border border-emerald-200 transition flex items-center gap-1.5 cursor-pointer"
-                          >
-                            <Ticket className="w-3.5 h-3.5" />
-                            <span>Xem vé điện tử</span>
-                          </button>
-                        ) : null}
-                      </div>
-                    </div>
+                      {f.label} <span className="text-slate-400">{f.count}</span>
+                    </button>
                   );
                 })}
               </div>
-            )}
-          </div>
-        )}
 
-        {/* ================= PANEL 3: ĐỔI MẬT KHẨU ================= */}
-        {activeTab === "password" && (
-          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs">
-            <div className="flex items-center justify-between pb-6 mb-6 border-b border-slate-100">
-              <div>
-                <h2 className="text-xl font-black text-slate-900 tracking-tight">
-                  Đổi Mật Khẩu
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Cập nhật mật khẩu định kỳ để bảo vệ tài khoản và thông tin đặt
-                  tour của bạn.
-                </p>
-              </div>
-              <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
-                <KeyRound className="w-5 h-5" />
-              </div>
-            </div>
-
-            {passwordError && (
-              <div className="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2.5 animate-in fade-in">
-                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-                <span>{passwordError}</span>
-              </div>
-            )}
-
-            <form
-              onSubmit={handleChangePassword}
-              className="space-y-4 max-w-lg"
-            >
-              {/* Mật khẩu hiện tại */}
-              <div>
-                <label
-                  className="block text-xs font-bold text-slate-700 mb-1.5"
-                  htmlFor="current-pw"
-                >
-                  Mật khẩu hiện tại
-                </label>
-                <div className="relative">
-                  <input
-                    id="current-pw"
-                    type={showCurrentPassword ? "text" : "password"}
-                    value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
-                    required
-                    placeholder="Nhập mật khẩu bạn đang dùng"
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:bg-white focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 transition"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                  >
-                    {showCurrentPassword ? (
-                      <EyeOff className="w-4 h-4" />
-                    ) : (
-                      <Eye className="w-4 h-4" />
-                    )}
+              {isLoadingBookings ? (
+                <div className="space-y-4">
+                  {[1, 2].map((n) => (
+                    <div key={n} className="h-36 animate-pulse rounded-3xl border border-slate-200 bg-white" />
+                  ))}
+                </div>
+              ) : filteredBookings.length === 0 ? (
+                <div className="rounded-3xl border border-dashed border-slate-300 bg-white/60 px-6 py-16 text-center">
+                  <Luggage className="mx-auto mb-4 h-10 w-10 text-slate-300" />
+                  <p className="font-display text-2xl text-slate-900">Chưa có đơn nào ở đây</p>
+                  <p className="mx-auto mt-2 max-w-sm text-sm text-slate-500">Hãy khám phá các hành trình và nơi nghỉ đang chờ bạn.</p>
+                  <button type="button" onClick={onNavigateHome} className="btn-primary mt-6">
+                    Khám phá ngay
                   </button>
                 </div>
-              </div>
+              ) : (
+                <ul className="space-y-4">
+                  {filteredBookings.map((order) => {
+                    const firstItem = order.items && order.items[0];
+                    const isConfirmed = order.status === "CONFIRMED" || order.status === "SUCCESS";
+                    const isPending = order.status === "PENDING_PAYMENT" || order.status === "INITIATED";
+                    const status = isConfirmed
+                      ? { label: "Đã xác nhận", cls: "bg-bamboo-50 text-bamboo-800" }
+                      : isPending
+                        ? { label: "Chờ thanh toán", cls: "bg-terracotta-50 text-terracotta-700" }
+                        : { label: "Đã huỷ", cls: "bg-slate-100 text-slate-500" };
 
-              {/* Mật khẩu mới */}
-              <div>
-                <label
-                  className="block text-xs font-bold text-slate-700 mb-1.5"
-                  htmlFor="new-pw"
-                >
-                  Mật khẩu mới (Từ 6 ký tự: chữ hoa, thường, số & ký tự đặc
-                  biệt){" "}
+                    return (
+                      <li key={order.id} className={`rounded-3xl border bg-white transition-shadow hover:shadow-lg ${isPending ? "border-terracotta-200" : "border-slate-200"}`}>
+                        <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+                          <div className="min-w-0 flex-1">
+                            <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                              <span className={`rounded-full px-2.5 py-1 font-medium ${status.cls}`}>{status.label}</span>
+                              <span className="font-mono text-slate-500">{order.id || order.orderCode}</span>
+                              <span className="text-slate-400">
+                                Đặt ngày {order.createdAt ? new Date(order.createdAt).toLocaleDateString("vi-VN") : "gần đây"}
+                              </span>
+                            </div>
+                            <h3 className={`font-display text-xl leading-snug ${isConfirmed || isPending ? "text-slate-900" : "text-slate-500"}`}>
+                              {firstItem ? firstItem.itemName : order.tourTitle || "Dịch vụ BambooTravel"}
+                            </h3>
+                            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500">
+                              {firstItem?.checkInDate && (
+                                <span className="inline-flex items-center gap-1.5">
+                                  <CalendarCheck className="h-4 w-4" />
+                                  {formatDay(firstItem.checkInDate)}
+                                </span>
+                              )}
+                              <span className="inline-flex items-center gap-1.5">
+                                <Users className="h-4 w-4" />
+                                {firstItem?.quantity || 1} khách
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-end justify-between gap-4 border-t border-slate-200 pt-4 sm:flex-col sm:items-end sm:border-0 sm:pt-0">
+                            <span className="font-display text-2xl text-slate-900">{formatVND(order.totalAmount || order.totalPrice)}</span>
+                            {isPending ? (
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  disabled={cancellingId === order.id}
+                                  onClick={() => setConfirmCancelOrder(order)}
+                                  className="rounded-full px-3 py-2 text-sm text-slate-500 transition-colors hover:text-terracotta-700 disabled:opacity-50"
+                                >
+                                  {cancellingId === order.id ? "Đang huỷ…" : "Huỷ đơn"}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenPayment && onOpenPayment(order)}
+                                  className="inline-flex items-center gap-2 rounded-full bg-terracotta-600 px-4 py-2 text-sm font-medium text-cream transition-colors hover:bg-terracotta-700"
+                                >
+                                  <QrCode className="h-4 w-4" />
+                                  Thanh toán
+                                </button>
+                              </div>
+                            ) : isConfirmed ? (
+                              <button
+                                type="button"
+                                onClick={() => setSelectedTicket(order)}
+                                className="inline-flex items-center gap-2 rounded-full border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 transition-colors hover:border-bamboo-700 hover:text-bamboo-800"
+                              >
+                                <Ticket className="h-4 w-4" />
+                                Vé điện tử
+                              </button>
+                            ) : null}
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          )}
+
+          {/* ===== Đổi mật khẩu ===== */}
+          {activeTab === "password" && (
+            <section className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8">
+              <h2 className="font-display text-3xl text-slate-900">Đổi mật khẩu</h2>
+              <p className="mt-1 text-sm text-slate-500">Mật khẩu mới cần ít nhất 6 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt.</p>
+
+              {passwordError && (
+                <div className="mt-6 flex items-center gap-3 rounded-2xl border border-terracotta-200 bg-terracotta-50 p-4 text-sm text-terracotta-800" role="alert">
+                  <AlertTriangle className="h-4 w-4 shrink-0" />
+                  <span>{passwordError}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleChangePassword} className="mt-8 max-w-md space-y-5">
+                <label className="block" htmlFor="current-pw">
+                  <span className={labelClass}>Mật khẩu hiện tại</span>
+                  <span className="relative block">
+                    <input id="current-pw" type={showCurrentPassword ? "text" : "password"} value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required autoComplete="current-password" className={`${inputBase} pl-4 pr-11`} />
+                    <button type="button" onClick={() => setShowCurrentPassword(!showCurrentPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700" aria-label={showCurrentPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}>
+                      {showCurrentPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </span>
                 </label>
-                <div className="relative">
-                  <input
-                    id="new-pw"
-                    type={showNewPassword ? "text" : "password"}
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    required
-                    placeholder="Nhập mật khẩu mới"
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:bg-white focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 transition"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowNewPassword(!showNewPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                  >
-                    {showNewPassword ? (
-                      <EyeOff className="w-4 h-4" />
-                    ) : (
-                      <Eye className="w-4 h-4" />
-                    )}
+
+                <div>
+                  <label className="block" htmlFor="new-pw">
+                    <span className={labelClass}>Mật khẩu mới</span>
+                    <span className="relative block">
+                      <input id="new-pw" type={showNewPassword ? "text" : "password"} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required autoComplete="new-password" className={`${inputBase} pl-4 pr-11`} />
+                      <button type="button" onClick={() => setShowNewPassword(!showNewPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700" aria-label={showNewPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}>
+                        {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </span>
+                  </label>
+                  <PasswordStrengthBar password={newPassword} strength={newPasswordStrength} />
+                </div>
+
+                <label className="block" htmlFor="confirm-pw">
+                  <span className={labelClass}>Nhập lại mật khẩu mới</span>
+                  <input id="confirm-pw" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required autoComplete="new-password" className={`${inputBase} px-4`} />
+                </label>
+
+                <div className="pt-2">
+                  <button type="submit" disabled={isChangingPassword} className="btn-primary px-6 py-3">
+                    {isChangingPassword ? <Loader2 className="h-4 w-4 animate-spin" /> : <Shield className="h-4 w-4" />}
+                    {isChangingPassword ? "Đang cập nhật…" : "Cập nhật mật khẩu"}
                   </button>
                 </div>
-                <PasswordStrengthBar
-                  password={newPassword}
-                  strength={newPasswordStrength}
-                />
-              </div>
-
-              {/* Xác nhận mật khẩu mới */}
-              <div>
-                <label
-                  className="block text-xs font-bold text-slate-700 mb-1.5"
-                  htmlFor="confirm-pw"
-                >
-                  Xác nhận lại mật khẩu mới{" "}
-                </label>
-                <input
-                  id="confirm-pw"
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  required
-                  placeholder="Nhập lại chính xác mật khẩu mới"
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:bg-white focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 transition"
-                />
-              </div>
-
-              <div className="pt-2">
-                <button
-                  type="submit"
-                  disabled={isChangingPassword}
-                  className="py-3 px-6 bg-brand-blue hover:bg-brand-darkBlue text-white font-bold text-xs sm:text-sm rounded-xl shadow-sm transition flex items-center gap-2 disabled:opacity-50"
-                >
-                  {isChangingPassword ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Đang cập nhật mật khẩu...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Shield className="w-4 h-4" />
-                      <span>Cập nhật mật khẩu mới</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        )}
+              </form>
+            </section>
+          )}
+        </div>
       </div>
 
-      {/* ================= MODAL VÉ ĐIỆN TỬ (E-TICKET) ================= */}
+      {/* ===== Vé điện tử ===== */}
       {selectedTicket && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 relative">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-brand-ink/60 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Vé điện tử"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !isSendingTicket) setSelectedTicket(null);
+          }}
+        >
+          <div className="rise-in relative w-full max-w-md overflow-hidden rounded-3xl bg-cream shadow-2xl">
             <button
               type="button"
               disabled={isSendingTicket}
               onClick={() => setSelectedTicket(null)}
-              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center cursor-pointer disabled:opacity-50"
+              className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-cream transition-colors hover:bg-white/20 disabled:opacity-50"
+              aria-label="Đóng"
             >
-              <X className="w-4 h-4" />
+              <X className="h-4 w-4" />
             </button>
-
-            <div className="text-center mb-6">
-              <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-2">
-                <CheckCircle2 className="w-6 h-6" />
-              </div>
-              <h3 className="text-lg font-black text-slate-900">
-                Vé Điện Tử Xác Nhận
+            <div className="grain relative bg-bamboo-900 px-6 pb-8 pt-7 text-cream">
+              <p className="text-[11px] font-semibold uppercase tracking-eyebrow text-cream/60">Vé điện tử · Đã xác nhận</p>
+              <h3 className="mt-2 pr-10 font-display text-2xl leading-snug">
+                {Array.isArray(selectedTicket.items) && selectedTicket.items.length > 0
+                  ? selectedTicket.items.map((item) => item.itemName || "Dịch vụ du lịch").join(", ")
+                  : selectedTicket.tourTitle}
               </h3>
-              <p className="text-xs text-slate-500 font-mono mt-0.5">
-                Mã vé: {selectedTicket.id || selectedTicket.orderCode}
-              </p>
+              <p className="mt-2 font-mono text-xs text-cream/60">{selectedTicket.id || selectedTicket.orderCode}</p>
             </div>
-
-            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2.5 text-xs text-slate-700 mb-6">
-              <div className="flex justify-between gap-3">
-                <span className="text-slate-400 shrink-0">Khách hàng:</span>
-                <span className="font-bold text-right">
-                  {selectedTicket.customerName || currentUser?.fullName}
-                </span>
+            {/* Đường răng cưa của vé */}
+            <div className="relative h-0 border-t-2 border-dashed border-slate-300">
+              <span className="absolute -left-3 -top-3 h-6 w-6 rounded-full bg-brand-ink/60" />
+              <span className="absolute -right-3 -top-3 h-6 w-6 rounded-full bg-brand-ink/60" />
+            </div>
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-4 px-6 py-6 text-sm">
+              <div>
+                <dt className="text-xs text-slate-500">Khách hàng</dt>
+                <dd className="mt-0.5 font-medium text-slate-900">{selectedTicket.customerName || currentUser?.fullName}</dd>
               </div>
+              <div>
+                <dt className="text-xs text-slate-500">Số khách</dt>
+                <dd className="mt-0.5 font-medium text-slate-900">{selectedTicket.items?.[0]?.quantity || 1}</dd>
+              </div>
+              {(selectedTicket.items?.[0]?.checkInDate || selectedTicket.bookingDate) && (
+                <div>
+                  <dt className="text-xs text-slate-500">Ngày đi / nhận phòng</dt>
+                  <dd className="mt-0.5 font-medium text-slate-900">
+                    {formatDay(String(selectedTicket.items?.[0]?.checkInDate || selectedTicket.bookingDate).split("T")[0])}
+                  </dd>
+                </div>
+              )}
               {selectedTicket.customerPhone && (
-                <div className="flex justify-between gap-3">
-                  <span className="text-slate-400 shrink-0">Số điện thoại:</span>
-                  <span className="font-semibold text-right">
-                    {selectedTicket.customerPhone}
-                  </span>
+                <div>
+                  <dt className="text-xs text-slate-500">Điện thoại</dt>
+                  <dd className="mt-0.5 font-medium text-slate-900">{selectedTicket.customerPhone}</dd>
                 </div>
               )}
-              <div className="flex justify-between gap-3">
-                <span className="text-slate-400 shrink-0">Dịch vụ:</span>
-                <span className="font-bold text-right">
-                  {Array.isArray(selectedTicket.items) &&
-                  selectedTicket.items.length > 0
-                    ? selectedTicket.items
-                        .map(
-                          (item) =>
-                            `${item.itemName || "Dịch vụ du lịch"} (x${item.quantity || 1})`,
-                        )
-                        .join(", ")
-                    : selectedTicket.tourTitle}
-                </span>
+              <div className="col-span-2">
+                <dt className="text-xs text-slate-500">Email nhận vé</dt>
+                <dd className="mt-0.5 truncate font-medium text-slate-900">{selectedTicket.customerEmail || currentUser?.email || "Chưa có email"}</dd>
               </div>
-              {(selectedTicket.items?.[0]?.checkInDate ||
-                selectedTicket.bookingDate) && (
-                <div className="flex justify-between gap-3">
-                  <span className="text-slate-400 shrink-0">
-                    Ngày khởi hành / nhận phòng:
-                  </span>
-                  <span className="font-semibold text-right">
-                    {String(
-                      selectedTicket.items?.[0]?.checkInDate ||
-                        selectedTicket.bookingDate,
-                    ).split("T")[0]}
-                  </span>
-                </div>
-              )}
-              <div className="flex justify-between gap-3">
-                <span className="text-slate-400 shrink-0">Email nhận vé:</span>
-                <span className="font-semibold text-right truncate max-w-[220px]">
-                  {selectedTicket.customerEmail ||
-                    currentUser?.email ||
-                    "Chưa có email"}
-                </span>
+              <div className="col-span-2 flex items-baseline justify-between border-t border-slate-200 pt-4">
+                <dt className="text-slate-600">Tổng thanh toán</dt>
+                <dd className="font-display text-2xl text-slate-900">{formatVND(selectedTicket.totalAmount || selectedTicket.totalPrice)}</dd>
               </div>
-              <div className="flex justify-between gap-3">
-                <span className="text-slate-400 shrink-0">Trạng thái:</span>
-                <span className="font-black text-emerald-700">Đã xác nhận</span>
-              </div>
-              <div className="flex justify-between pt-2 border-t border-slate-200">
-                <span className="text-slate-400">Tổng thanh toán:</span>
-                <span className="font-black text-brand-blue text-sm">
-                  {formatVND(
-                    selectedTicket.totalAmount || selectedTicket.totalPrice,
-                  )}
-                </span>
-              </div>
+            </dl>
+            <div className="px-6 pb-6">
+              <button type="button" disabled={isSendingTicket} onClick={() => handleSendETicket(selectedTicket)} className="btn-primary w-full py-3">
+                {isSendingTicket ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
+                {isSendingTicket ? "Đang gửi…" : "Gửi vé về email"}
+              </button>
             </div>
-
-            <button
-              type="button"
-              disabled={isSendingTicket}
-              onClick={() => handleSendETicket(selectedTicket)}
-              className="w-full py-2.5 bg-brand-blue hover:bg-brand-darkBlue text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-            >
-              {isSendingTicket ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Đang gửi vé về email...</span>
-                </>
-              ) : (
-                <>
-                  <Mail className="w-4 h-4" />
-                  <span>Gửi vé về Email</span>
-                </>
-              )}
-            </button>
           </div>
         </div>
       )}
 
-      {/* ================= MODAL XÁC NHẬN HỦY ĐƠN ================= */}
+      {/* ===== Xác nhận huỷ đơn ===== */}
       {confirmCancelOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
-            <div className="flex items-start gap-3.5 mb-4">
-              <div className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-black text-slate-900">
-                  Xác nhận hủy đơn hàng {confirmCancelOrder.id}
-                </h3>
-                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                  Phòng và vé giữ chỗ thuộc đơn hàng này sẽ được giải phóng ngay
-                  sau khi xác nhận. Bạn có chắc chắn muốn hủy không?
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2.5 pt-2">
-              <button
-                type="button"
-                disabled={Boolean(cancellingId)}
-                onClick={() => setConfirmCancelOrder(null)}
-                className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs transition cursor-pointer disabled:opacity-50"
-              >
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-ink/60 p-4 backdrop-blur-sm" role="alertdialog" aria-modal="true" aria-labelledby="cancel-title">
+          <div className="rise-in w-full max-w-md rounded-3xl bg-cream p-6 shadow-2xl sm:p-7">
+            <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-terracotta-50 text-terracotta-600">
+              <AlertTriangle className="h-5 w-5" />
+            </span>
+            <h3 id="cancel-title" className="font-display text-2xl text-slate-900">Huỷ đơn {confirmCancelOrder.id}?</h3>
+            <p className="mt-2 text-sm leading-relaxed text-slate-500">
+              Chỗ và vé giữ cho đơn này sẽ được giải phóng ngay. Thao tác này không thể hoàn tác.
+            </p>
+            <div className="mt-6 flex items-center justify-end gap-2">
+              <button type="button" disabled={Boolean(cancellingId)} onClick={() => setConfirmCancelOrder(null)} className="rounded-full px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:text-slate-900 disabled:opacity-50">
                 Giữ lại đơn
               </button>
               <button
                 type="button"
                 disabled={cancellingId === confirmCancelOrder.id}
                 onClick={() => handleCancelOrder(confirmCancelOrder.id)}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-full bg-terracotta-600 px-5 py-2.5 text-sm font-medium text-cream transition-colors hover:bg-terracotta-700 disabled:opacity-50"
               >
-                {cancellingId === confirmCancelOrder.id ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Đang hủy đơn...</span>
-                  </>
-                ) : (
-                  <span>Xác nhận hủy đơn</span>
-                )}
+                {cancellingId === confirmCancelOrder.id && <Loader2 className="h-4 w-4 animate-spin" />}
+                {cancellingId === confirmCancelOrder.id ? "Đang huỷ…" : "Huỷ đơn"}
               </button>
             </div>
           </div>

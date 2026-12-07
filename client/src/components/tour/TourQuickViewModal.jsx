@@ -153,7 +153,7 @@ export default function TourQuickViewModal({ tour, isOpen, onClose, onBookNow })
                 onClose();
                 onBookNow && onBookNow(tour);
               }}
-              className="px-6 py-2.5 rounded-full bg-[#0055d4] hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-lg shadow-blue-500/30 transition-all hover:scale-[1.02]"
+              className="px-6 py-2.5 rounded-full bg-brand-primary hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-lg shadow-blue-500/30 transition-all hover:scale-[1.02]"
             >
               Đặt tour ngay
             </button>

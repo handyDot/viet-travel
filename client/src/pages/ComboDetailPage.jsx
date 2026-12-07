@@ -1,22 +1,29 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
+import { ArrowRight, BedDouble, Bus, Check, Clock, Hotel, MapPin, Plane, Star } from "lucide-react";
 import {
-  MapPin,
-  Clock,
-  Plane,
-  Bus,
-  Hotel,
-  Star,
-  Check,
-  ShieldCheck,
-  Award,
-  BedDouble,
-} from "lucide-react";
-import {
+  BookingAside,
+  DetailFact,
+  DetailGallery,
   DetailPageShell,
-  useCatalogDetail,
+  FACT_ROW_CLASS,
+  MobileBookBar,
   formatPriceVND,
+  useCatalogDetail,
 } from "../components/layout";
+
+const DEFAULT_INCLUSIONS = [
+  "Vé máy bay hoặc xe đưa đón khứ hồi trọn gói",
+  "Đêm nghỉ dưỡng tại khách sạn / resort tiêu chuẩn cao",
+  "Buffet sáng mỗi ngày cho toàn bộ khách",
+  "Hỗ trợ thay đổi lịch trình linh hoạt",
+];
+
+const CONDITIONS = [
+  "Giá combo áp dụng khi đặt từ 2 khách trở lên (nghỉ phòng đôi).",
+  "Đã bao gồm thuế VAT và phí phục vụ khách sạn.",
+  "Thanh toán trực tuyến an toàn bằng mã QR ngân hàng.",
+];
 
 export default function ComboDetailPage({ onBookCombo }) {
   const { id } = useParams();
@@ -28,35 +35,41 @@ export default function ComboDetailPage({ onBookCombo }) {
 
   const [selectedImage, setSelectedImage] = useState("");
 
+  const galleryImages = useMemo(
+    () =>
+      combo
+        ? Array.from(new Set([combo.image, ...(Array.isArray(combo.images) ? combo.images : [])].filter(Boolean)))
+        : [],
+    [combo],
+  );
+
   useEffect(() => {
-    if (!combo) return;
-    const primary =
-      combo.image || (Array.isArray(combo.images) && combo.images[0]) || "";
-    setSelectedImage(primary);
-  }, [combo]);
+    if (combo) setSelectedImage(galleryImages[0] || "");
+  }, [combo, galleryImages]);
 
-  const galleryImages = combo
-    ? Array.from(
-        new Set(
-          [
-            combo.image,
-            ...(Array.isArray(combo.images) ? combo.images : []),
-          ].filter(Boolean),
-        ),
-      )
-    : [];
+  const hasDiscount = combo && Number(combo.originalPrice) > 0 && Number(combo.originalPrice) > Number(combo.price);
+  const savings = hasDiscount ? Number(combo.originalPrice) - Number(combo.price) : Number(combo?.savings) || 0;
+  const discountPct = hasDiscount
+    ? Math.round((savings / Number(combo.originalPrice)) * 100)
+    : Number(combo?.discountPercent) || 0;
+  const isFlight = combo?.vehicle !== "Xe";
+  const destination = combo?.destination || combo?.location;
+  const inclusions =
+    Array.isArray(combo?.inclusions) && combo.inclusions.length > 0 ? combo.inclusions : DEFAULT_INCLUSIONS;
 
-  const hasDiscount =
-    combo &&
-    Number(combo.originalPrice) > 0 &&
-    Number(combo.originalPrice) > Number(combo.price);
-  const savings = hasDiscount
-    ? Number(combo.originalPrice) - Number(combo.price)
-    : Number(combo?.savings) || 0;
-  const discountPct =
-    hasDiscount
-      ? Math.round((savings / Number(combo.originalPrice)) * 100)
-      : Number(combo?.discountPercent) || 0;
+  const handleBook = () =>
+    onBookCombo &&
+    onBookCombo({
+      id: combo.id,
+      title: combo.title,
+      location: destination,
+      duration: combo.duration,
+      price: combo.price,
+      rating: combo.hotelStars || 5,
+      availableSeats: combo.availableSeats || 16,
+      image: selectedImage || combo.image,
+      transport: combo.vehicle,
+    });
 
   return (
     <DetailPageShell
@@ -64,251 +77,138 @@ export default function ComboDetailPage({ onBookCombo }) {
       error={error}
       backFallback="/combos"
       notFoundTitle="Không tìm thấy gói combo"
-      breadcrumbs={[
-        { label: "Combo tiết kiệm", to: "/combos" },
-        { label: combo?.title || `Combo #${id}` },
-      ]}
+      breadcrumbs={[{ label: "Combo tiết kiệm", to: "/combos" }, { label: combo?.title || `Combo #${id}` }]}
     >
       {combo && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-7 items-start">
-          {/* Cột trái */}
-          <div className="lg:col-span-2 space-y-6">
-            <div className="bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-sm">
-              <div className="relative aspect-[16/9] bg-slate-900 overflow-hidden">
-                {selectedImage ? (
-                  <img
-                    src={selectedImage}
-                    alt={combo.title}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-slate-400 text-sm">
-                    Chưa có ảnh gói combo
-                  </div>
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent" />
+        <article className="pb-24 lg:pb-0">
+          <header className="max-w-4xl">
+            <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold uppercase tracking-eyebrow text-terracotta-600">
+              <span>{combo.comboType || "Combo tiết kiệm"}</span>
+              <span className="h-px w-6 bg-slate-300" />
+              <span className="font-mono normal-case tracking-normal text-slate-500">
+                {combo.code || `CB-${combo.id}`}
+              </span>
+            </p>
+            <h1 className="font-display text-3xl leading-[1.08] text-slate-900 sm:text-4xl lg:text-[3.25rem]">
+              {combo.title}
+            </h1>
+            <p className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-slate-600">
+              <span className="font-medium text-slate-900">{combo.departure || "TP. Hồ Chí Minh"}</span>
+              <ArrowRight className="h-4 w-4 text-terracotta-600" aria-hidden="true" />
+              <span className="font-medium text-slate-900">{destination}</span>
+              {combo.duration && (
+                <>
+                  <span className="h-1 w-1 rounded-full bg-slate-300" />
+                  <span>{combo.duration}</span>
+                </>
+              )}
+            </p>
+          </header>
 
-                <div className="absolute top-4 left-4 flex flex-wrap items-center gap-2">
-                  {discountPct > 0 && (
-                    <span className="px-3 py-1 rounded-full text-xs font-extrabold bg-rose-600 text-white shadow-md">
-                      -{discountPct}% Tiết kiệm {formatPriceVND(savings)}
-                    </span>
-                  )}
-                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-white/95 text-slate-800 shadow-sm inline-flex items-center gap-1">
-                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                    <span>Resort / KS {combo.hotelStars || 5} sao</span>
+          <div className="mt-8">
+            <DetailGallery
+              images={galleryImages}
+              selected={selectedImage}
+              onSelect={setSelectedImage}
+              alt={combo.title}
+              badges={
+                <>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-cream/95 px-3 py-1 text-[11px] font-semibold text-slate-800">
+                    <Star className="h-3 w-3 fill-brand-gold text-brand-gold" />
+                    {combo.hotelStars || 5} sao
                   </span>
-                </div>
-
-                <div className="absolute bottom-4 left-4 right-4 text-white">
-                  <div className="text-xs font-semibold text-amber-300 flex items-center gap-1.5 mb-1">
-                    <Award className="w-3.5 h-3.5" />
-                    <span>
-                      Mã: {combo.code || `CB-${combo.id}`} • {combo.comboType || "Combo Tiết Kiệm"}
+                  {discountPct > 0 && (
+                    <span className="rounded-full bg-terracotta-600 px-3 py-1 text-[11px] font-semibold text-white">
+                      −{discountPct}%
                     </span>
-                  </div>
-                  <h1 className="text-xl sm:text-3xl font-black leading-snug drop-shadow-md">
-                    {combo.title}
-                  </h1>
-                </div>
-              </div>
-
-              {galleryImages.length > 1 && (
-                <div className="p-3 bg-slate-50 border-t border-slate-100 flex items-center gap-2.5 overflow-x-auto">
-                  {galleryImages.map((imgUrl, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setSelectedImage(imgUrl)}
-                      className={`w-20 h-14 rounded-xl overflow-hidden border-2 transition cursor-pointer shrink-0 ${
-                        selectedImage === imgUrl
-                          ? "border-brand-blue shadow-sm"
-                          : "border-transparent opacity-70 hover:opacity-100"
-                      }`}
-                    >
-                      <img
-                        src={imgUrl}
-                        alt={`${combo.title} ${idx + 1}`}
-                        className="w-full h-full object-cover"
-                      />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Thông tin combo */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-4">
-                <div className="text-xs text-slate-400 font-medium flex items-center gap-1.5 mb-1">
-                  <Clock className="w-3.5 h-3.5 text-brand-blue" />
-                  <span>Thời lượng</span>
-                </div>
-                <div className="font-bold text-slate-900 text-sm">
-                  {combo.duration || "3 ngày 2 đêm"}
-                </div>
-              </div>
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-4">
-                <div className="text-xs text-slate-400 font-medium flex items-center gap-1.5 mb-1">
-                  <MapPin className="w-3.5 h-3.5 text-rose-500" />
-                  <span>Hành trình</span>
-                </div>
-                <div className="font-bold text-slate-900 text-sm">
-                  {combo.departure || "TP.HCM"} → {combo.destination || combo.location}
-                </div>
-              </div>
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-4">
-                <div className="text-xs text-slate-400 font-medium flex items-center gap-1.5 mb-1">
-                  {combo.vehicle === "Máy bay" ? (
-                    <Plane className="w-3.5 h-3.5 text-sky-600" />
-                  ) : (
-                    <Bus className="w-3.5 h-3.5 text-emerald-600" />
                   )}
-                  <span>Phương tiện</span>
-                </div>
-                <div className="font-bold text-slate-900 text-sm">
-                  {combo.vehicle || "Máy bay"}
-                  {combo.airline ? ` (${combo.airline})` : ""}
-                </div>
-              </div>
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-4">
-                <div className="text-xs text-slate-400 font-medium flex items-center gap-1.5 mb-1">
-                  <BedDouble className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Hạng phòng</span>
-                </div>
-                <div className="font-bold text-slate-900 text-sm">
-                  {combo.roomType || "Deluxe Tiêu chuẩn"}
-                </div>
-              </div>
-            </div>
-
-            {/* Lưu trú & Quyền lợi */}
-            <div className="bg-white rounded-3xl border border-slate-200/80 p-6 space-y-5 shadow-xs">
-              {combo.hotel && (
-                <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
-                  <div className="w-10 h-10 rounded-xl bg-blue-50 text-brand-blue flex items-center justify-center shrink-0">
-                    <Hotel className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <span className="text-xs text-slate-400 block">
-                      Cơ sở lưu trú đi kèm
-                    </span>
-                    <span className="font-extrabold text-slate-900 text-base">
-                      {combo.hotel} ({combo.hotelStars || 5} sao)
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <h2 className="text-base font-extrabold text-slate-900 mb-3">
-                  Quyền lợi bao gồm trong gói Combo
-                </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {(Array.isArray(combo.inclusions) && combo.inclusions.length > 0
-                    ? combo.inclusions
-                    : [
-                        "Vé máy bay hoặc xe đưa đón khứ hồi trọn gói",
-                        "Đêm nghỉ dưỡng tại khách sạn / resort tiêu chuẩn cao",
-                        "Buffet sáng mỗi ngày cho toàn bộ khách",
-                        "Hỗ trợ thay đổi lịch trình linh hoạt",
-                      ]
-                  ).map((inc, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-start gap-2.5 bg-slate-50 border border-slate-100 rounded-xl p-3 text-xs sm:text-sm text-slate-700"
-                    >
-                      <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                      <span>{inc}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="bg-amber-50/70 border border-amber-100 rounded-2xl p-4 text-xs text-amber-900 space-y-1.5">
-                <div className="font-bold text-amber-800">
-                  Điều kiện áp dụng & Lưu ý
-                </div>
-                <ul className="list-disc pl-4 space-y-1 text-amber-800/90">
-                  <li>Giá combo áp dụng khi đặt từ 2 khách trở lên (nghỉ phòng đôi).</li>
-                  <li>Đã bao gồm thuế VAT và phí phục vụ khách sạn.</li>
-                  <li>Thanh toán trực tuyến an toàn bằng mã QR ngân hàng.</li>
-                </ul>
-              </div>
-            </div>
+                </>
+              }
+            />
           </div>
 
-          {/* Cột phải */}
-          <aside className="lg:sticky lg:top-24 bg-white rounded-3xl border border-slate-200 shadow-lg p-6 space-y-5">
-            <div>
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                Giá Combo trọn gói / khách
-              </span>
-              {hasDiscount && (
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="text-sm text-slate-400 line-through">
-                    {formatPriceVND(combo.originalPrice)}
+          <div className="mt-12 grid items-start gap-12 lg:grid-cols-12 lg:gap-16">
+            <div className="space-y-14 lg:col-span-7 xl:col-span-8">
+              <dl className={FACT_ROW_CLASS}>
+                <DetailFact Icon={Clock} label="Thời lượng" value={combo.duration || "Liên hệ"} />
+                <DetailFact Icon={MapPin} label="Điểm đến" value={destination || "Việt Nam"} />
+                <DetailFact
+                  Icon={isFlight ? Plane : Bus}
+                  label="Phương tiện"
+                  value={`${combo.vehicle || "Máy bay"}${combo.airline ? ` · ${combo.airline}` : ""}`}
+                />
+                <DetailFact Icon={BedDouble} label="Hạng phòng" value={combo.roomType || "Deluxe"} />
+              </dl>
+
+              {combo.hotel && (
+                <section className="flex items-center gap-5 rounded-3xl bg-bamboo-900 p-6 text-cream sm:p-8">
+                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-cream/20">
+                    <Hotel className="h-6 w-6 text-terracotta-300" />
                   </span>
-                  <span className="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md">
-                    Tiết kiệm {formatPriceVND(savings)}
-                  </span>
-                </div>
+                  <div className="min-w-0">
+                    <p className="text-[11px] uppercase tracking-eyebrow text-cream/55">Nơi bạn sẽ nghỉ</p>
+                    <p className="mt-1 font-display text-2xl leading-snug">{combo.hotel}</p>
+                    <p className="mt-1 inline-flex items-center gap-1 text-sm text-cream/70">
+                      {Array.from({ length: combo.hotelStars || 5 }).map((_, i) => (
+                        <Star key={i} className="h-3.5 w-3.5 fill-brand-gold text-brand-gold" />
+                      ))}
+                      <span className="ml-1">{combo.roomType || "Phòng Deluxe"}</span>
+                    </p>
+                  </div>
+                </section>
               )}
-              <div className="text-3xl font-black text-brand-blue mt-1">
-                {formatPriceVND(combo.price)}
-              </div>
+
+              <section>
+                <p className="eyebrow mb-3">Trọn gói bao gồm</p>
+                <h2 className="font-display text-3xl text-slate-900">Bạn chỉ cần xếp hành lý</h2>
+                <ol className="mt-6 divide-y divide-slate-200 border-y border-slate-200">
+                  {inclusions.map((inc, i) => (
+                    <li key={i} className="flex items-baseline gap-5 py-5">
+                      <span className="w-8 shrink-0 font-display text-lg italic text-terracotta-600">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <span className="text-[15px] leading-relaxed text-slate-700">{inc}</span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+
+              <section className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8">
+                <p className="eyebrow mb-3">Điều kiện áp dụng</p>
+                <ul className="space-y-3">
+                  {CONDITIONS.map((c) => (
+                    <li key={c} className="flex items-start gap-3 text-[15px] text-slate-700">
+                      <Check className="mt-1 h-4 w-4 shrink-0 text-bamboo-700" />
+                      {c}
+                    </li>
+                  ))}
+                </ul>
+              </section>
             </div>
 
-            <div className="bg-slate-50 rounded-2xl p-4 space-y-2 text-xs text-slate-600 border border-slate-100">
-              <div className="flex justify-between gap-2">
-                <span>Mã Combo:</span>
-                <span className="font-mono font-bold text-slate-900">
-                  {combo.code || `CB-${combo.id}`}
-                </span>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span>Điểm đi - đến:</span>
-                <span className="font-semibold text-slate-900">
-                  {combo.departure} → {combo.destination || combo.location}
-                </span>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span>Hiệu lực áp dụng:</span>
-                <span className="font-semibold text-slate-900">
-                  {combo.validDates || "Khởi hành hàng ngày"}
-                </span>
-              </div>
-            </div>
+            <BookingAside
+              priceLabel="Giá combo / khách"
+              priceText={formatPriceVND(combo.price)}
+              originalPriceText={hasDiscount ? formatPriceVND(combo.originalPrice) : undefined}
+              savingsText={savings > 0 ? `Tiết kiệm ${formatPriceVND(savings)} so với đặt lẻ` : undefined}
+              rows={[
+                { label: "Mã combo", value: combo.code || `CB-${combo.id}`, mono: true },
+                { label: "Hành trình", value: `${combo.departure || "TP.HCM"} → ${destination || ""}` },
+                { label: "Hiệu lực", value: combo.validDates || "Khởi hành hằng ngày" },
+              ]}
+              ctaLabel="Đặt combo ngay"
+              onCta={handleBook}
+              note="Giữ chỗ vé và phòng đồng bộ, thanh toán trực tuyến an toàn."
+            />
+          </div>
 
-            <button
-              type="button"
-              onClick={() =>
-                onBookCombo &&
-                onBookCombo({
-                  id: combo.id,
-                  title: combo.title,
-                  location: combo.destination || combo.location,
-                  duration: combo.duration,
-                  price: combo.price,
-                  rating: combo.hotelStars || 5,
-                  availableSeats: combo.availableSeats || 16,
-                  image: selectedImage || combo.image,
-                  transport: combo.vehicle,
-                })
-              }
-              className="w-full py-3.5 px-5 rounded-2xl bg-brand-red hover:bg-brand-redDark text-white font-bold text-sm shadow-lg shadow-rose-500/25 transition cursor-pointer"
-            >
-              Đặt combo ngay
-            </button>
-
-            <div className="pt-3 border-t border-slate-100 flex items-start gap-2 text-[11px] text-slate-500 leading-relaxed">
-              <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-              <span>
-                Giữ chỗ máy bay & khách sạn đồng bộ qua hệ thống Booking & Catalog.
-              </span>
-            </div>
-          </aside>
-        </div>
+          <MobileBookBar
+            caption="Giá combo / khách"
+            priceText={formatPriceVND(combo.price)}
+            ctaLabel="Đặt combo"
+            onCta={handleBook}
+          />
+        </article>
       )}
     </DetailPageShell>
   );

@@ -1,18 +1,17 @@
 import React, { useState, useMemo } from 'react';
 import {
-  ArrowLeft,
-  ChevronUp,
+  ArrowRight,
+  Check,
   CloudMoon,
   CloudSun,
   Luggage,
   Moon,
-  Phone,
   Plane,
   Search,
   SlidersHorizontal,
   Sun,
   Tag,
-  Ticket,
+  X,
 } from 'lucide-react';
 import FlightSearchWidget from './FlightSearchWidget';
 
@@ -192,9 +191,7 @@ export default function FlightSearchResultsView({
   // Filters State
   const [selectedAirlines, setSelectedAirlines] = useState([]);
   const [selectedTimeSlots, setSelectedTimeSlots] = useState([]);
-  const [isItineraryExpanded, setIsItineraryExpanded] = useState(true);
-  const [isAirlineFilterExpanded, setIsAirlineFilterExpanded] = useState(true);
-  const [isTimeFilterExpanded, setIsTimeFilterExpanded] = useState(true);
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   // Flight Detail Modal State
   const [detailModal, setDetailModal] = useState({
@@ -315,737 +312,601 @@ export default function FlightSearchResultsView({
     }
   };
 
-  return (
-    <div className="bg-[#f8fafc] min-h-screen pb-20 text-slate-800 antialiased" data-purpose="flight-search-results">
-      {/* 1. Breadcrumb Bar */}
-      <div className="bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between text-xs text-slate-500">
-          <nav className="flex items-center gap-1.5 flex-wrap">
-            <button
-              type="button"
-              onClick={onBackToHome}
-              className="hover:text-[#005baa] font-medium transition cursor-pointer"
-            >
-              Du lịch
-            </button>
-            <span>/</span>
-            <button
-              type="button"
-              onClick={() => setIsEditingSearch(true)}
-              className="hover:text-[#005baa] font-medium transition cursor-pointer"
-            >
-              Vé máy bay
-            </button>
-            <span>/</span>
-            <span className="font-bold text-[#005baa]">
-              {activeStep === 1 ? 'TP HCM - Hà Nội' : 'Hà Nội - TP HCM (Chiều về)'}
-            </span>
-          </nav>
+  // ===== Hiển thị =====
+  const cityOf = (label, fallback) => (label ? String(label).replace(/\s*\(.*\)\s*$/, '') : fallback);
+  const codeOf = (label, fallback) => {
+    const m = String(label || '').match(/\(([A-Z]{3})\)/);
+    return m ? m[1] : fallback;
+  };
+  const originCity = cityOf(currentSearchParams.origin, 'TP HCM');
+  const destCity = cityOf(currentSearchParams.destination, 'Hà Nội');
+  const isRoundtrip = currentSearchParams.tripType === 'roundtrip';
+  const legFrom = activeStep === 1 ? originCity : destCity;
+  const legTo = activeStep === 1 ? destCity : originCity;
+  const legDate = activeStep === 1 ? currentSearchParams.departDate : currentSearchParams.returnDate;
 
-          <button
-            type="button"
-            onClick={onBackToHome}
-            className="flex items-center gap-1 text-slate-500 hover:text-slate-800 transition"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Về trang chủ</span>
-          </button>
+  const cheapest = filteredFlights.length
+    ? filteredFlights.reduce((min, f) => (f.price < min.price ? f : min), filteredFlights[0])
+    : null;
+
+  const AIRLINES = [
+    { name: 'VIETNAM AIRLINES', color: '#005baa' },
+    { name: 'VIETJET AIR', color: '#ed1b24' },
+    { name: 'VIETRAVEL AIRLINES', color: '#00438b' },
+    { name: 'Sun PhuQuoc Airways', color: '#f58220' },
+  ];
+  const TIME_SLOTS = [
+    { id: 'early_morning', label: 'Sáng sớm', range: '00–06h', Icon: Moon },
+    { id: 'morning', label: 'Buổi sáng', range: '06–12h', Icon: Sun },
+    { id: 'afternoon', label: 'Buổi chiều', range: '12–18h', Icon: CloudSun },
+    { id: 'night', label: 'Buổi tối', range: '18–24h', Icon: CloudMoon },
+  ];
+
+  const activeChips = [
+    ...selectedAirlines.map((a) => ({ key: a, label: a, clear: () => toggleAirline(a) })),
+    ...selectedTimeSlots.map((s) => ({
+      key: s,
+      label: TIME_SLOTS.find((t) => t.id === s)?.label || s,
+      clear: () => toggleTimeSlot(s),
+    })),
+  ];
+
+  const closeModal = () => setDetailModal({ isOpen: false, flight: null, tab: 'price' });
+
+  const renderFlightRow = (flight, highlight = false) => {
+    const from = activeStep === 1 ? flight.departureAirport : flight.arrivalAirport;
+    const to = activeStep === 1 ? flight.arrivalAirport : flight.departureAirport;
+    return (
+      <article
+        key={`${highlight ? 'best-' : ''}${flight.id}`}
+        className={`rounded-3xl border bg-white transition-shadow hover:shadow-lg ${
+          highlight ? 'border-bamboo-700 ring-1 ring-bamboo-700' : 'border-slate-200'
+        }`}
+      >
+        {highlight && (
+          <div className="flex items-center gap-2 rounded-t-3xl border-b border-bamboo-100 bg-bamboo-50 px-5 py-2 text-xs font-medium text-bamboo-800">
+            <Tag className="h-3.5 w-3.5" />
+            Giá tốt nhất cho hành trình của bạn
+          </div>
+        )}
+        <div className="grid gap-5 p-5 sm:p-6 md:grid-cols-12 md:items-center">
+          {/* Hãng bay */}
+          <div className="flex items-center gap-3 md:col-span-3">
+            <span
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold tracking-tight text-white"
+              style={{ backgroundColor: flight.color }}
+            >
+              {flight.airlineCode}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-slate-900">{flight.airline}</p>
+              <p className="truncate text-xs text-slate-500">
+                <span className="font-mono">{flight.flightNumber}</span> · {flight.cabinClass}
+              </p>
+            </div>
+          </div>
+
+          {/* Hành trình */}
+          <div className="flex items-center gap-3 md:col-span-5">
+            <div className="text-left">
+              <p className="font-display text-3xl leading-none text-slate-900 tabular-nums">{flight.departureTime}</p>
+              <p className="mt-1 text-xs font-medium tracking-wider text-slate-500">{from}</p>
+            </div>
+            <div className="flex flex-1 flex-col items-center text-[11px] text-slate-500">
+              <span>{flight.duration}</span>
+              <span className="my-1 flex w-full items-center gap-1">
+                <span className="h-px flex-1 bg-slate-300" />
+                <Plane className="h-3.5 w-3.5 text-terracotta-600" />
+                <span className="h-px flex-1 bg-slate-300" />
+              </span>
+              <span>{flight.isDirect ? 'Bay thẳng' : 'Nối chuyến'}</span>
+            </div>
+            <div className="text-right">
+              <p className="font-display text-3xl leading-none text-slate-900 tabular-nums">
+                {flight.arrivalTime}
+                {flight.isNextDay && <sup className="ml-0.5 text-[10px] font-sans text-terracotta-600">+1</sup>}
+              </p>
+              <p className="mt-1 text-xs font-medium tracking-wider text-slate-500">{to}</p>
+            </div>
+          </div>
+
+          {/* Giá */}
+          <div className="flex items-center justify-between gap-4 border-t border-slate-200 pt-4 md:col-span-4 md:justify-end md:border-0 md:pt-0">
+            <div className="md:text-right">
+              <p className="font-display text-2xl text-slate-900">{formatPrice(flight.price)}</p>
+              <p className="text-[11px] text-slate-500">mỗi khách</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleSelectFlight(flight)}
+              className="inline-flex shrink-0 items-center gap-2 rounded-full bg-bamboo-800 py-2 pl-5 pr-2 text-sm font-medium text-cream transition-colors hover:bg-bamboo-900"
+            >
+              Chọn
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-terracotta-600">
+                <ArrowRight className="h-3.5 w-3.5" />
+              </span>
+            </button>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-dashed border-slate-200 px-5 py-3 text-xs text-slate-500 sm:px-6">
+          <span className="inline-flex items-center gap-1.5">
+            <Luggage className="h-3.5 w-3.5" />
+            {flight.baggage}
+          </span>
+          <span className="hidden text-slate-300 sm:inline">·</span>
+          {[
+            { tab: 'price', label: 'Chi tiết giá' },
+            { tab: 'schedule', label: 'Lịch trình' },
+            { tab: 'baggage', label: 'Hành lý' },
+          ].map((l) => (
+            <button
+              key={l.tab}
+              type="button"
+              onClick={() => setDetailModal({ isOpen: true, flight, tab: l.tab })}
+              className="font-medium text-bamboo-700 underline-offset-4 hover:underline"
+            >
+              {l.label}
+            </button>
+          ))}
+        </div>
+      </article>
+    );
+  };
+
+  return (
+    <div className="min-h-screen bg-cream pb-20 text-slate-800" data-purpose="flight-search-results">
+      {/* 1. Đầu trang */}
+      <div className="border-b border-slate-200">
+        <div className="container-page pt-8 pb-8 sm:pt-10">
+          <nav className="mb-4 flex items-center gap-2 text-xs text-slate-500" aria-label="Breadcrumb">
+            <button type="button" onClick={onBackToHome} className="transition-colors hover:text-bamboo-700">
+              Trang chủ
+            </button>
+            <span className="text-slate-300">/</span>
+            <span className="text-slate-800">Vé máy bay</span>
+          </nav>
+          <p className="eyebrow mb-3">
+            {isRoundtrip ? `Khứ hồi · Chặng ${activeStep}/2` : 'Một chiều'}
+          </p>
+          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <h1 className="font-display text-4xl leading-[1.05] text-slate-900 sm:text-5xl">
+              {legFrom} <em className="italic text-bamboo-700">đến</em> {legTo}
+            </h1>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-600">
+              <span>{formatDateVN(legDate)}</span>
+              <span className="hidden h-1 w-1 rounded-full bg-slate-300 sm:block" />
+              <span>{totalPassengers} hành khách</span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (onReopenSearch) onReopenSearch();
+                  else setIsEditingSearch(!isEditingSearch);
+                }}
+                aria-expanded={isEditingSearch}
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-4 py-1.5 text-sm font-medium text-slate-800 transition-colors hover:border-bamboo-700 hover:text-bamboo-800"
+              >
+                {isEditingSearch ? <X className="h-3.5 w-3.5" /> : <Search className="h-3.5 w-3.5" />}
+                {isEditingSearch ? 'Đóng' : 'Đổi tìm kiếm'}
+              </button>
+            </div>
+          </div>
+
+          {/* Các bước chọn chuyến */}
+          {isRoundtrip && (
+            <ol className="mt-8 grid gap-3 sm:grid-cols-2">
+              {[
+                {
+                  step: 1,
+                  title: `${originCity} → ${destCity}`,
+                  date: currentSearchParams.departDate,
+                  picked: selectedOutboundFlight,
+                  enabled: true,
+                },
+                {
+                  step: 2,
+                  title: `${destCity} → ${originCity}`,
+                  date: currentSearchParams.returnDate,
+                  picked: selectedInboundFlight,
+                  enabled: Boolean(selectedOutboundFlight),
+                },
+              ].map((s) => {
+                const active = activeStep === s.step;
+                return (
+                  <li key={s.step}>
+                    <button
+                      type="button"
+                      disabled={!s.enabled}
+                      onClick={() => setActiveStep(s.step)}
+                      aria-current={active ? 'step' : undefined}
+                      className={`flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition-colors ${
+                        active
+                          ? 'border-bamboo-800 bg-bamboo-800 text-cream'
+                          : s.enabled
+                          ? 'border-slate-300 bg-white hover:border-bamboo-700'
+                          : 'cursor-not-allowed border-slate-200 bg-white/50 opacity-60'
+                      }`}
+                    >
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display text-lg ${
+                          active ? 'bg-cream text-bamboo-800' : s.picked ? 'bg-bamboo-700 text-cream' : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {s.picked && !active ? <Check className="h-4 w-4" /> : s.step}
+                      </span>
+                      <span className="min-w-0">
+                        <span className={`block text-xs ${active ? 'text-cream/70' : 'text-slate-500'}`}>
+                          {s.step === 1 ? 'Chiều đi' : 'Chiều về'} · {formatDateVN(s.date)}
+                        </span>
+                        <span className="block truncate font-medium">{s.title}</span>
+                        <span className={`block text-xs ${active ? 'text-cream/70' : 'text-slate-500'}`}>
+                          {s.picked
+                            ? `Đã chọn ${s.picked.flightNumber} · ${s.picked.departureTime}`
+                            : s.enabled
+                            ? 'Chưa chọn chuyến'
+                            : 'Chọn chiều đi trước'}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+
+          {isEditingSearch && (
+            <div className="rise-in relative z-30 mt-8">
+              <FlightSearchWidget
+                initialValues={currentSearchParams}
+                onSearch={(newParams) => {
+                  setCurrentSearchParams(newParams);
+                  setIsEditingSearch(false);
+                  setActiveStep(1);
+                  setSelectedOutboundFlight(null);
+                  setSelectedInboundFlight(null);
+                }}
+              />
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Optional Search Widget (if user toggles 'Đổi tìm kiếm') */}
-      {isEditingSearch && (
-        <div className="bg-white border-b border-slate-200 shadow-sm py-4 animate-in slide-in-from-top-4 duration-200">
-          <div className="max-w-7xl mx-auto px-4 flex justify-between items-center mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Điều chỉnh tìm kiếm</span>
-            <button
-              type="button"
-              onClick={() => setIsEditingSearch(false)}
-              className="text-xs text-slate-500 hover:text-slate-800"
-            >
-              Đóng ✕
-            </button>
-          </div>
-          <FlightSearchWidget
-            initialValues={currentSearchParams}
-            onSearch={(newParams) => {
-              setCurrentSearchParams(newParams);
-              setIsEditingSearch(false);
-              setActiveStep(1);
-              setSelectedOutboundFlight(null);
-              setSelectedInboundFlight(null);
-            }}
-          />
-        </div>
-      )}
-
-      {/* Main 2-Column Content Layout (Matching Image 2) */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          
-          {/* ========================================================
-              LEFT COLUMN (Sidebar): Itinerary Summary & Filters
-              ======================================================== */}
-          <aside className="lg:col-span-3 space-y-4">
-            
-            {/* Card 1: Tóm tắt hành trình bay (Itinerary Summary) */}
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
-              <div
-                onClick={() => setIsItineraryExpanded(!isItineraryExpanded)}
-                className="p-4 flex items-center justify-between cursor-pointer hover:bg-slate-50 transition border-b border-slate-100"
-              >
-                <div className="flex items-center gap-2">
-                  <Plane className="w-4 h-4 text-[#005baa]" />
-                  <span className="font-bold text-sm text-slate-900">TP HCM → Hà Nội</span>
-                </div>
-                <ChevronUp className={`w-4 h-4 text-slate-400 transition-transform ${!isItineraryExpanded ? 'rotate-180' : ''}`} />
-              </div>
-
-              {isItineraryExpanded && (
-                <div className="p-4 space-y-3.5 text-xs">
-                  {/* Step 1: Chiều đi */}
-                  <div
-                    onClick={() => setActiveStep(1)}
-                    className={`flex items-start gap-3 p-2.5 rounded-xl cursor-pointer transition ${
-                      activeStep === 1
-                        ? 'bg-blue-50/70 border border-blue-200'
-                        : 'hover:bg-slate-50 opacity-70'
-                    }`}
+      <div className="container-page pt-8">
+        {/* 2. Thanh công cụ */}
+        <div className="mb-8 flex flex-col-reverse gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-h-[34px] flex-wrap items-center gap-2">
+            {activeChips.length === 0 ? (
+              <span className="text-sm text-slate-500">{filteredFlights.length} chuyến bay · mọi hãng, mọi giờ</span>
+            ) : (
+              <>
+                {activeChips.map((chip) => (
+                  <button
+                    key={chip.key}
+                    type="button"
+                    onClick={chip.clear}
+                    className="group inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white py-1 pl-3 pr-2 text-[13px] text-slate-800 transition-colors hover:border-terracotta-500"
+                    aria-label={`Bỏ lọc ${chip.label}`}
                   >
-                    <div className="w-5 h-5 rounded-full bg-[#005baa] text-white font-bold flex items-center justify-center text-[10px] mt-0.5 flex-shrink-0 shadow-xs">
-                      1
-                    </div>
-                    <div>
-                      <span className="text-[11px] text-slate-500 block">CN, 8 tháng 11, 2026</span>
-                      <span className="font-bold text-sm text-[#005baa] block">TP HCM → Hà Nội</span>
-                      {selectedOutboundFlight && (
-                        <span className="text-[11px] text-emerald-600 font-medium block mt-0.5">
-                          ✓ Đã chọn: {selectedOutboundFlight.airlineCode} ({selectedOutboundFlight.departureTime})
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Step 2: Chiều về (if roundtrip) */}
-                  {currentSearchParams.tripType === 'roundtrip' && (
-                    <div
-                      onClick={() => {
-                        if (selectedOutboundFlight) setActiveStep(2);
-                      }}
-                      className={`flex items-start gap-3 p-2.5 rounded-xl transition ${
-                        activeStep === 2
-                          ? 'bg-blue-50/70 border border-blue-200 cursor-pointer'
-                          : selectedOutboundFlight
-                          ? 'hover:bg-slate-50 cursor-pointer opacity-90'
-                          : 'opacity-40 cursor-not-allowed'
-                      }`}
-                    >
-                      <div className="w-5 h-5 rounded-full bg-slate-200 text-slate-600 font-bold flex items-center justify-center text-[10px] mt-0.5 flex-shrink-0">
-                        2
-                      </div>
-                      <div>
-                        <span className="text-[11px] text-slate-500 block">Thứ 2, 9 tháng 11, 2026</span>
-                        <span className="font-bold text-sm text-slate-700 block">Hà Nội → TP HCM</span>
-                        {selectedInboundFlight ? (
-                          <span className="text-[11px] text-emerald-600 font-medium block mt-0.5">
-                            ✓ Đã chọn: {selectedInboundFlight.airlineCode} ({selectedInboundFlight.departureTime})
-                          </span>
-                        ) : (
-                          <span className="text-[11px] text-slate-400 block mt-0.5">
-                            {selectedOutboundFlight ? 'Đang chọn vé chiều về' : 'Chọn vé chiều đi trước'}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Card 2: Bộ lọc (Filter Card) */}
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden relative">
-              {/* Filter Header */}
-              <div className="p-4 flex items-center justify-between border-b border-slate-100">
-                <div className="flex items-center gap-2">
-                  <SlidersHorizontal className="w-4 h-4 text-[#005baa]" />
-                  <span className="font-bold text-sm text-slate-900">Bộ lọc</span>
-                </div>
+                    {chip.label}
+                    <X className="h-3.5 w-3.5 text-slate-400 group-hover:text-terracotta-600" />
+                  </button>
+                ))}
                 <button
                   type="button"
                   onClick={handleResetFilters}
-                  className="text-xs text-[#005baa] hover:underline font-semibold cursor-pointer"
+                  className="ml-1 text-[13px] font-medium text-terracotta-700 underline-offset-4 hover:underline"
+                >
+                  Xoá tất cả
+                </button>
+              </>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between gap-3 lg:justify-end">
+            <button
+              type="button"
+              onClick={() => setShowMobileFilters((v) => !v)}
+              aria-expanded={showMobileFilters}
+              className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 lg:hidden"
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+              Bộ lọc{activeChips.length > 0 ? ` (${activeChips.length})` : ''}
+            </button>
+            <label className="flex min-w-0 items-center gap-2 text-sm text-slate-500">
+              <span className="hidden sm:inline">Sắp xếp</span>
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="min-w-0 max-w-full cursor-pointer rounded-full border border-slate-300 bg-white py-2 pl-4 pr-9 text-sm font-medium text-slate-800 focus:border-bamboo-700 focus:outline-none focus:ring-0"
+              >
+                <option value="newest">Đề xuất</option>
+                <option value="price_asc">Giá tăng dần</option>
+                <option value="duration_asc">Bay nhanh nhất</option>
+                <option value="depart_early">Cất cánh sớm nhất</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div className="grid items-start gap-10 lg:grid-cols-12">
+          {/* 3. Sidebar bộ lọc */}
+          <aside className={`${showMobileFilters ? 'block' : 'hidden'} lg:block lg:sticky lg:top-32 lg:col-span-4 xl:col-span-3`}>
+            <div className="rounded-3xl border border-slate-200 bg-white p-6">
+              <div className="mb-5 flex items-center justify-between">
+                <span className="flex items-center gap-2 font-display text-xl text-slate-900">
+                  <SlidersHorizontal className="h-4 w-4 text-bamboo-700" />
+                  Bộ lọc
+                </span>
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="text-xs font-medium text-slate-500 transition-colors hover:text-terracotta-600"
                 >
                   Đặt lại
                 </button>
               </div>
 
-              {/* Accordion 1: Hãng bay */}
-              <div className="border-b border-slate-100 p-4">
-                <div
-                  onClick={() => setIsAirlineFilterExpanded(!isAirlineFilterExpanded)}
-                  className="flex items-center justify-between cursor-pointer mb-3"
-                >
-                  <span className="font-bold text-xs uppercase tracking-wider text-slate-700">Hãng bay</span>
-                  <ChevronUp className={`w-4 h-4 text-slate-400 transition-transform ${!isAirlineFilterExpanded ? 'rotate-180' : ''}`} />
-                </div>
-
-                {isAirlineFilterExpanded && (
-                  <div className="space-y-2.5 text-xs">
-                    {[
-                      { name: 'VIETRAVEL AIRLINES', logoColor: '#00438b', Icon: Plane },
-                      { name: 'VIETJET AIR', logoColor: '#ed1b24', Icon: Plane },
-                      { name: 'Sun PhuQuoc Airways', logoColor: '#f58220', Icon: Sun },
-                      { name: 'VIETNAM AIRLINES', logoColor: '#005baa', Icon: Plane }
-                    ].map(airline => {
-                      const isChecked = selectedAirlines.includes(airline.name);
-                      const AirlineIcon = airline.Icon;
-                      return (
-                        <label
-                          key={airline.name}
-                          className="flex items-center gap-2.5 cursor-pointer hover:bg-slate-50 p-1.5 rounded-lg transition"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={() => toggleAirline(airline.name)}
-                            className="w-4 h-4 rounded text-[#005baa] focus:ring-[#005baa] border-slate-300"
-                          />
-                          <div
-                            className="w-4 h-4 rounded-full flex items-center justify-center text-white"
-                            style={{ backgroundColor: airline.logoColor }}
-                          >
-                            <AirlineIcon className="w-2.5 h-2.5" />
-                          </div>
-                          <span className="font-semibold text-slate-800 text-xs">{airline.name}</span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                )}
+              <div className="py-1">
+                <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500" style={{ fontFamily: 'inherit' }}>
+                  Hãng bay
+                </h3>
+                {AIRLINES.map((airline) => {
+                  const checked = selectedAirlines.includes(airline.name);
+                  return (
+                    <label key={airline.name} className="flex cursor-pointer items-center gap-3 py-1 text-sm text-slate-700 hover:text-slate-900">
+                      <input type="checkbox" checked={checked} onChange={() => toggleAirline(airline.name)} className="peer sr-only" />
+                      <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded border border-slate-400 bg-white transition-colors peer-checked:border-bamboo-800 peer-checked:bg-bamboo-800 peer-focus-visible:ring-2 peer-focus-visible:ring-bamboo-600">
+                        {checked && <Check className="h-3 w-3 text-cream" strokeWidth={3} />}
+                      </span>
+                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: airline.color }} />
+                      <span className="truncate">{airline.name}</span>
+                    </label>
+                  );
+                })}
               </div>
 
-              {/* Accordion 2: Giờ bay */}
-              <div className="p-4 border-b border-slate-100">
-                <div
-                  onClick={() => setIsTimeFilterExpanded(!isTimeFilterExpanded)}
-                  className="flex items-center justify-between cursor-pointer mb-3"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-bold text-xs uppercase tracking-wider text-slate-700">Giờ bay</span>
-                    <span className="w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
-                      {selectedTimeSlots.length || 1}
-                    </span>
-                  </div>
-                  <ChevronUp className={`w-4 h-4 text-slate-400 transition-transform ${!isTimeFilterExpanded ? 'rotate-180' : ''}`} />
-                </div>
-
-                {isTimeFilterExpanded && (
-                  <div className="space-y-2.5 text-xs">
-                    {[
-                      { id: 'early_morning', label: 'Sáng sớm (00:00 - 06:00)', Icon: Moon },
-                      { id: 'morning', label: 'Buổi sáng (06:00 - 12:00)', Icon: Sun },
-                      { id: 'afternoon', label: 'Buổi chiều (12:00 - 18:00)', Icon: CloudSun },
-                      { id: 'night', label: 'Buổi tối (18:00 - 24:00)', Icon: CloudMoon }
-                    ].map(slot => {
-                      const isChecked = selectedTimeSlots.includes(slot.id);
-                      const SlotIcon = slot.Icon;
-                      return (
-                        <label
-                          key={slot.id}
-                          className="flex items-center gap-2.5 cursor-pointer hover:bg-slate-50 p-1.5 rounded-lg transition"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={() => toggleTimeSlot(slot.id)}
-                            className="w-4 h-4 rounded text-[#005baa] focus:ring-[#005baa] border-slate-300"
-                          />
-                          <SlotIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span className="text-slate-700">{slot.label}</span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* Cute Mascot Avatar illustration in bottom left */}
-              <div className="p-3 bg-slate-50/70 flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-600 flex items-center justify-center text-white text-xs shadow-sm">
-                  <Plane className="w-4 h-4" />
-                </div>
-                <div className="text-[11px] text-slate-500 leading-tight">
-                  <strong className="text-slate-700">Trợ lý BambooTravel:</strong> Đang hiển thị {filteredFlights.length} chuyến bay giá tốt nhất hôm nay!
+              <div className="mt-5 border-t border-slate-200 pt-5">
+                <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500" style={{ fontFamily: 'inherit' }}>
+                  Giờ cất cánh
+                </h3>
+                <div className="grid grid-cols-2 gap-2">
+                  {TIME_SLOTS.map((slot) => {
+                    const active = selectedTimeSlots.includes(slot.id);
+                    const SlotIcon = slot.Icon;
+                    return (
+                      <button
+                        key={slot.id}
+                        type="button"
+                        onClick={() => toggleTimeSlot(slot.id)}
+                        aria-pressed={active}
+                        className={`flex flex-col items-start rounded-2xl border p-3 text-left transition-colors ${
+                          active
+                            ? 'border-bamboo-800 bg-bamboo-800 text-cream'
+                            : 'border-slate-300 bg-white text-slate-700 hover:border-bamboo-700'
+                        }`}
+                      >
+                        <SlotIcon className={`mb-2 h-4 w-4 ${active ? 'text-cream' : 'text-terracotta-600'}`} />
+                        <span className="text-[13px] font-medium">{slot.label}</span>
+                        <span className={`text-[11px] ${active ? 'text-cream/70' : 'text-slate-500'}`}>{slot.range}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
-
           </aside>
 
-          {/* ========================================================
-              RIGHT COLUMN: Top Banner + Best Deal + Flight List
-              ======================================================== */}
-          <main className="lg:col-span-9 space-y-5">
-            
-            {/* Top Flight Search Header Banner (Matching Image 2 Navy Card) */}
-            <div className="relative rounded-2xl overflow-hidden bg-gradient-to-r from-[#0a2347] via-[#0b2b57] to-[#103b75] text-white p-5 shadow-lg border border-blue-900/40">
-              {/* Background Airplane graphic */}
-              <div className="absolute right-0 top-0 bottom-0 w-1/3 opacity-25 pointer-events-none overflow-hidden flex items-center justify-end pr-4">
-                <Plane className="w-32 h-32 -rotate-12 translate-x-6 text-white/40" />
-              </div>
-
-              {/* Top Row: Route & Info + "Đổi tìm kiếm" button */}
-              <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-white/10">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-blue-300 shadow-inner">
-                    <Ticket className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h1 className="text-lg sm:text-xl font-black tracking-tight text-white flex items-center gap-2">
-                      <span>{activeStep === 1 ? 'TP HCM (SGN) → Hà Nội (HAN)' : 'Hà Nội (HAN) → TP HCM (SGN)'}</span>
-                    </h1>
-                    <p className="text-xs text-blue-200/80 font-medium mt-0.5">
-                      {formatDateVN(activeStep === 1 ? currentSearchParams.departDate : currentSearchParams.returnDate)} | {totalPassengers} hành khách
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (onReopenSearch) {
-                      onReopenSearch();
-                    } else {
-                      setIsEditingSearch(!isEditingSearch);
-                    }
-                  }}
-                  className="bg-white hover:bg-blue-50 text-[#005baa] font-bold text-xs px-4 py-2 rounded-full shadow-md transition-transform hover:scale-105 flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Search className="w-3.5 h-3.5" />
-                  <span>Đổi tìm kiếm</span>
-                </button>
-              </div>
-
-              {/* Bottom Row: 3 Comparison & Sorting Cards */}
-              <div className="relative z-10 pt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {/* 1. Giá thấp nhất */}
-                <div
-                  onClick={() => setSortBy('price_asc')}
-                  className={`bg-white rounded-xl p-3 text-slate-800 shadow-sm cursor-pointer transition border ${
-                    sortBy === 'price_asc' ? 'ring-2 ring-blue-400 border-transparent' : 'border-slate-100 hover:border-blue-200'
-                  }`}
-                >
-                  <span className="block text-[11px] text-slate-500 font-medium">Giá thấp nhất</span>
-                  <div className="mt-0.5 flex items-baseline gap-1.5">
-                    <span className="text-sm font-black text-red-600">
-                      {lowestPriceFlight ? formatPrice(lowestPriceFlight.price) : '1,695,881đ'}
-                    </span>
-                    <span className="text-xs text-slate-500 font-medium">- 2h 10m</span>
-                  </div>
-                </div>
-
-                {/* 2. Thời gian bay ngắn nhất */}
-                <div
-                  onClick={() => setSortBy('duration_asc')}
-                  className={`bg-white rounded-xl p-3 text-slate-800 shadow-sm cursor-pointer transition border ${
-                    sortBy === 'duration_asc' ? 'ring-2 ring-blue-400 border-transparent' : 'border-slate-100 hover:border-blue-200'
-                  }`}
-                >
-                  <span className="block text-[11px] text-slate-500 font-medium">Thời gian bay ngắn nhất</span>
-                  <div className="mt-0.5 flex items-baseline gap-1.5">
-                    <span className="text-sm font-black text-red-600">
-                      {shortestDurationFlight ? shortestDurationFlight.duration : '2h 5m'}
-                    </span>
-                    <span className="text-xs text-slate-500 font-medium">- 2,473,681đ</span>
-                  </div>
-                </div>
-
-                {/* 3. Sắp xếp theo (Dropdown) */}
-                <div className="bg-white rounded-xl p-3 text-slate-800 shadow-sm border border-slate-100">
-                  <label className="block text-[11px] text-slate-500 font-medium">Sắp xếp theo</label>
-                  <select
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value)}
-                    className="w-full bg-transparent border-none p-0 text-xs font-bold text-slate-800 focus:ring-0 cursor-pointer mt-0.5"
-                  >
-                    <option value="newest">Chuyến bay mới nhất</option>
-                    <option value="price_asc">Giá tăng dần</option>
-                    <option value="duration_asc">Thời gian bay ngắn nhất</option>
-                    <option value="depart_early">Cất cánh sớm nhất</option>
-                  </select>
-                </div>
-              </div>
+          {/* 4. Danh sách chuyến bay */}
+          <div className="min-w-0 space-y-8 lg:col-span-8 xl:col-span-9">
+            {/* So sánh nhanh */}
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setSortBy('price_asc')}
+                aria-pressed={sortBy === 'price_asc'}
+                className={`rounded-2xl border p-4 text-left transition-colors ${
+                  sortBy === 'price_asc' ? 'border-bamboo-800 bg-white ring-1 ring-bamboo-800' : 'border-slate-200 bg-white hover:border-bamboo-700'
+                }`}
+              >
+                <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Rẻ nhất</span>
+                <span className="mt-1 block font-display text-xl text-slate-900">{formatPrice(lowestPriceFlight.price)}</span>
+                <span className="text-xs text-slate-500">
+                  {lowestPriceFlight.airline} · {lowestPriceFlight.duration}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSortBy('duration_asc')}
+                aria-pressed={sortBy === 'duration_asc'}
+                className={`rounded-2xl border p-4 text-left transition-colors ${
+                  sortBy === 'duration_asc' ? 'border-bamboo-800 bg-white ring-1 ring-bamboo-800' : 'border-slate-200 bg-white hover:border-bamboo-700'
+                }`}
+              >
+                <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Nhanh nhất</span>
+                <span className="mt-1 block font-display text-xl text-slate-900">{shortestDurationFlight.duration}</span>
+                <span className="text-xs text-slate-500">
+                  {shortestDurationFlight.airline} · {formatPrice(shortestDurationFlight.price)}
+                </span>
+              </button>
             </div>
 
-            {/* Section 1 Heading: Chuyến bay tốt nhất theo tìm kiếm của bạn! */}
-            <div className="pt-2">
-              <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-                <span>Chuyến bay tốt nhất theo tìm kiếm của bạn!</span>
-              </h2>
-            </div>
-
-            {/* Flight Card 1: Best Deal Card (Vietjet Air VJ1140 as shown in Image 2) */}
-            {filteredFlights.length > 0 && (
-              <div className="bg-white rounded-2xl shadow-sm hover:shadow-md border border-slate-200/90 overflow-hidden transition relative">
-                {/* Top Badge: "Giá thấp nhất" */}
-                <div className="bg-blue-50 px-4 py-1.5 border-b border-blue-100 flex items-center gap-1.5 text-xs text-[#005baa] font-bold">
-                  <Tag className="w-3.5 h-3.5" />
-                  <span>Giá thấp nhất</span>
-                </div>
-
-                <div className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  {/* Left: Airline Branding & Info Links */}
-                  <div className="md:w-1/4">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-lg bg-red-600 text-white font-black text-xs flex items-center justify-center tracking-tighter shadow-xs">
-                        VJ
-                      </div>
-                      <div>
-                        <h3 className="font-extrabold text-sm text-slate-900 leading-tight">VIETJET AIR</h3>
-                        <p className="text-[11px] text-slate-500 font-medium">VJ1140 / Phổ thông</p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 mt-2">
-                      <span className="inline-flex items-center gap-1 bg-slate-100 text-slate-700 text-[11px] font-semibold px-2 py-0.5 rounded">
-                        <Luggage className="w-3 h-3 text-slate-400" /> 7kg
-                      </span>
-                    </div>
-
-                    {/* Links: Giá vé | Lịch trình bay | Hành lý */}
-                    <div className="flex items-center gap-2 text-[11px] text-[#005baa] mt-2 font-medium">
-                      <button
-                        type="button"
-                        onClick={() => setDetailModal({ isOpen: true, flight: filteredFlights[0], tab: 'price' })}
-                        className="hover:underline cursor-pointer"
-                      >
-                        Giá vé
-                      </button>
-                      <span className="text-slate-300">|</span>
-                      <button
-                        type="button"
-                        onClick={() => setDetailModal({ isOpen: true, flight: filteredFlights[0], tab: 'schedule' })}
-                        className="hover:underline cursor-pointer"
-                      >
-                        Lịch trình bay
-                      </button>
-                      <span className="text-slate-300">|</span>
-                      <button
-                        type="button"
-                        onClick={() => setDetailModal({ isOpen: true, flight: filteredFlights[0], tab: 'baggage' })}
-                        className="hover:underline cursor-pointer"
-                      >
-                        Hành lý
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Center: Flight Route Timeline */}
-                  <div className="md:w-2/4 flex items-center justify-between gap-2 px-2">
-                    {/* Departure */}
-                    <div className="text-center md:text-left">
-                      <div className="text-2xl font-black text-slate-900 leading-none">23:55</div>
-                      <div className="text-xs font-bold text-slate-400 mt-1 uppercase">SGN</div>
-                      <div className="text-[10px] text-slate-400 hidden sm:block">Tân Sơn Nhất</div>
-                    </div>
-
-                    {/* Timeline Line */}
-                    <div className="flex-1 px-3 flex flex-col items-center">
-                      <span className="text-[11px] text-slate-400 font-medium">Bay thẳng</span>
-                      <div className="w-full flex items-center gap-1 my-1">
-                        <div className="h-[2px] flex-1 border-t-2 border-dotted border-slate-300"></div>
-                        <Plane className="w-3.5 h-3.5 text-slate-400 rotate-45" />
-                        <div className="h-[2px] flex-1 border-t-2 border-dotted border-slate-300"></div>
-                      </div>
-                      <span className="text-[11px] text-slate-500 font-semibold">2h 10m</span>
-                    </div>
-
-                    {/* Arrival */}
-                    <div className="text-center md:text-right">
-                      <div className="text-[11px] font-bold text-red-500 leading-none mb-0.5">+1 Ngày</div>
-                      <div className="text-2xl font-black text-slate-900 leading-none">02:05</div>
-                      <div className="text-xs font-bold text-slate-400 mt-1 uppercase">HAN</div>
-                      <div className="text-[10px] text-slate-400 hidden sm:block">Nội Bài</div>
-                    </div>
-                  </div>
-
-                  {/* Right: Price & CTA Button */}
-                  <div className="md:w-1/4 flex flex-col md:items-end justify-center pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
-                    <div className="text-right">
-                      <span className="text-xl sm:text-2xl font-black text-red-600">1,695,881đ</span>
-                      <span className="text-xs text-slate-500 font-medium block">/ Khách</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleSelectFlight(filteredFlights[0])}
-                      className="mt-2 w-full md:w-auto bg-[#002b66] hover:bg-[#001d47] active:scale-95 text-white font-bold text-xs px-7 py-2.5 rounded-full shadow-md transition"
-                    >
-                      Chọn
-                    </button>
-                  </div>
-                </div>
-              </div>
+            {cheapest && sortBy !== 'price_asc' && (
+              <section>
+                <h2 className="mb-4 font-display text-2xl text-slate-900">Gợi ý cho bạn</h2>
+                {renderFlightRow(cheapest, true)}
+              </section>
             )}
 
-            {/* Section 2 Heading: Chọn vé chiều đi */}
-            <div className="pt-4">
-              <h2 className="text-base font-extrabold text-slate-900">
-                {activeStep === 1 ? 'Chọn vé chiều đi' : 'Chọn vé chiều về (Hà Nội → TP HCM)'}
+            <section>
+              <h2 className="mb-4 font-display text-2xl text-slate-900">
+                {activeStep === 1 ? 'Chọn chuyến chiều đi' : 'Chọn chuyến chiều về'}
+                <span className="ml-2 font-sans text-sm text-slate-500">
+                  {codeOf(activeStep === 1 ? currentSearchParams.origin : currentSearchParams.destination, '')}
+                  {' → '}
+                  {codeOf(activeStep === 1 ? currentSearchParams.destination : currentSearchParams.origin, '')}
+                </span>
               </h2>
-            </div>
-
-            {/* Flight Cards List */}
-            <div className="space-y-3">
-              {filteredFlights.map((flight) => {
-                return (
-                  <div
-                    key={flight.id}
-                    className="bg-white rounded-2xl shadow-sm hover:shadow-md border border-slate-200/90 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 transition"
-                  >
-                    {/* Airline & Specs */}
-                    <div className="md:w-1/4">
-                      <div className="flex items-center gap-2">
-                        <div
-                          className="w-8 h-8 rounded-lg text-white font-black text-xs flex items-center justify-center tracking-tighter shadow-xs"
-                          style={{ backgroundColor: flight.color }}
-                        >
-                          {flight.airlineCode}
-                        </div>
-                        <div>
-                          <h3 className="font-extrabold text-sm text-slate-900 leading-tight">{flight.airline}</h3>
-                          <p className="text-[11px] text-slate-500 font-medium">
-                            {flight.flightNumber} / {flight.cabinClass}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2 mt-2">
-                        <span className="inline-flex items-center gap-1 bg-slate-100 text-slate-700 text-[11px] font-semibold px-2 py-0.5 rounded">
-                          <Luggage className="w-3 h-3 text-slate-400" /> {flight.baggage}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-2 text-[11px] text-[#005baa] mt-2 font-medium">
-                        <button
-                          type="button"
-                          onClick={() => setDetailModal({ isOpen: true, flight, tab: 'price' })}
-                          className="hover:underline cursor-pointer"
-                        >
-                          Giá vé
-                        </button>
-                        <span className="text-slate-300">|</span>
-                        <button
-                          type="button"
-                          onClick={() => setDetailModal({ isOpen: true, flight, tab: 'schedule' })}
-                          className="hover:underline cursor-pointer"
-                        >
-                          Lịch trình bay
-                        </button>
-                        <span className="text-slate-300">|</span>
-                        <button
-                          type="button"
-                          onClick={() => setDetailModal({ isOpen: true, flight, tab: 'baggage' })}
-                          className="hover:underline cursor-pointer"
-                        >
-                          Hành lý
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Timeline */}
-                    <div className="md:w-2/4 flex items-center justify-between gap-2 px-2">
-                      <div className="text-center md:text-left">
-                        <div className="text-2xl font-black text-slate-900 leading-none">{flight.departureTime}</div>
-                        <div className="text-xs font-bold text-slate-400 mt-1 uppercase">
-                          {activeStep === 1 ? flight.departureAirport : flight.arrivalAirport}
-                        </div>
-                      </div>
-
-                      <div className="flex-1 px-3 flex flex-col items-center">
-                        <span className="text-[11px] text-slate-400 font-medium">Bay thẳng</span>
-                        <div className="w-full flex items-center gap-1 my-1">
-                          <div className="h-[2px] flex-1 border-t-2 border-dotted border-slate-300"></div>
-                          <Plane className="w-3.5 h-3.5 text-slate-400 rotate-45" />
-                          <div className="h-[2px] flex-1 border-t-2 border-dotted border-slate-300"></div>
-                        </div>
-                        <span className="text-[11px] text-slate-500 font-semibold">{flight.duration}</span>
-                      </div>
-
-                      <div className="text-center md:text-right">
-                        {flight.isNextDay && (
-                          <div className="text-[11px] font-bold text-red-500 leading-none mb-0.5">+1 Ngày</div>
-                        )}
-                        <div className="text-2xl font-black text-slate-900 leading-none">{flight.arrivalTime}</div>
-                        <div className="text-xs font-bold text-slate-400 mt-1 uppercase">
-                          {activeStep === 1 ? flight.arrivalAirport : flight.departureAirport}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Price & Button */}
-                    <div className="md:w-1/4 flex flex-col md:items-end justify-center pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
-                      <div className="text-right">
-                        <span className="text-xl sm:text-2xl font-black text-red-600">{formatPrice(flight.price)}</span>
-                        <span className="text-xs text-slate-500 font-medium block">/ Khách</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleSelectFlight(flight)}
-                        className="mt-2 w-full md:w-auto bg-[#002b66] hover:bg-[#001d47] active:scale-95 text-white font-bold text-xs px-7 py-2.5 rounded-full shadow-md transition cursor-pointer"
-                      >
-                        Chọn
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-          </main>
+              {filteredFlights.length === 0 ? (
+                <div className="rounded-3xl border border-dashed border-slate-300 bg-white/60 px-6 py-16 text-center">
+                  <Plane className="mx-auto mb-4 h-10 w-10 text-slate-300" />
+                  <p className="font-display text-2xl text-slate-900">Không có chuyến bay phù hợp</p>
+                  <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">Hãy bỏ bớt bộ lọc hãng bay hoặc giờ bay.</p>
+                  <button type="button" onClick={handleResetFilters} className="btn-primary mt-6">
+                    Đặt lại bộ lọc
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-4">{filteredFlights.map((flight) => renderFlightRow(flight))}</div>
+              )}
+            </section>
+          </div>
         </div>
       </div>
 
-      {/* Floating Support Button */}
-      <a
-        href="tel:19001808"
-        className="fixed bottom-6 left-6 z-40 w-14 h-14 rounded-full bg-[#005baa] hover:bg-blue-700 active:scale-95 text-white flex items-center justify-center shadow-2xl transition-transform hover:scale-110"
-        title="Hotline hỗ trợ đặt vé 24/7"
-      >
-        <Phone className="w-5 h-5 animate-pulse" />
-      </a>
-
-      {/* Detail Modal: Giá vé / Lịch trình / Hành lý */}
+      {/* 5. Hộp chi tiết chuyến bay */}
       {detailModal.isOpen && detailModal.flight && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-base text-slate-900">{detailModal.flight.airline}</span>
-                <span className="text-xs bg-slate-100 px-2 py-0.5 rounded font-mono text-slate-600">
-                  {detailModal.flight.flightNumber}
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-brand-ink/60 p-4 backdrop-blur-sm"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeModal();
+          }}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Chi tiết chuyến ${detailModal.flight.flightNumber}`}
+        >
+          <div className="rise-in w-full max-w-lg overflow-hidden rounded-3xl bg-cream shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
+              <div className="flex items-center gap-3">
+                <span
+                  className="flex h-9 w-9 items-center justify-center rounded-xl text-[11px] font-bold text-white"
+                  style={{ backgroundColor: detailModal.flight.color }}
+                >
+                  {detailModal.flight.airlineCode}
                 </span>
+                <div>
+                  <p className="font-display text-lg leading-tight text-slate-900">{detailModal.flight.airline}</p>
+                  <p className="font-mono text-xs text-slate-500">{detailModal.flight.flightNumber}</p>
+                </div>
               </div>
               <button
                 type="button"
-                onClick={() => setDetailModal({ isOpen: false, flight: null, tab: 'price' })}
-                className="text-slate-400 hover:text-slate-700 text-lg"
+                onClick={closeModal}
+                className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                aria-label="Đóng"
               >
-                ✕
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            {/* Modal Tabs */}
-            <div className="flex border-b border-slate-100 my-4 text-xs font-bold">
-              <button
-                type="button"
-                onClick={() => setDetailModal(prev => ({ ...prev, tab: 'price' }))}
-                className={`py-2 px-4 border-b-2 ${
-                  detailModal.tab === 'price'
-                    ? 'border-[#005baa] text-[#005baa]'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                Chi tiết giá vé
-              </button>
-              <button
-                type="button"
-                onClick={() => setDetailModal(prev => ({ ...prev, tab: 'schedule' }))}
-                className={`py-2 px-4 border-b-2 ${
-                  detailModal.tab === 'schedule'
-                    ? 'border-[#005baa] text-[#005baa]'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                Lịch trình bay
-              </button>
-              <button
-                type="button"
-                onClick={() => setDetailModal(prev => ({ ...prev, tab: 'baggage' }))}
-                className={`py-2 px-4 border-b-2 ${
-                  detailModal.tab === 'baggage'
-                    ? 'border-[#005baa] text-[#005baa]'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                Quy định hành lý
-              </button>
+            <div className="flex gap-6 border-b border-slate-200 bg-white px-6 text-sm" role="tablist">
+              {[
+                { id: 'price', label: 'Giá vé' },
+                { id: 'schedule', label: 'Lịch trình' },
+                { id: 'baggage', label: 'Hành lý' },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={detailModal.tab === t.id}
+                  onClick={() => setDetailModal((prev) => ({ ...prev, tab: t.id }))}
+                  className={`-mb-px border-b-2 py-3 transition-colors ${
+                    detailModal.tab === t.id
+                      ? 'border-terracotta-600 font-medium text-slate-900'
+                      : 'border-transparent text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
             </div>
 
-            {/* Tab 1: Giá vé */}
-            {detailModal.tab === 'price' && (
-              <div className="space-y-2 text-xs">
-                <div className="flex justify-between py-1 text-slate-600">
-                  <span>Giá vé cơ bản (1 người lớn)</span>
-                  <span className="font-semibold text-slate-800">{formatPrice(detailModal.flight.price * 0.75)}</span>
-                </div>
-                <div className="flex justify-between py-1 text-slate-600">
-                  <span>Thuế VAT (8%)</span>
-                  <span className="font-semibold text-slate-800">{formatPrice(detailModal.flight.price * 0.08)}</span>
-                </div>
-                <div className="flex justify-between py-1 text-slate-600">
-                  <span>Phí soi chiếu an ninh & dịch vụ sân bay</span>
-                  <span className="font-semibold text-slate-800">{formatPrice(detailModal.flight.price * 0.12)}</span>
-                </div>
-                <div className="flex justify-between py-1 text-slate-600">
-                  <span>Phụ thu nhiên liệu</span>
-                  <span className="font-semibold text-slate-800">{formatPrice(detailModal.flight.price * 0.05)}</span>
-                </div>
-                <div className="flex justify-between pt-3 border-t border-slate-200 text-sm font-black text-red-600">
-                  <span>Tổng tiền / Khách:</span>
-                  <span>{formatPrice(detailModal.flight.price)}</span>
-                </div>
-              </div>
-            )}
-
-            {/* Tab 2: Lịch trình bay */}
-            {detailModal.tab === 'schedule' && (
-              <div className="space-y-3 text-xs">
-                <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
-                  <p className="font-bold text-slate-800 text-sm">Chặng bay: TP HCM (SGN) ➔ Hà Nội (HAN)</p>
-                  <p className="text-slate-500 mt-1">Dòng máy bay: <strong>{detailModal.flight.aircraft}</strong></p>
-                  <p className="text-slate-500">Thời gian bay dự kiến: <strong>{detailModal.flight.duration}</strong></p>
-                </div>
-                <div className="space-y-1 text-slate-600">
-                  <p>• Khởi hành từ Nhà ga T1 - Sân bay quốc tế Tân Sơn Nhất</p>
-                  <p>• Hạ cánh tại Nhà ga T1 - Sân bay quốc tế Nội Bài</p>
-                  <p>• Tỷ lệ đúng giờ (OTP): <strong>94.8%</strong></p>
-                </div>
-              </div>
-            )}
-
-            {/* Tab 3: Hành lý */}
-            {detailModal.tab === 'baggage' && (
-              <div className="space-y-3 text-xs">
-                <div className="flex items-start gap-2 bg-blue-50 p-3 rounded-xl border border-blue-100 text-blue-900">
-                  <Luggage className="w-4 h-4 mt-0.5 text-[#005baa] shrink-0" />
-                  <div>
-                    <strong className="block font-bold">Hành lý xách tay: {detailModal.flight.baggage}</strong>
-                    <span className="text-[11px] text-blue-700">Kích thước tối đa: 56cm x 36cm x 23cm</span>
+            <div className="p-6 text-sm">
+              {detailModal.tab === 'price' && (
+                <dl className="space-y-2.5">
+                  {[
+                    ['Giá vé cơ bản (1 người lớn)', 0.75],
+                    ['Thuế VAT (8%)', 0.08],
+                    ['Phí an ninh & dịch vụ sân bay', 0.12],
+                    ['Phụ thu nhiên liệu', 0.05],
+                  ].map(([label, ratio]) => (
+                    <div key={label} className="flex justify-between text-slate-600">
+                      <dt>{label}</dt>
+                      <dd className="tabular-nums text-slate-900">{formatPrice(detailModal.flight.price * ratio)}</dd>
+                    </div>
+                  ))}
+                  <div className="flex items-baseline justify-between border-t border-slate-200 pt-3">
+                    <dt className="font-medium text-slate-900">Tổng mỗi khách</dt>
+                    <dd className="font-display text-2xl text-slate-900">{formatPrice(detailModal.flight.price)}</dd>
                   </div>
-                </div>
-                <div className="space-y-1.5 text-slate-600">
-                  <p>• <strong>Hành lý ký gửi:</strong> Có thể mua thêm với ưu đãi 40% khi đặt trước</p>
-                  <p>• <strong>Chất lỏng:</strong> Tối đa 100ml mỗi chai đựng trong túi zip trong suốt</p>
-                  <p>• Pin dự phòng (Powerbank) bắt buộc để trong hành lý xách tay</p>
-                </div>
-              </div>
-            )}
+                </dl>
+              )}
 
-            <button
-              type="button"
-              onClick={() => {
-                const f = detailModal.flight;
-                setDetailModal({ isOpen: false, flight: null, tab: 'price' });
-                handleSelectFlight(f);
-              }}
-              className="mt-6 w-full py-2.5 bg-[#002b66] hover:bg-[#001d47] text-white font-bold rounded-xl text-xs shadow-md transition"
-            >
-              Chọn chuyến bay này
-            </button>
+              {detailModal.tab === 'schedule' && (
+                <div className="space-y-4">
+                  <div className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4">
+                    <div>
+                      <p className="font-display text-2xl text-slate-900">{detailModal.flight.departureTime}</p>
+                      <p className="text-xs text-slate-500">{detailModal.flight.departureAirport}</p>
+                    </div>
+                    <div className="flex flex-1 items-center gap-1 text-slate-400">
+                      <span className="h-px flex-1 bg-slate-300" />
+                      <Plane className="h-3.5 w-3.5 text-terracotta-600" />
+                      <span className="h-px flex-1 bg-slate-300" />
+                    </div>
+                    <div className="text-right">
+                      <p className="font-display text-2xl text-slate-900">{detailModal.flight.arrivalTime}</p>
+                      <p className="text-xs text-slate-500">{detailModal.flight.arrivalAirport}</p>
+                    </div>
+                  </div>
+                  <dl className="space-y-2 text-slate-600">
+                    <div className="flex justify-between">
+                      <dt>Máy bay</dt>
+                      <dd className="text-slate-900">{detailModal.flight.aircraft}</dd>
+                    </div>
+                    <div className="flex justify-between">
+                      <dt>Thời gian bay</dt>
+                      <dd className="text-slate-900">{detailModal.flight.duration}</dd>
+                    </div>
+                    <div className="flex justify-between">
+                      <dt>Hạng vé</dt>
+                      <dd className="text-slate-900">{detailModal.flight.cabinClass}</dd>
+                    </div>
+                  </dl>
+                </div>
+              )}
+
+              {detailModal.tab === 'baggage' && (
+                <div className="space-y-4">
+                  <div className="flex items-start gap-3 rounded-2xl border border-bamboo-100 bg-bamboo-50 p-4 text-bamboo-900">
+                    <Luggage className="mt-0.5 h-4 w-4 shrink-0" />
+                    <div>
+                      <p className="font-medium">Hành lý: {detailModal.flight.baggage}</p>
+                      <p className="text-xs text-bamboo-800/80">Xách tay tối đa 56 × 36 × 23 cm</p>
+                    </div>
+                  </div>
+                  <ul className="space-y-2 text-slate-600">
+                    <li>Có thể mua thêm hành lý ký gửi khi đặt vé.</li>
+                    <li>Chất lỏng tối đa 100ml mỗi chai, đựng trong túi zip trong suốt.</li>
+                    <li>Pin dự phòng phải để trong hành lý xách tay.</li>
+                  </ul>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  const f = detailModal.flight;
+                  closeModal();
+                  handleSelectFlight(f);
+                }}
+                className="mt-6 w-full rounded-full bg-bamboo-800 py-3 text-sm font-medium text-cream transition-colors hover:bg-bamboo-900"
+              >
+                Chọn chuyến bay này
+              </button>
+            </div>
           </div>
         </div>
       )}
     </div>
   );
 }
-

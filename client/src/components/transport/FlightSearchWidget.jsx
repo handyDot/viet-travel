@@ -192,7 +192,7 @@ export default function FlightSearchWidget({
                 name="tripType"
                 checked={tripType === "roundtrip"}
                 onChange={() => setTripType("roundtrip")}
-                className="w-4 h-4 text-[#005baa] focus:ring-[#005baa] border-slate-300"
+                className="w-4 h-4 text-brand-primary focus:ring-brand-primary border-slate-300"
               />
               <span>Khứ hồi</span>
             </label>
@@ -202,7 +202,7 @@ export default function FlightSearchWidget({
                 name="tripType"
                 checked={tripType === "oneway"}
                 onChange={() => setTripType("oneway")}
-                className="w-4 h-4 text-[#005baa] focus:ring-[#005baa] border-slate-300"
+                className="w-4 h-4 text-brand-primary focus:ring-brand-primary border-slate-300"
               />
               <span>Một chiều</span>
             </label>
@@ -213,11 +213,11 @@ export default function FlightSearchWidget({
             <button
               type="button"
               onClick={() => setShowPassengerPicker(!showPassengerPicker)}
-              className="flex items-center gap-2 font-medium text-slate-700 hover:text-[#005baa] py-1 px-2.5 rounded-lg hover:bg-slate-50 transition"
+              className="flex items-center gap-2 font-medium text-slate-700 hover:text-brand-primary py-1 px-2.5 rounded-lg hover:bg-slate-50 transition"
             >
               <span className="text-slate-500">Hành khách:</span>
               <span className="flex items-center gap-1 font-semibold text-slate-900">
-                <User className="w-3.5 h-3.5 text-[#005baa]" />
+                <User className="w-3.5 h-3.5 text-brand-primary" />
                 {passengers.adults}
                 <Users className="w-3.5 h-3.5 text-slate-400 ml-1" />
                 {passengers.children}
@@ -322,7 +322,7 @@ export default function FlightSearchWidget({
                   <button
                     type="button"
                     onClick={() => setShowPassengerPicker(false)}
-                    className="w-full py-2 bg-[#005baa] text-white rounded-lg text-xs font-bold hover:bg-blue-700 transition"
+                    className="w-full py-2 bg-brand-primary text-white rounded-lg text-xs font-bold hover:bg-blue-700 transition"
                   >
                     Xác nhận
                   </button>
@@ -335,7 +335,7 @@ export default function FlightSearchWidget({
         {/* Bottom Search Fields Row: Origin/Dest + Dates + Search Button */}
         <div className="pt-3 grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
           {/* Box 1: Origin & Destination Group (Col 1 to 6) */}
-          <div className="lg:col-span-6 border border-slate-200 rounded-full bg-slate-50/70 hover:bg-white hover:border-[#005baa] transition flex items-center px-4 py-2 relative z-30">
+          <div className="lg:col-span-6 border border-slate-200 rounded-full bg-slate-50/70 hover:bg-white hover:border-brand-primary transition flex items-center px-4 py-2 relative z-30">
             {/* Origin */}
             <div ref={originPickerRef} className="flex-1 flex items-center gap-2.5 relative">
               <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center shadow-xs text-slate-400">
@@ -350,7 +350,7 @@ export default function FlightSearchWidget({
                   value={origin}
                   onChange={(e) => setOrigin(e.target.value)}
                   onFocus={() => setShowOriginSuggestions(true)}
-                  className="w-full bg-transparent p-0 text-sm font-bold text-[#005baa] border-none focus:ring-0 truncate"
+                  className="w-full bg-transparent p-0 text-sm font-bold text-brand-primary border-none focus:ring-0 truncate"
                   placeholder="Chọn điểm đi"
                 />
               </div>
@@ -390,7 +390,7 @@ export default function FlightSearchWidget({
                           {ap.name}
                         </span>
                       </div>
-                      <span className="text-[11px] font-mono text-[#005baa] bg-blue-50 px-2 py-0.5 rounded font-bold">
+                      <span className="text-[11px] font-mono text-brand-primary bg-blue-50 px-2 py-0.5 rounded font-bold">
                         {ap.code}
                       </span>
                     </button>
@@ -420,7 +420,7 @@ export default function FlightSearchWidget({
                   value={destination}
                   onChange={(e) => setDestination(e.target.value)}
                   onFocus={() => setShowDestSuggestions(true)}
-                  className="w-full bg-transparent p-0 text-sm font-bold text-[#005baa] border-none focus:ring-0 truncate"
+                  className="w-full bg-transparent p-0 text-sm font-bold text-brand-primary border-none focus:ring-0 truncate"
                   placeholder="Chọn điểm đến"
                 />
               </div>
@@ -460,7 +460,7 @@ export default function FlightSearchWidget({
                           {ap.name}
                         </span>
                       </div>
-                      <span className="text-[11px] font-mono text-[#005baa] bg-blue-50 px-2 py-0.5 rounded font-bold">
+                      <span className="text-[11px] font-mono text-brand-primary bg-blue-50 px-2 py-0.5 rounded font-bold">
                         {ap.code}
                       </span>
                     </button>
@@ -471,7 +471,7 @@ export default function FlightSearchWidget({
           </div>
 
           {/* Box 2: Date Picker Group (Col 7 to 10) */}
-          <div className="lg:col-span-4 border border-slate-200 rounded-full bg-slate-50/70 hover:bg-white hover:border-[#005baa] transition flex items-center px-4 py-2">
+          <div className="lg:col-span-4 border border-slate-200 rounded-full bg-slate-50/70 hover:bg-white hover:border-brand-primary transition flex items-center px-4 py-2">
             <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center shadow-xs text-slate-400 mr-2.5 flex-shrink-0">
               <CalendarDays className="w-4 h-4" />
             </div>
@@ -485,7 +485,7 @@ export default function FlightSearchWidget({
                 type="date"
                 value={departDate}
                 onChange={(e) => setDepartDate(e.target.value)}
-                className="w-full bg-transparent p-0 text-sm font-bold text-[#005baa] border-none focus:ring-0 cursor-pointer"
+                className="w-full bg-transparent p-0 text-sm font-bold text-brand-primary border-none focus:ring-0 cursor-pointer"
               />
             </div>
 
@@ -504,7 +504,7 @@ export default function FlightSearchWidget({
                 value={returnDate}
                 onChange={(e) => setReturnDate(e.target.value)}
                 disabled={tripType === "oneway"}
-                className="w-full bg-transparent p-0 text-sm font-bold text-[#005baa] border-none focus:ring-0 cursor-pointer"
+                className="w-full bg-transparent p-0 text-sm font-bold text-brand-primary border-none focus:ring-0 cursor-pointer"
               />
             </div>
           </div>
@@ -514,7 +514,7 @@ export default function FlightSearchWidget({
             <button
               type="button"
               onClick={handleSearchSubmit}
-              className="w-full h-[52px] bg-[#005baa] hover:bg-[#004888] active:scale-[0.99] text-white font-bold rounded-full shadow-lg shadow-blue-500/20 flex items-center justify-center gap-2 transition duration-200 text-sm tracking-wide"
+              className="w-full h-[52px] bg-brand-primary hover:bg-brand-primaryDark active:scale-[0.99] text-white font-bold rounded-full shadow-lg shadow-blue-500/20 flex items-center justify-center gap-2 transition duration-200 text-sm tracking-wide"
             >
               <Search className="w-4 h-4" />
               <span>Tìm kiếm</span>

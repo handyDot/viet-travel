@@ -208,7 +208,7 @@ export default function TourFormModal({
             type="button"
             onClick={requestClose}
             aria-label="Đóng"
-            className="w-9 h-9 shrink-0 rounded-full text-slate-500 hover:bg-slate-100 flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+            className="w-9 h-9 shrink-0 rounded-full text-slate-500 hover:bg-slate-100 flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bamboo-700"
           >
             <X className="w-4 h-4" />
           </button>
@@ -265,7 +265,7 @@ export default function TourFormModal({
                       onChange={(e) => updateField("title", e.target.value)}
                       required
                       placeholder="Ví dụ: Vịnh Hạ Long – Du Thuyền 5 Sao – Hang Sửng Sốt 3N2Đ"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 font-semibold text-slate-800"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 font-semibold text-slate-800"
                     />
                   </div>
                   <div>
@@ -277,7 +277,7 @@ export default function TourFormModal({
                       value={tourForm.code}
                       onChange={(e) => updateField("code", e.target.value)}
                       placeholder="NDHAN305"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 font-mono text-slate-800"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 font-mono text-slate-800"
                     />
                   </div>
                 </div>
@@ -454,7 +454,7 @@ export default function TourFormModal({
                       type="checkbox"
                       checked={tourForm.isActive !== false}
                       onChange={(e) => updateField("isActive", e.target.checked)}
-                      className="w-4 h-4 rounded text-rose-600 focus:ring-rose-600"
+                      className="w-4 h-4 rounded text-rose-600 focus:ring-bamboo-700"
                     />
                     <span className="font-bold text-slate-800 text-xs">
                       Đang mở bán & hiển thị trên trang chủ
@@ -465,7 +465,7 @@ export default function TourFormModal({
                       type="checkbox"
                       checked={tourForm.featured === true}
                       onChange={(e) => updateField("featured", e.target.checked)}
-                      className="w-4 h-4 rounded text-rose-600 focus:ring-rose-600"
+                      className="w-4 h-4 rounded text-rose-600 focus:ring-bamboo-700"
                     />
                     <span className="font-bold text-slate-800 text-xs">
                       Đánh dấu tour nổi bật
@@ -579,7 +579,7 @@ export default function TourFormModal({
                     value={tourForm.description || ""}
                     onChange={(e) => updateField("description", e.target.value)}
                     placeholder="Nhập mô tả điểm đến, hoạt động nổi bật và dịch vụ đi kèm..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 text-slate-800"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
                   />
                 </div>
 
@@ -601,7 +601,7 @@ export default function TourFormModal({
                       updateField("highlights", lines);
                     }}
                     placeholder={"Khách sạn 4-5 sao trung tâm\nTham quan danh thắng nổi tiếng\nẨm thực đặc sản bản địa"}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 font-mono text-xs text-slate-800"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 font-mono text-xs text-slate-800"
                   />
                 </div>
 
@@ -640,7 +640,7 @@ export default function TourFormModal({
               <button
                 type="submit"
                 disabled={isSaving}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-bamboo-800 hover:bg-bamboo-900 text-cream text-sm font-medium transition cursor-pointer disabled:opacity-50"
               >
                 {isSaving ? (
                   <>

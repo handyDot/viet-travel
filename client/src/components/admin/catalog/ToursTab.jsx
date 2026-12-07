@@ -156,7 +156,7 @@ export default function ToursTab({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Tìm tên tour, mã, địa danh..."
-              className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
+              className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20"
             />
           </label>
           <select
@@ -188,7 +188,7 @@ export default function ToursTab({
           <button
             type="button"
             onClick={handleOpenCreate}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-bamboo-800 hover:bg-bamboo-900 text-cream text-sm font-medium transition cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Thêm mới</span>
@@ -253,7 +253,7 @@ export default function ToursTab({
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                           isOpen
-                            ? "bg-emerald-50 text-emerald-700"
+                            ? "bg-bamboo-50 text-bamboo-700"
                             : "bg-slate-100 text-slate-600"
                         }`}
                       >
@@ -305,7 +305,7 @@ export default function ToursTab({
                         onClick={() => handleToggleActive(tour)}
                         title={isOpen ? "Ẩn tour" : "Mở hiển thị tour"}
                         className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer mr-1 ${
-                          isOpen ? "bg-emerald-500" : "bg-slate-300"
+                          isOpen ? "bg-bamboo-600" : "bg-slate-300"
                         }`}
                       >
                         <span

@@ -15,7 +15,7 @@ import {
   RefreshCw,
   Loader2,
 } from "lucide-react";
-import { DetailPageShell, formatPriceVND } from "../components/layout";
+import { CheckoutSteps, DetailPageShell, formatPriceVND } from "../components/layout";
 
 const BIN_TO_BANK_NAME = {
   "970422": "Ngân hàng Quân Đội (MB Bank)",
@@ -122,7 +122,7 @@ export default function PaymentPage({ onPaymentDone }) {
           const dataUrl = await QRCode.toDataURL(json.data.qrCode, {
             width: 280,
             margin: 2,
-            color: { dark: "#0f172a", light: "#ffffff" },
+            color: { dark: "#16201a", light: "#ffffff" },
           });
           if (isMounted) setQrImageUrl(dataUrl);
         } else if (!json.payosConfigured) {
@@ -262,303 +262,267 @@ export default function PaymentPage({ onPaymentDone }) {
   const isConfirmed = order?.status === "CONFIRMED";
   const isCancelled = order?.status === "CANCELLED";
 
+  const serviceName = order?.tourTitle || order?.items?.[0]?.itemName || "Dịch vụ BambooTravel";
+  const bookingDateText = (() => {
+    const m = String(order?.bookingDate || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : order?.bookingDate;
+  })();
+
+  const CopyValue = ({ value, field, mono = true }) => (
+    <button
+      type="button"
+      onClick={() => copyToClipboard(value, field)}
+      className="group inline-flex max-w-full items-center gap-2 rounded-lg px-2 py-1 text-right transition-colors hover:bg-bamboo-50"
+      aria-label={`Sao chép ${value}`}
+    >
+      <span className={`truncate ${mono ? "font-mono" : ""} font-medium text-slate-900`}>{value}</span>
+      {copiedField === field ? (
+        <Check className="h-3.5 w-3.5 shrink-0 text-bamboo-700" />
+      ) : (
+        <Copy className="h-3.5 w-3.5 shrink-0 text-slate-400 group-hover:text-bamboo-700" />
+      )}
+    </button>
+  );
+
   return (
     <DetailPageShell
       loading={loadingOrder}
       error={!order ? error : ""}
       backFallback="/"
       notFoundTitle="Không tìm thấy đơn thanh toán"
-      breadcrumbs={[{ label: "Thanh toán trực tuyến" }, { label: orderId }]}
+      breadcrumbs={[{ label: "Thanh toán" }, { label: orderId }]}
     >
       {order && (
-        <div className="max-w-4xl mx-auto">
+        <>
           {isConfirmed ? (
-            <div className="bg-white rounded-3xl border border-slate-200 shadow-lg p-8 sm:p-10 text-center space-y-6 animate-in fade-in zoom-in-95 duration-200">
-              <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
-                <CheckCircle2 className="w-10 h-10" />
-              </div>
+            <div className="rise-in mx-auto max-w-2xl text-center">
+              <CheckoutSteps current={3} className="mb-10 justify-center" />
+              <span className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-bamboo-800 text-cream">
+                <CheckCircle2 className="h-8 w-8" />
+              </span>
+              <p className="eyebrow mb-3">Thanh toán thành công</p>
+              <h1 className="font-display text-4xl leading-tight text-slate-900 sm:text-5xl">
+                Chúc bạn một <em className="italic text-bamboo-700">hành trình đẹp</em>
+              </h1>
+              <p className="mt-4 text-sm text-slate-500">
+                Đơn <span className="font-mono text-slate-900">{order.id}</span> đã được xác nhận. Vé điện tử sẽ được gửi
+                qua email của bạn.
+              </p>
 
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-black text-slate-900">
-                  Thanh Toán Thành Công!
-                </h1>
-                <p className="text-sm text-slate-500 mt-2">
-                  Đơn hàng{" "}
-                  <span className="font-mono font-bold text-slate-900">
-                    {order.id}
-                  </span>{" "}
-                  đã được thanh toán và xác nhận thành công.
-                </p>
-              </div>
+              <dl className="mx-auto mt-8 max-w-md divide-y divide-slate-200 rounded-3xl border border-slate-200 bg-white px-6 text-left text-sm">
+                <div className="flex justify-between gap-4 py-3.5">
+                  <dt className="text-slate-500">Dịch vụ</dt>
+                  <dd className="text-right font-medium text-slate-900">{serviceName}</dd>
+                </div>
+                <div className="flex justify-between gap-4 py-3.5">
+                  <dt className="text-slate-500">Khách hàng</dt>
+                  <dd className="text-slate-900">{order.customerName}</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 py-3.5">
+                  <dt className="text-slate-500">Đã thanh toán</dt>
+                  <dd className="font-display text-2xl text-slate-900">{formatPriceVND(displayAmount)}</dd>
+                </div>
+              </dl>
 
-              <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200/80 text-left text-sm space-y-2.5 max-w-lg mx-auto">
-                <div className="flex justify-between gap-2">
-                  <span className="text-slate-500">Dịch vụ:</span>
-                  <span className="font-bold text-slate-900 text-right">
-                    {order.tourTitle ||
-                      order.items?.[0]?.itemName ||
-                      "Dịch vụ BambooTravel"}
-                  </span>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <span className="text-slate-500">Khách hàng:</span>
-                  <span className="font-semibold text-slate-800">
-                    {order.customerName}
-                  </span>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <span className="text-slate-500">Trạng thái đơn:</span>
-                  <span className="font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full text-xs">
-                    Đã xác nhận
-                  </span>
-                </div>
-                <div className="flex justify-between gap-2 pt-2 border-t border-slate-200">
-                  <span className="font-bold text-slate-800">Số tiền đã trả:</span>
-                  <span className="text-lg font-black text-teal-600">
-                    {formatPriceVND(displayAmount)}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-                <Link
-                  to="/"
-                  className="px-6 py-3 rounded-2xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-bold transition"
-                >
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                <Link to="/" className="btn-ghost">
                   Về trang chủ
                 </Link>
-                <Link
-                  to="/account/bookings"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-brand-blue hover:bg-brand-darkBlue text-white text-sm font-bold shadow-md transition"
-                >
-                  <span>Xem đơn hàng của tôi</span>
-                  <ArrowRight className="w-4 h-4" />
+                <Link to="/account/bookings" className="btn-primary">
+                  Xem đơn của tôi
+                  <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
             </div>
           ) : isCancelled ? (
-            <div className="bg-white rounded-3xl border border-slate-200 shadow-lg p-10 text-center space-y-5 max-w-xl mx-auto">
-              <div className="w-16 h-16 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto">
-                <XCircle className="w-10 h-10" />
-              </div>
-              <h1 className="text-2xl font-black text-slate-900">
-                Đơn hàng đã bị hủy
-              </h1>
-              <p className="text-sm text-slate-500">
-                Đơn hàng <span className="font-mono font-bold">{order.id}</span>{" "}
-                không còn hiệu lực thanh toán.
+            <div className="mx-auto max-w-lg rounded-3xl border border-slate-200 bg-white p-10 text-center">
+              <span className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+                <XCircle className="h-7 w-7" />
+              </span>
+              <h1 className="font-display text-3xl text-slate-900">Đơn đã bị huỷ</h1>
+              <p className="mt-3 text-sm text-slate-500">
+                Đơn <span className="font-mono text-slate-900">{order.id}</span> không còn hiệu lực thanh toán.
               </p>
-              <Link
-                to="/"
-                className="inline-block px-6 py-3 rounded-2xl bg-brand-blue text-white font-bold text-sm"
-              >
+              <Link to="/" className="btn-primary mt-7">
                 Về trang chủ
               </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-5 gap-7 items-start">
-              {/* Cột trái: Mã QR PayOS hiển thị trực tiếp ngay trên trang web */}
-              <div className="lg:col-span-3 bg-white rounded-3xl border border-slate-200 shadow-lg overflow-hidden">
-                <div className="bg-slate-900 p-5 text-white flex items-center justify-between gap-3 border-b border-slate-800">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-teal-500/20 text-teal-400 flex items-center justify-center border border-teal-500/30">
-                      <QrCode className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h1 className="text-base font-extrabold">
-                        Thanh Toán Chuyển Khoản QR
-                      </h1>
-                      <p className="text-xs text-slate-400 font-mono">
-                        Mã đơn hàng: {order.id}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold">
-                    Xác nhận tự động
-                  </span>
+            <>
+              <header className="mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+                <div>
+                  <p className="eyebrow mb-3">Bước 2 · Thanh toán</p>
+                  <h1 className="font-display text-4xl leading-[1.05] text-slate-900 sm:text-5xl">
+                    Quét mã <em className="italic text-bamboo-700">để thanh toán</em>
+                  </h1>
                 </div>
+                <CheckoutSteps current={2} />
+              </header>
 
-                <div className="p-6 space-y-5">
+              <div className="grid items-start gap-10 lg:grid-cols-12">
+                {/* Cột trái: QR */}
+                <section className="space-y-6 lg:col-span-7">
                   {error && (
-                    <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 flex items-center gap-2">
-                      <AlertCircle className="w-4 h-4 shrink-0" />
+                    <div className="flex items-center gap-3 rounded-2xl border border-terracotta-200 bg-terracotta-50 p-4 text-sm text-terracotta-800" role="alert">
+                      <AlertCircle className="h-4 w-4 shrink-0" />
                       <span>{error}</span>
                     </div>
                   )}
-
                   {infoNotice && (
-                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 flex items-center gap-2">
-                      <ShieldCheck className="w-4 h-4 shrink-0 text-amber-600" />
+                    <div className="flex items-center gap-3 rounded-2xl border border-slate-300 bg-white p-4 text-sm text-slate-700" role="status">
+                      <ShieldCheck className="h-4 w-4 shrink-0 text-bamboo-700" />
                       <span>{infoNotice}</span>
                     </div>
                   )}
 
-                  {/* Khu vực mã QR PayOS */}
-                  <div className="text-center">
-                    <div className="inline-block p-3 bg-white border-2 border-slate-200 rounded-2xl shadow-sm">
-                      {loadingPayos ? (
-                        <div className="w-64 h-64 flex flex-col items-center justify-center bg-slate-50 rounded-xl text-xs text-slate-500 gap-2">
-                          <Loader2 className="w-6 h-6 animate-spin text-[#005baa]" />
-                          <span>Đang tạo mã QR thanh toán...</span>
+                  <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white">
+                    <div className="grid gap-8 p-6 sm:grid-cols-[auto,1fr] sm:items-center sm:p-8">
+                      <div className="mx-auto rounded-2xl border border-slate-200 bg-white p-3">
+                        {loadingPayos ? (
+                          <div className="flex h-56 w-56 flex-col items-center justify-center gap-2 rounded-xl bg-cream text-xs text-slate-500">
+                            <Loader2 className="h-6 w-6 animate-spin text-bamboo-700" />
+                            Đang tạo mã QR…
+                          </div>
+                        ) : qrImageUrl ? (
+                          <img src={qrImageUrl} alt="Mã QR thanh toán" className="h-56 w-56 rounded-xl object-contain" />
+                        ) : (
+                          <div className="flex h-56 w-56 flex-col items-center justify-center rounded-xl bg-cream p-4 text-center text-xs text-slate-500">
+                            <QrCode className="mb-2 h-10 w-10 text-slate-300" />
+                            Chưa thể tạo mã QR
+                          </div>
+                        )}
+                      </div>
+
+                      <ol className="space-y-4 text-sm text-slate-600">
+                        {[
+                          "Mở ứng dụng ngân hàng hoặc ví điện tử bất kỳ.",
+                          "Chọn quét mã QR và quét mã bên cạnh.",
+                          "Kiểm tra số tiền, nội dung rồi xác nhận chuyển khoản.",
+                        ].map((text, i) => (
+                          <li key={text} className="flex gap-3">
+                            <span className="font-display text-lg leading-6 text-terracotta-600">0{i + 1}</span>
+                            <span className="leading-6">{text}</span>
+                          </li>
+                        ))}
+                        <li className="flex items-center gap-2 border-t border-slate-200 pt-4 text-xs text-slate-500">
+                          {payosData?.payosConfigured ? (
+                            <>
+                              <span className="relative flex h-2 w-2">
+                                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-bamboo-500 opacity-60 motion-reduce:hidden" />
+                                <span className="relative inline-flex h-2 w-2 rounded-full bg-bamboo-600" />
+                              </span>
+                              Đang chờ giao dịch — trang sẽ tự cập nhật khi nhận được tiền.
+                            </>
+                          ) : (
+                            <>
+                              <ShieldCheck className="h-3.5 w-3.5 text-bamboo-700" />
+                              Hệ thống xác nhận tự động sau khi chuyển khoản.
+                            </>
+                          )}
+                        </li>
+                      </ol>
+                    </div>
+
+                    {payosData && (
+                      <dl className="divide-y divide-slate-200 border-t border-slate-200 bg-cream/50 px-6 text-sm sm:px-8">
+                        <div className="flex items-center justify-between gap-4 py-3">
+                          <dt className="text-slate-500">Ngân hàng</dt>
+                          <dd className="text-right font-medium text-slate-900">{bankDisplayName}</dd>
                         </div>
-                      ) : qrImageUrl ? (
-                        <img
-                          src={qrImageUrl}
-                          alt="Mã QR Thanh Toán"
-                          className="w-64 h-64 object-contain rounded-xl"
-                        />
-                      ) : (
-                        <div className="w-64 h-64 flex flex-col items-center justify-center bg-slate-50 rounded-xl text-xs text-slate-400 p-4 text-center">
-                          <QrCode className="w-10 h-10 mb-2 text-slate-300" />
-                          <span>Chưa thể tạo mã QR thanh toán</span>
+                        {payosData.accountName && (
+                          <div className="flex items-center justify-between gap-4 py-3">
+                            <dt className="text-slate-500">Chủ tài khoản</dt>
+                            <dd className="text-right font-medium text-slate-900">{payosData.accountName}</dd>
+                          </div>
+                        )}
+                        {payosData.accountNumber && (
+                          <div className="flex items-center justify-between gap-4 py-2">
+                            <dt className="text-slate-500">Số tài khoản</dt>
+                            <dd className="min-w-0">
+                              <CopyValue value={payosData.accountNumber} field="account" />
+                            </dd>
+                          </div>
+                        )}
+                        <div className="flex items-center justify-between gap-4 py-3">
+                          <dt className="text-slate-500">Số tiền</dt>
+                          <dd className="font-display text-xl text-slate-900">{formatPriceVND(displayAmount)}</dd>
+                        </div>
+                        {payosData.description && (
+                          <div className="flex items-center justify-between gap-4 py-2">
+                            <dt className="text-slate-500">Nội dung</dt>
+                            <dd className="min-w-0">
+                              <CopyValue value={payosData.description} field="memo" />
+                            </dd>
+                          </div>
+                        )}
+                      </dl>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={verifyingPayos}
+                    onClick={() => checkPayosStatus({ silent: false })}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-slate-300 bg-white py-3 text-sm font-medium text-slate-800 transition-colors hover:border-bamboo-700 hover:text-bamboo-800 disabled:opacity-60"
+                  >
+                    <RefreshCw className={`h-4 w-4 ${verifyingPayos ? "animate-spin" : ""}`} />
+                    {verifyingPayos ? "Đang kiểm tra…" : "Tôi đã chuyển khoản — kiểm tra ngay"}
+                  </button>
+                </section>
+
+                {/* Cột phải: Đơn hàng */}
+                <aside className="lg:sticky lg:top-32 lg:col-span-5">
+                  <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-lg sm:p-7">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="eyebrow">Đơn hàng</p>
+                      <span className="rounded-full bg-terracotta-50 px-2.5 py-1 text-[11px] font-medium text-terracotta-700">
+                        Chờ thanh toán
+                      </span>
+                    </div>
+                    <h2 className="mt-2 font-display text-xl leading-snug text-slate-900">{serviceName}</h2>
+                    <p className="mt-1 font-mono text-xs text-slate-500">{order.id}</p>
+
+                    <dl className="mt-6 space-y-3 border-t border-slate-200 pt-5 text-sm">
+                      {order.customerName && (
+                        <div className="flex items-center justify-between gap-3">
+                          <dt className="inline-flex items-center gap-2 text-slate-500">
+                            <User className="h-4 w-4" />
+                            Khách hàng
+                          </dt>
+                          <dd className="text-right text-slate-900">{order.customerName}</dd>
                         </div>
                       )}
-                    </div>
-                    <p className="text-xs text-slate-500 mt-2.5">
-                      Mở ứng dụng ngân hàng bất kỳ và quét mã QR trên màn hình — hệ thống sẽ tự động xác nhận ngay khi chuyển khoản hoàn tất.
+                      {order.bookingDate && (
+                        <div className="flex items-center justify-between gap-3">
+                          <dt className="inline-flex items-center gap-2 text-slate-500">
+                            <Calendar className="h-4 w-4" />
+                            Ngày đi
+                          </dt>
+                          <dd className="text-slate-900">{bookingDateText}</dd>
+                        </div>
+                      )}
+                      {order.guests && (
+                        <div className="flex items-center justify-between gap-3">
+                          <dt className="text-slate-500">Số khách</dt>
+                          <dd className="text-slate-900">{order.guests}</dd>
+                        </div>
+                      )}
+                      <div className="flex items-baseline justify-between gap-3 border-t border-slate-200 pt-4">
+                        <dt className="font-medium text-slate-900">Tổng thanh toán</dt>
+                        <dd className="font-display text-3xl text-slate-900">{formatPriceVND(displayAmount)}</dd>
+                      </div>
+                    </dl>
+
+                    <p className="mt-5 flex items-start gap-2 text-xs leading-relaxed text-slate-500">
+                      <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-bamboo-700" />
+                      Thanh toán qua cổng PayOS. Chúng tôi không lưu thông tin tài khoản ngân hàng của bạn.
                     </p>
                   </div>
-
-                  {/* Thông tin chuyển khoản chi tiết từ PayOS */}
-                  {payosData && (
-                    <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2.5 text-xs">
-                      <div className="flex justify-between items-center gap-2">
-                        <span className="text-slate-500">Ngân hàng:</span>
-                        <span className="font-bold text-slate-800 text-right">
-                          {bankDisplayName}
-                        </span>
-                      </div>
-                      {payosData.accountName && (
-                        <div className="flex justify-between items-center gap-2">
-                          <span className="text-slate-500">Chủ tài khoản:</span>
-                          <span className="font-bold text-slate-800 text-right">
-                            {payosData.accountName}
-                          </span>
-                        </div>
-                      )}
-                      {payosData.accountNumber && (
-                        <div className="flex justify-between items-center gap-2">
-                          <span className="text-slate-500">Số tài khoản:</span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              copyToClipboard(payosData.accountNumber, "account")
-                            }
-                            className="flex items-center gap-1.5 font-mono font-bold text-[#005baa] hover:text-blue-900 cursor-pointer"
-                          >
-                            <span>{payosData.accountNumber}</span>
-                            {copiedField === "account" ? (
-                              <Check className="w-3.5 h-3.5 text-emerald-600" />
-                            ) : (
-                              <Copy className="w-3.5 h-3.5" />
-                            )}
-                          </button>
-                        </div>
-                      )}
-                      <div className="flex justify-between items-center gap-2">
-                        <span className="text-slate-500">Số tiền:</span>
-                        <span className="font-black text-teal-600 text-base">
-                          {formatPriceVND(displayAmount)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center gap-2">
-                        <span className="text-slate-500">Nội dung CK:</span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            copyToClipboard(payosData.description, "memo")
-                          }
-                          className="flex items-center gap-1.5 font-mono font-bold text-slate-800 bg-white px-2.5 py-1 rounded border border-slate-200 cursor-pointer"
-                        >
-                          <span>{payosData.description}</span>
-                          {copiedField === "memo" ? (
-                            <Check className="w-3.5 h-3.5 text-emerald-600" />
-                          ) : (
-                            <Copy className="w-3.5 h-3.5 text-slate-400" />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Trạng thái tự động kiểm tra + nút kiểm tra ngay */}
-                  <div className="space-y-2.5">
-                    {payosData?.payosConfigured && (
-                      <div className="flex items-center justify-center gap-2 text-xs text-[#005baa] font-semibold bg-sky-50 border border-sky-200/70 py-2.5 px-4 rounded-xl">
-                        <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                        <span>Đang tự động kiểm tra giao dịch mỗi 3 giây...</span>
-                      </div>
-                    )}
-
-                    <button
-                      type="button"
-                      disabled={verifyingPayos}
-                      onClick={() => checkPayosStatus({ silent: false })}
-                      className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#005baa] to-[#003d73] hover:from-[#004a8c] hover:to-[#002f59] text-white font-bold text-xs sm:text-sm shadow-md transition flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
-                    >
-                      <RefreshCw
-                        className={`w-4 h-4 ${verifyingPayos ? "animate-spin" : ""}`}
-                      />
-                      <span>
-                        {verifyingPayos
-                          ? "Đang kiểm tra trạng thái thanh toán..."
-                          : "Kiểm tra trạng thái thanh toán ngay"}
-                      </span>
-                    </button>
-                  </div>
-                </div>
+                </aside>
               </div>
-
-              {/* Cột phải: Thông tin đơn hàng */}
-              <aside className="lg:col-span-2 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-4">
-                <h2 className="text-base font-extrabold text-slate-900">
-                  Chi tiết đơn hàng
-                </h2>
-
-                <div className="space-y-3 text-xs text-slate-600">
-                  <div>
-                    <span className="text-slate-400 block mb-0.5">Dịch vụ đã đặt</span>
-                    <span className="font-bold text-slate-900 text-sm leading-snug block">
-                      {order.tourTitle ||
-                        order.items?.[0]?.itemName ||
-                        "Dịch vụ BambooTravel"}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
-                    <User className="w-4 h-4 text-slate-400 shrink-0" />
-                    <span>
-                      Khách hàng: <strong className="text-slate-900">{order.customerName}</strong>
-                    </span>
-                  </div>
-
-                  {order.bookingDate && (
-                    <div className="flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-slate-400 shrink-0" />
-                      <span>
-                        Ngày đi: <strong className="text-slate-900">{order.bookingDate}</strong>
-                      </span>
-                    </div>
-                  )}
-
-                  <div className="flex justify-between items-center pt-3 border-t border-slate-100">
-                    <span className="font-bold text-slate-700">Trạng thái:</span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[11px]">
-                      Chờ thanh toán
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between items-baseline pt-2 border-t border-slate-100">
-                    <span className="font-bold text-slate-800">Tổng thanh toán:</span>
-                    <span className="text-xl font-black text-brand-blue">
-                      {formatPriceVND(displayAmount)}
-                    </span>
-                  </div>
-                </div>
-              </aside>
-            </div>
+            </>
           )}
-        </div>
+        </>
       )}
     </DetailPageShell>
   );

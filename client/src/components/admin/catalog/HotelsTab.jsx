@@ -213,7 +213,7 @@ export default function HotelsTab({
         <button
           type="button"
           onClick={openCreateModal}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm cursor-pointer shrink-0"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-bamboo-800 hover:bg-bamboo-900 text-cream text-sm font-medium cursor-pointer shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>Thêm khách sạn</span>
@@ -262,7 +262,7 @@ export default function HotelsTab({
                     <span
                       className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold shadow-xs ${
                         isActive
-                          ? "bg-emerald-500 text-white"
+                          ? "bg-bamboo-600 text-white"
                           : "bg-slate-700 text-slate-200"
                       }`}
                     >
@@ -328,7 +328,7 @@ export default function HotelsTab({
                         {isActive ? (
                           <EyeOff className="w-4 h-4" />
                         ) : (
-                          <Eye className="w-4 h-4 text-emerald-600" />
+                          <Eye className="w-4 h-4 text-bamboo-700" />
                         )}
                       </button>
                       <button

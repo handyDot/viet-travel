@@ -381,7 +381,7 @@ export default function ComboSearchWidget({
         <button
           type="button"
           onClick={handleSearchSubmit}
-          className="w-full lg:w-auto bg-[#0055d4] hover:bg-blue-700 active:bg-blue-800 text-white font-bold px-7 py-3 rounded-full flex items-center justify-center gap-2 shadow-lg shadow-blue-500/25 transition-all hover:scale-[1.02] flex-shrink-0"
+          className="w-full lg:w-auto bg-brand-primary hover:bg-blue-700 active:bg-blue-800 text-white font-bold px-7 py-3 rounded-full flex items-center justify-center gap-2 shadow-lg shadow-blue-500/25 transition-all hover:scale-[1.02] flex-shrink-0"
         >
           <Search className="w-4 h-4" />
           <span className="text-sm">Tìm kiếm</span>

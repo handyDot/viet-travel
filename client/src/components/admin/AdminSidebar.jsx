@@ -1,3 +1,4 @@
+import { BambooGlyph } from "../layout/BrandMark";
 import React from "react";
 import {
   ShieldCheck,
@@ -58,27 +59,25 @@ export default function AdminSidebar({
 }) {
   return (
     <aside className="w-full lg:w-64 xl:w-72 shrink-0 lg:sticky lg:top-4">
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:max-h-[calc(100vh-2rem)] overflow-hidden">
+      <div className="grain bg-bamboo-900 text-cream rounded-2xl shadow-lg flex flex-col lg:max-h-[calc(100vh-2rem)] overflow-hidden">
         {/* 1. Brand Logo (Cố định trên cùng) */}
-        <div className="flex items-center justify-between px-3 py-2.5 border-b border-slate-100 shrink-0">
+        <div className="flex items-center justify-between px-4 py-4 border-b border-cream/10 shrink-0">
           <div
             onClick={onNavigateHome}
             className="flex items-center gap-2.5 cursor-pointer group select-none"
             title="Quay lại giao diện BambooTravel"
           >
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-rose-600 to-red-500 flex items-center justify-center text-white font-bold shadow-sm shadow-rose-600/25 group-hover:scale-105 transition-transform shrink-0">
-              <ShieldCheck className="w-4 h-4" />
-            </div>
+            <BambooGlyph className="w-9 h-9 shrink-0" tone="light" />
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="font-black text-slate-900 text-sm tracking-tight group-hover:text-rose-600 transition-colors whitespace-nowrap">
-                  BambooTravel
+              <div className="flex items-center gap-2">
+                <span className="font-display text-lg leading-none text-cream whitespace-nowrap">
+                  Bamboo<span className="italic">Travel</span>
                 </span>
-                <span className="text-[9px] uppercase font-extrabold tracking-wider px-1.5 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200">
+                <span className="text-[9px] uppercase font-semibold tracking-eyebrow px-1.5 py-0.5 rounded-full bg-terracotta-600 text-white">
                   Admin
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 font-medium truncate">
+              <p className="mt-1 text-[11px] text-cream/55 truncate">
                 Bảng điều khiển quản trị
               </p>
             </div>
@@ -96,9 +95,9 @@ export default function AdminSidebar({
               className="flex lg:block items-center lg:items-stretch gap-1 lg:space-y-0.5 shrink-0"
             >
               {gIdx > 0 && (
-                <div className="w-[1px] h-6 bg-slate-200 mx-1 lg:hidden shrink-0 self-center" />
+                <div className="w-[1px] h-6 bg-cream/15 mx-1 lg:hidden shrink-0 self-center" />
               )}
-              <p className="hidden lg:block px-2.5 pt-0.5 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 select-none">
+              <p className="hidden lg:block px-2.5 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-eyebrow text-cream/40 select-none">
                 {group.label}
               </p>
               {group.items.map((item) => {
@@ -111,15 +110,15 @@ export default function AdminSidebar({
                     type="button"
                     onClick={() => onTabChange(item.id)}
                     aria-current={active ? "page" : undefined}
-                    className={`shrink-0 lg:w-full flex items-center gap-2.5 px-2.5 py-1 rounded-xl text-[13px] font-medium text-left transition-colors cursor-pointer ${
+                    className={`shrink-0 lg:w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-[13px] font-medium text-left transition-colors cursor-pointer ${
                       active
-                        ? "bg-rose-50 text-rose-700 font-semibold"
-                        : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                        ? "bg-cream text-bamboo-900 font-semibold"
+                        : "text-cream/75 hover:bg-cream/10 hover:text-cream"
                     }`}
                   >
                     <Icon
                       className={`w-4 h-4 shrink-0 ${
-                        active ? "text-rose-600" : "text-slate-400"
+                        active ? "text-terracotta-600" : "text-cream/45"
                       }`}
                     />
                     <span className="flex-1 whitespace-nowrap">
@@ -129,8 +128,8 @@ export default function AdminSidebar({
                       <span
                         className={`text-[11px] px-2 py-0.5 rounded-full font-semibold tabular-nums ${
                           active
-                            ? "bg-rose-100 text-rose-700"
-                            : "bg-slate-100 text-slate-500"
+                            ? "bg-bamboo-100 text-bamboo-800"
+                            : "bg-cream/10 text-cream/60"
                         }`}
                       >
                         {count}
@@ -143,17 +142,17 @@ export default function AdminSidebar({
           ))}
 
           {/* Nhóm Lối tắt & Tài liệu */}
-          <div className="flex lg:flex-col gap-1 lg:space-y-0.5 shrink-0 lg:pt-1.5 lg:border-t lg:border-slate-100">
-            <p className="hidden lg:block px-2.5 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 select-none">
+          <div className="flex lg:flex-col gap-1 lg:space-y-0.5 shrink-0 lg:pt-2 lg:border-t lg:border-cream/10">
+            <p className="hidden lg:block px-2.5 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-eyebrow text-cream/40 select-none">
               Lối tắt & Tài liệu
             </p>
 
             <button
               type="button"
               onClick={onNavigateHome}
-              className="shrink-0 lg:w-full flex items-center gap-2.5 px-2.5 py-1 rounded-xl text-[13px] font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors cursor-pointer"
+              className="shrink-0 lg:w-full flex items-center gap-2.5 px-2.5 py-1 rounded-xl text-[13px] font-medium text-cream/75 hover:bg-cream/10 hover:text-cream transition-colors cursor-pointer"
             >
-              <Home className="w-4 h-4 shrink-0 text-amber-500" />
+              <Home className="w-4 h-4 shrink-0 text-terracotta-300" />
               <span className="flex-1 text-left whitespace-nowrap">
                 Về Trang Chủ
               </span>
@@ -163,27 +162,27 @@ export default function AdminSidebar({
               href="http://localhost:5000/api-docs"
               target="_blank"
               rel="noopener noreferrer"
-              className="shrink-0 lg:w-full flex items-center gap-2.5 px-2.5 py-1 rounded-xl text-[13px] font-medium text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 transition-colors"
+              className="shrink-0 lg:w-full flex items-center gap-2.5 px-2.5 py-1 rounded-xl text-[13px] font-medium text-cream/75 hover:bg-cream/10 hover:text-cream transition-colors"
             >
-              <FileCode className="w-4 h-4 shrink-0 text-emerald-600" />
+              <FileCode className="w-4 h-4 shrink-0 text-bamboo-300" />
               <span className="flex-1 whitespace-nowrap">Tài liệu kết nối hệ thống</span>
-              <ExternalLink className="hidden lg:inline w-3.5 h-3.5 shrink-0 text-slate-400" />
+              <ExternalLink className="hidden lg:inline w-3.5 h-3.5 shrink-0 text-cream/40" />
             </a>
           </div>
         </nav>
 
         {/* 3. Đáy Sidebar cố định: Trạng thái + Nút Đổi vai trò */}
-        <div className="hidden lg:block p-2.5 border-t border-slate-100 bg-slate-50/60 space-y-2 shrink-0">
-          <div className="flex items-center justify-between gap-2 text-xs text-slate-500 px-0.5">
+        <div className="hidden lg:block p-3 border-t border-cream/10 bg-black/10 space-y-2 shrink-0">
+          <div className="flex items-center justify-between gap-2 text-xs text-cream/60 px-0.5">
             <span className="flex items-center gap-1.5 min-w-0">
               <span
                 className={`w-2 h-2 rounded-full shrink-0 ${
                   fetchError
                     ? "bg-amber-500 animate-pulse"
-                    : "bg-emerald-500 animate-pulse"
+                    : "bg-bamboo-300 animate-pulse"
                 }`}
               />
-              <span className="font-medium text-slate-700 truncate">
+              <span className="font-medium text-cream/85 truncate">
                 {fetchError
                   ? "Thiếu dữ liệu"
                   : `${serviceCount} dịch vụ online`}
@@ -191,7 +190,7 @@ export default function AdminSidebar({
             </span>
 
             {eventCount > 0 && (
-              <span className="text-[10px] font-mono font-semibold text-amber-700 bg-amber-100/80 px-1.5 py-0.5 rounded shrink-0">
+              <span className="text-[10px] font-mono font-semibold text-amber-200 bg-amber-500/20 px-1.5 py-0.5 rounded shrink-0">
                 Sự kiện: {eventCount}
               </span>
             )}

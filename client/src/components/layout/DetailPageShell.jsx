@@ -72,34 +72,26 @@ export default function DetailPageShell({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <div className="container-page py-6 sm:py-8">
       {/* Breadcrumb & Back */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <nav
           aria-label="Điều hướng phân cấp"
-          className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm text-slate-500 min-w-0"
+          className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] text-slate-500"
         >
-          <Link
-            to="/"
-            className="inline-flex items-center gap-1 hover:text-brand-blue font-medium transition-colors"
-          >
-            <Home className="w-3.5 h-3.5" />
+          <Link to="/" className="inline-flex items-center gap-1 transition-colors hover:text-slate-900">
+            <Home className="h-3.5 w-3.5" />
             <span>Trang chủ</span>
           </Link>
           {breadcrumbs.map((bc, idx) => (
             <React.Fragment key={idx}>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300" />
               {bc.to ? (
-                <Link
-                  to={bc.to}
-                  className="hover:text-brand-blue font-medium transition-colors truncate max-w-[180px]"
-                >
+                <Link to={bc.to} className="max-w-[180px] truncate transition-colors hover:text-slate-900">
                   {bc.label}
                 </Link>
               ) : (
-                <span className="font-semibold text-slate-800 truncate max-w-[260px] sm:max-w-md">
-                  {bc.label}
-                </span>
+                <span className="max-w-[260px] truncate text-slate-800 sm:max-w-md">{bc.label}</span>
               )}
             </React.Fragment>
           ))}
@@ -108,43 +100,39 @@ export default function DetailPageShell({
         <button
           type="button"
           onClick={handleBack}
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer shrink-0 shadow-xs"
+          className="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-medium text-slate-700 transition-colors hover:text-terracotta-600"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
+          <ArrowLeft className="h-3.5 w-3.5" />
           <span>Quay lại</span>
         </button>
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 animate-pulse">
-          <div className="lg:col-span-2 space-y-5">
-            <div className="h-80 sm:h-96 rounded-3xl bg-slate-200" />
-            <div className="h-36 rounded-2xl bg-slate-200" />
-            <div className="h-56 rounded-2xl bg-slate-200" />
+        <div className="animate-pulse space-y-8">
+          <div className="space-y-3">
+            <div className="h-3 w-40 rounded bg-slate-200" />
+            <div className="h-10 w-3/4 rounded bg-slate-200" />
+            <div className="h-10 w-1/2 rounded bg-slate-200" />
           </div>
-          <div className="h-80 rounded-3xl bg-slate-200" />
+          <div className="h-[420px] rounded-3xl bg-slate-200" />
+          <div className="grid gap-12 lg:grid-cols-12">
+            <div className="space-y-4 lg:col-span-8">
+              <div className="h-20 rounded-2xl bg-slate-200" />
+              <div className="h-40 rounded-2xl bg-slate-200" />
+            </div>
+            <div className="h-80 rounded-3xl bg-slate-200 lg:col-span-4" />
+          </div>
         </div>
       ) : error ? (
-        <div className="bg-white rounded-3xl border border-slate-200 p-10 sm:p-14 text-center max-w-xl mx-auto shadow-sm">
-          <div className="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-4">
-            <AlertCircle className="w-7 h-7" />
-          </div>
-          <h2 className="text-xl font-extrabold text-slate-900 mb-2">
-            {notFoundTitle}
-          </h2>
-          <p className="text-sm text-slate-500 mb-6">{error}</p>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={handleBack}
-              className="px-5 py-2.5 rounded-full border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50 cursor-pointer"
-            >
+        <div className="mx-auto max-w-xl py-16 text-center">
+          <AlertCircle className="mx-auto h-8 w-8 text-terracotta-600" />
+          <h2 className="mt-5 font-display text-3xl text-slate-900">{notFoundTitle}</h2>
+          <p className="mt-2 text-sm text-slate-500">{error}</p>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <button type="button" onClick={handleBack} className="btn-ghost">
               Quay lại
             </button>
-            <Link
-              to="/"
-              className="px-5 py-2.5 rounded-full bg-brand-blue hover:bg-brand-darkBlue text-white text-sm font-bold shadow-sm transition"
-            >
+            <Link to="/" className="btn-primary">
               Về trang chủ
             </Link>
           </div>

@@ -1,55 +1,88 @@
-import React from 'react';
+import React from "react";
+import { Compass, HeartHandshake, ShieldCheck } from "lucide-react";
+
+const STATS = [
+  { value: "30+", label: "Năm kinh nghiệm" },
+  { value: "10M+", label: "Lượt khách đã phục vụ" },
+  { value: "40+", label: "Chi nhánh & văn phòng" },
+];
+
+const PILLARS = [
+  {
+    Icon: Compass,
+    title: "Hành trình thiết kế riêng",
+    text: "Lịch trình được khảo sát thực địa, nhịp đi vừa phải để kịp ngắm, kịp nếm, kịp nghỉ.",
+  },
+  {
+    Icon: ShieldCheck,
+    title: "An tâm từ lúc đặt chỗ",
+    text: "Giá minh bạch, thanh toán an toàn, hỗ trợ đổi lịch và hotline trực mỗi ngày.",
+  },
+  {
+    Icon: HeartHandshake,
+    title: "Du lịch có trách nhiệm",
+    text: "Ưu tiên đối tác địa phương, tôn trọng văn hoá và môi trường nơi mình đặt chân tới.",
+  },
+];
 
 export default function AboutUsSection() {
   return (
-    <section id="about" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10" data-purpose="about-vietravel">
-      <div className="bg-white rounded-3xl p-8 sm:p-12 border border-slate-100 shadow-sm">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          {/* Content */}
-          <div className="lg:col-span-7">
-            <span className="text-brand-blue font-extrabold text-sm uppercase tracking-wider block mb-1">
-              VỀ CHÚNG TÔI
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-4">
-              Nâng tầm giá trị cuộc sống
-            </h2>
-            <p className="text-slate-600 text-sm leading-relaxed mb-8">
-              BambooTravel là một trong những công ty du lịch hàng đầu Việt Nam, tiên phong kiến tạo những hành trình trọn vẹn, an toàn và giàu trải nghiệm. Với phương châm "Nâng tầm giá trị cuộc sống", chúng tôi không chỉ mang đến các chuyến đi, mà còn đem lại cơ hội khám phá, kết nối và lan tỏa những giá trị tốt đẹp cho khách hàng, cộng đồng và xã hội.
-            </p>
+    <section id="about" className="border-t border-slate-200" data-purpose="about-vietravel">
+      <div className="container-page grid gap-14 py-20 lg:grid-cols-12 lg:gap-16 lg:py-28">
+        <div className="lg:col-span-5">
+          <p className="mb-3 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-eyebrow text-terracotta-600">
+            <span className="font-display text-sm normal-case tracking-normal">04</span>
+            <span className="h-px w-8 bg-slate-300" />
+            Về chúng tôi
+          </p>
+          <h2 className="font-display text-4xl leading-[1.05] text-slate-900 lg:text-[3.25rem]">
+            Nâng tầm <em className="italic text-bamboo-700">giá trị</em> cuộc sống
+          </h2>
+          <p className="mt-6 max-w-md text-[15px] leading-relaxed text-slate-600">
+            BambooTravel kiến tạo những hành trình trọn vẹn, an toàn và giàu trải nghiệm. Chúng tôi không chỉ mang
+            đến các chuyến đi, mà còn cơ hội khám phá, kết nối và lan toả những giá trị tốt đẹp cho khách hàng,
+            cộng đồng và xã hội.
+          </p>
 
-            {/* Key Metrics */}
-            <div className="grid grid-cols-3 gap-4 border-t border-slate-100 pt-6">
-              <div>
-                <div className="text-3xl sm:text-4xl font-black text-slate-900">30+</div>
-                <div className="text-xs text-slate-500 font-medium mt-1">Năm kinh nghiệm</div>
+          <dl className="mt-10 grid grid-cols-3 gap-6 border-t border-slate-300 pt-8">
+            {STATS.map((s) => (
+              <div key={s.label}>
+                <dt className="sr-only">{s.label}</dt>
+                <dd className="font-display text-4xl text-slate-900 lg:text-5xl">{s.value}</dd>
+                <dd className="mt-2 text-xs leading-snug text-slate-500">{s.label}</dd>
               </div>
-              <div>
-                <div className="text-3xl sm:text-4xl font-black text-slate-900">10M+</div>
-                <div className="text-xs text-slate-500 font-medium mt-1">Lượt khách hàng</div>
-              </div>
-              <div>
-                <div className="text-3xl sm:text-4xl font-black text-slate-900">40+</div>
-                <div className="text-xs text-slate-500 font-medium mt-1">Chi nhánh & VP</div>
-              </div>
-            </div>
-          </div>
+            ))}
+          </dl>
+        </div>
 
-          {/* Emblem & Brand Logo Visual */}
-          <div className="lg:col-span-5 flex flex-col items-center justify-center p-6 bg-slate-50 rounded-2xl border border-slate-100">
-            <div className="w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-gradient-to-tr from-brand-blue via-sky-600 to-blue-400 p-1 flex items-center justify-center shadow-lg">
-              <div className="w-full h-full bg-white rounded-full flex items-center justify-center">
-                <span className="text-7xl sm:text-8xl font-black tracking-tighter text-brand-blue">
-                  B
-                </span>
+        <div className="lg:col-span-7">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <figure className="relative row-span-2 overflow-hidden rounded-2xl bg-slate-200 sm:aspect-auto aspect-[4/5]">
+              <img
+                src="https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=900&q=80"
+                alt="Thuyền trên vịnh Hạ Long lúc bình minh"
+                className="h-full w-full object-cover"
+                loading="lazy"
+              />
+              <figcaption className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-5 text-xs text-cream/90">
+                Vịnh Hạ Long, Quảng Ninh
+              </figcaption>
+            </figure>
+            {PILLARS.slice(0, 2).map(({ Icon, title, text }) => (
+              <div key={title} className="rounded-2xl border border-slate-200 bg-white p-6">
+                <Icon className="h-6 w-6 text-terracotta-600" aria-hidden="true" />
+                <h3 className="mt-5 font-display text-xl text-slate-900">{title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">{text}</p>
               </div>
-            </div>
-            <div className="text-center mt-4">
-              <span className="text-2xl font-black tracking-wider text-brand-blue block">
-                BambooTravel
-              </span>
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">
-                HÀNH TRÌNH VIỆT - GIÁ TRỊ VIỆT
-              </span>
+            ))}
+            <div className="rounded-2xl bg-bamboo-800 p-6 text-cream sm:col-span-2">
+              <div className="flex items-start gap-5">
+                <HeartHandshake className="mt-1 h-6 w-6 shrink-0 text-terracotta-300" aria-hidden="true" />
+                <div>
+                  <h3 className="font-display text-xl">{PILLARS[2].title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-cream/75">{PILLARS[2].text}</p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -57,4 +90,3 @@ export default function AboutUsSection() {
     </section>
   );
 }
-

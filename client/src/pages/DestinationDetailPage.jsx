@@ -133,7 +133,7 @@ export default function DestinationDetailPage({
                       Mùa đẹp nhất
                     </span>
                     <span className="font-bold text-slate-800 inline-flex items-center gap-1">
-                      <CalendarCheck className="w-3.5 h-3.5 text-brand-blue" />
+                      <CalendarCheck className="w-3.5 h-3.5 text-brand-primary" />
                       {destination.bestSeason || "Quanh năm"}
                     </span>
                   </div>
@@ -173,12 +173,12 @@ export default function DestinationDetailPage({
           <section className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
-                <Building2 className="w-5 h-5 text-brand-blue" />
+                <Building2 className="w-5 h-5 text-brand-primary" />
                 <span>Khách sạn & Resort tại {destination.name}</span>
               </h2>
               <Link
                 to="/hotels"
-                className="text-xs font-bold text-brand-blue hover:underline inline-flex items-center gap-1"
+                className="text-xs font-bold text-brand-primary hover:underline inline-flex items-center gap-1"
               >
                 <span>Xem tất cả khách sạn</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -218,7 +218,7 @@ export default function DestinationDetailPage({
                         </span>
                       </div>
                       <div className="p-4">
-                        <h3 className="font-bold text-slate-900 text-base line-clamp-1 group-hover:text-brand-blue transition-colors">
+                        <h3 className="font-bold text-slate-900 text-base line-clamp-1 group-hover:text-brand-primary transition-colors">
                           {hotel.name}
                         </h3>
                         <p className="text-xs text-slate-500 mt-1 line-clamp-1">
@@ -232,7 +232,7 @@ export default function DestinationDetailPage({
                         <span className="text-[11px] text-slate-400 block">
                           Giá từ / đêm
                         </span>
-                        <span className="font-extrabold text-brand-blue text-sm">
+                        <span className="font-extrabold text-brand-primary text-sm">
                           {formatPriceVND(hotel.pricePerNight)}
                         </span>
                       </div>
@@ -252,7 +252,7 @@ export default function DestinationDetailPage({
                             transport: "Tự túc phương tiện",
                           })
                         }
-                        className="px-3.5 py-2 rounded-xl bg-brand-blue hover:bg-brand-darkBlue text-white text-xs font-bold cursor-pointer"
+                        className="px-3.5 py-2 rounded-xl bg-brand-primary hover:bg-brand-primaryDark text-white text-xs font-bold cursor-pointer"
                       >
                         Đặt phòng
                       </button>
@@ -272,7 +272,7 @@ export default function DestinationDetailPage({
               </h2>
               <Link
                 to="/tours"
-                className="text-xs font-bold text-brand-blue hover:underline inline-flex items-center gap-1"
+                className="text-xs font-bold text-brand-primary hover:underline inline-flex items-center gap-1"
               >
                 <span>Xem tất cả tour</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -308,7 +308,7 @@ export default function DestinationDetailPage({
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         />
                         {tour.tier && (
-                          <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-brand-blue text-white text-[11px] font-bold">
+                          <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-brand-primary text-white text-[11px] font-bold">
                             {tour.tier}
                           </span>
                         )}
@@ -320,7 +320,7 @@ export default function DestinationDetailPage({
                           <span>•</span>
                           <span>Từ {tour.departure}</span>
                         </div>
-                        <h3 className="font-bold text-slate-900 text-sm line-clamp-2 group-hover:text-brand-blue transition-colors">
+                        <h3 className="font-bold text-slate-900 text-sm line-clamp-2 group-hover:text-brand-primary transition-colors">
                           {tour.title}
                         </h3>
                       </div>
@@ -331,14 +331,14 @@ export default function DestinationDetailPage({
                         <span className="text-[11px] text-slate-400 block">
                           Giá từ
                         </span>
-                        <span className="font-extrabold text-brand-blue text-sm">
+                        <span className="font-extrabold text-brand-primary text-sm">
                           {formatPriceVND(tour.price)}
                         </span>
                       </div>
                       <button
                         type="button"
                         onClick={() => onBookTour && onBookTour(tour)}
-                        className="px-3.5 py-2 rounded-xl bg-brand-blue hover:bg-brand-darkBlue text-white text-xs font-bold cursor-pointer"
+                        className="px-3.5 py-2 rounded-xl bg-brand-primary hover:bg-brand-primaryDark text-white text-xs font-bold cursor-pointer"
                       >
                         Đặt tour
                       </button>

@@ -106,7 +106,7 @@ export default function BannersTab({
           <button
             type="button"
             onClick={handleOpenCreateBanner}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-bamboo-800 hover:bg-bamboo-900 text-cream text-sm font-medium transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bamboo-700 focus-visible:ring-offset-2"
           >
             <Plus className="w-4 h-4" />
             <span>Thêm banner</span>
@@ -158,7 +158,7 @@ export default function BannersTab({
                   <span
                     className={`px-2.5 py-0.5 rounded-full text-xs font-bold shrink-0 ${
                       banner.isActive !== false
-                        ? "bg-emerald-400 text-slate-950"
+                        ? "bg-bamboo-300 text-brand-ink"
                         : "bg-slate-800 text-white"
                     }`}
                   >
@@ -194,7 +194,7 @@ export default function BannersTab({
                     )}
                   </div>
                 </div>
-                <span className="bg-brand-red text-white text-xs font-bold px-4 py-2 rounded-full shadow-md">
+                <span className="bg-brand-accent text-white text-xs font-bold px-4 py-2 rounded-full shadow-md">
                   {banner.buttonText || "Khám phá ngay"} →
                 </span>
               </div>
@@ -265,9 +265,9 @@ export default function BannersTab({
                     aria-checked={banner.isActive !== false}
                     aria-label={`Hiển thị banner ${banner.title}`}
                     onClick={() => handleToggleBannerActive(banner)}
-                    className={`relative w-10 h-6 rounded-full transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 ${
+                    className={`relative w-10 h-6 rounded-full transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bamboo-700 focus-visible:ring-offset-2 ${
                       banner.isActive !== false
-                        ? "bg-emerald-500"
+                        ? "bg-bamboo-600"
                         : "bg-slate-300"
                     }`}
                   >
@@ -286,7 +286,7 @@ export default function BannersTab({
                   <button
                     type="button"
                     onClick={() => handleOpenEditBanner(banner)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bamboo-700"
                   >
                     <Edit3 className="w-4 h-4" />
                     <span>Chỉnh sửa</span>
@@ -296,7 +296,7 @@ export default function BannersTab({
                     onClick={() => handleDeleteBanner(banner)}
                     aria-label={`Xóa banner ${banner.title}`}
                     title="Xóa banner"
-                    className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                    className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bamboo-700"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>

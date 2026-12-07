@@ -40,8 +40,8 @@ const USER_COLUMNS = [
           Đã khóa
         </span>
       ) : (
-        <span className="inline-flex items-center gap-1.5 text-emerald-700">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+        <span className="inline-flex items-center gap-1.5 text-bamboo-700">
+          <span className="w-1.5 h-1.5 rounded-full bg-bamboo-600" />
           Hoạt động
         </span>
       ),

@@ -127,7 +127,7 @@ export default function ImageSourceInput({
             onChange(e.target.value);
           }}
           placeholder={placeholder}
-          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 bg-slate-50 text-slate-800 font-mono text-xs"
+          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800 font-mono text-xs"
         />
       ) : (
         <div

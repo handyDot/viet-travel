@@ -1,21 +1,22 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
+  ArrowRight,
   ArrowUp,
-  Award,
   Bus,
+  Check,
   ChevronLeft,
   ChevronRight,
   Clock,
   Compass,
   Eye,
-  IdCard,
-  Info,
   LayoutGrid,
   List,
-  Phone,
+  MapPin,
   Plane,
   SlidersHorizontal,
+  Star,
+  X,
 } from "lucide-react";
 import TourQuickViewModal from "./TourQuickViewModal";
 import TourSearchWidget from "./TourSearchWidget";
@@ -43,6 +44,33 @@ function normalizeViText(str = "") {
     .trim();
 }
 
+function FilterGroup({ title, children, action }) {
+  return (
+  <div className="border-t border-slate-200 py-5 first:border-t-0 first:pt-0">
+    <div className="mb-3 flex items-center justify-between">
+      <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500" style={{ fontFamily: "inherit" }}>
+        {title}
+      </h3>
+      {action}
+    </div>
+    {children}
+  </div>
+  );
+}
+
+function CheckRow({ checked, onChange, label }) {
+  return (
+  <label className="group flex cursor-pointer items-center gap-3 py-1 text-sm text-slate-700 hover:text-slate-900">
+    <input type="checkbox" checked={checked} onChange={onChange} className="peer sr-only" />
+    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded border border-slate-400 bg-white transition-colors peer-checked:border-bamboo-800 peer-checked:bg-bamboo-800 peer-focus-visible:ring-2 peer-focus-visible:ring-bamboo-600">
+      {checked && <Check className="h-3 w-3 text-cream" strokeWidth={3} />}
+    </span>
+    <span>{label}</span>
+  </label>
+  );
+}
+
+
 export default function TourSearchResultsView({
   searchParams = {},
   onBackToHome,
@@ -55,6 +83,7 @@ export default function TourSearchResultsView({
   const [dbDestinations, setDbDestinations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState("list"); // 'list' | 'grid'
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [sortBy, setSortBy] = useState("date_asc"); // 'date_asc' | 'price_asc' | 'price_desc' | 'rating_desc'
 
   // Modal xem nhanh
@@ -377,249 +406,278 @@ export default function TourSearchResultsView({
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const PRICE_LABELS = {
+    under_5m: "Dưới 5 triệu",
+    "5m_10m": "5 – 10 triệu",
+    above_10m: "Trên 10 triệu",
+  };
+
+  const activeChips = [
+    selectedDestination &&
+      selectedDestination !== "Tất cả điểm đến" &&
+      selectedDestination !== "Tất cả" && {
+        key: "dest",
+        label: `Đến: ${selectedDestination}`,
+        clear: () => setSelectedDestination("Tất cả điểm đến"),
+      },
+    selectedDeparture &&
+      selectedDeparture !== "Tất cả" && {
+        key: "dep",
+        label: `Từ: ${selectedDeparture}`,
+        clear: () => setSelectedDeparture("Tất cả"),
+      },
+    selectedDepartDate && {
+      key: "date",
+      label: `Từ ngày ${formatHeaderDate(selectedDepartDate)}`,
+      clear: () => setSelectedDepartDate(""),
+    },
+    selectedCalendarDay && {
+      key: "day",
+      label: `Ngày ${formatHeaderDate(selectedCalendarDay)}`,
+      clear: () => setSelectedCalendarDay(null),
+    },
+    ...selectedTiers.map((t) => ({ key: `tier-${t}`, label: t, clear: () => toggleTier(t) })),
+    ...selectedTransports.map((t) => ({ key: `tr-${t}`, label: t, clear: () => toggleTransport(t) })),
+    ...selectedPriceRanges.map((r) => ({
+      key: `p-${r}`,
+      label: PRICE_LABELS[r] || r,
+      clear: () => togglePriceRange(r),
+    })),
+  ].filter(Boolean);
+
+  const departureCount = filteredTours.reduce(
+    (acc, t) =>
+      acc + (Array.isArray(t.departureDates) && t.departureDates.length > 0 ? t.departureDates.length : 1),
+    0,
+  );
+
   return (
-    <div className="min-h-screen bg-[#f4f7fb] py-6 px-4 sm:px-6 lg:px-8 text-slate-800">
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* =========================================================================
-            1. THANH TÌM KIẾM TRỰC TIẾP TRÊN CÙNG (CHO PHÉP CHỈNH SỬA NGAY TẠI CHỖ)
-            ========================================================================= */}
-        <div className="relative z-30">
-          <TourSearchWidget
-            initialValues={{
-              departure: selectedDeparture || "Tất cả",
-              destination:
-                selectedDestination && selectedDestination !== "Tất cả điểm đến"
-                  ? selectedDestination
-                  : "Tất cả",
-              departDate: selectedDepartDate || "",
-            }}
-            onSearch={handleInlineSearch}
-            standaloneHero={false}
-          />
-        </div>
-
-        {/* =========================================================================
-            2. THANH TIÊU ĐỀ KẾT QUẢ & ĐIỀU KHIỂN SẮP XẾP (SỐ LIỆU THẬT TỪ CSDL)
-            ========================================================================= */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-2">
-          <div>
-            <div className="text-xl sm:text-2xl font-black text-slate-900 flex items-baseline gap-2">
-              <span>Kết quả:</span>
-              <span className="text-blue-600">
-                {filteredTours.length} chương trình tour
-              </span>
-            </div>
-            <div className="text-xs text-slate-500 italic mt-0.5">
-              {filteredTours.reduce(
-                (acc, t) =>
-                  acc +
-                  (Array.isArray(t.departureDates) && t.departureDates.length > 0
-                    ? t.departureDates.length
-                    : 1),
-                0,
-              )}{" "}
-              lịch khởi hành phù hợp
-            </div>
+    <div className="min-h-screen bg-cream pb-20 text-slate-800">
+      {/* 1. Đầu trang + thanh tìm kiếm */}
+      <div className="border-b border-slate-200">
+        <div className="container-page pt-8 pb-8 sm:pt-10">
+          <p className="eyebrow mb-3">Tour trọn gói</p>
+          <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+            <h1 className="font-display text-4xl leading-[1.05] text-slate-900 sm:text-5xl">
+              {loading ? (
+                "Đang tìm hành trình…"
+              ) : (
+                <>
+                  {filteredTours.length} hành trình{" "}
+                  <em className="italic text-bamboo-700">
+                    {selectedDestination && selectedDestination !== "Tất cả điểm đến" && selectedDestination !== "Tất cả"
+                      ? `tới ${selectedDestination}`
+                      : "đang chờ bạn"}
+                  </em>
+                </>
+              )}
+            </h1>
+            {!loading && (
+              <p className="text-sm text-slate-500">
+                {departureCount} lịch khởi hành phù hợp
+              </p>
+            )}
           </div>
 
-          <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-medium text-slate-600">
-              <span className="hidden sm:inline">Sắp xếp theo:</span>
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                className="bg-white border border-slate-200 text-slate-800 text-xs sm:text-sm rounded-xl px-3 py-2 font-semibold focus:outline-none focus:border-blue-500 shadow-sm cursor-pointer"
-              >
-                <option value="date_asc">Ngày khởi hành gần nhất</option>
-                <option value="price_asc">Giá từ thấp đến cao</option>
-                <option value="price_desc">Giá từ cao đến thấp</option>
-                <option value="rating_desc">Đánh giá cao nhất</option>
-              </select>
-            </div>
-
-            {/* Nút Toggle Chế độ xem Grid / List */}
-            <div className="flex items-center bg-white rounded-xl border border-slate-200 p-0.5 shadow-sm">
-              <button
-                type="button"
-                onClick={() => setViewMode("grid")}
-                className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
-                  viewMode === "grid"
-                    ? "bg-blue-50 text-blue-600 font-bold"
-                    : "text-slate-400 hover:text-slate-600"
-                }`}
-                title="Xem dạng lưới"
-              >
-                <LayoutGrid className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("list")}
-                className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
-                  viewMode === "list"
-                    ? "bg-blue-50 text-blue-600 font-bold"
-                    : "text-slate-400 hover:text-slate-600"
-                }`}
-                title="Xem dạng danh sách"
-              >
-                <List className="w-4 h-4" />
-              </button>
-            </div>
+          <div className="relative z-30 mt-8">
+            <TourSearchWidget
+              initialValues={{
+                departure: selectedDeparture || "Tất cả",
+                destination:
+                  selectedDestination && selectedDestination !== "Tất cả điểm đến" ? selectedDestination : "Tất cả",
+                departDate: selectedDepartDate || "",
+              }}
+              onSearch={handleInlineSearch}
+              standaloneHero={false}
+            />
           </div>
         </div>
+      </div>
 
-        {/* =========================================================================
-            3. MAIN CONTENT: LAYOUT 2 CỘT (CỘT TRÁI: BỘ LỌC | CỘT PHẢI: TOUR CARDS)
-            ========================================================================= */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* =======================================================================
-              CỘT TRÁI: SIDEBAR BỘ LỌC & LỊCH TƯƠNG TÁC (STICKY DƯỚI HEADER)
-              ======================================================================= */}
-          <aside className="lg:col-span-4 xl:col-span-3 space-y-4 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-            <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-6">
-              {/* Header Bộ lọc + Nút Đặt lại */}
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <div className="flex items-center gap-2 font-bold text-slate-800 text-base">
-                  <SlidersHorizontal className="w-4 h-4 text-blue-600" />
-                  <span>Bộ lọc</span>
-                </div>
+      <div className="container-page pt-8">
+        {/* 2. Thanh công cụ: bộ lọc đang áp dụng + sắp xếp + kiểu xem */}
+        <div className="mb-8 flex flex-col-reverse gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-h-[34px] flex-wrap items-center gap-2">
+            {activeChips.length === 0 ? (
+              <span className="text-sm text-slate-500">Đang hiển thị tất cả tour</span>
+            ) : (
+              <>
+                {activeChips.map((chip) => (
+                  <button
+                    key={chip.key}
+                    type="button"
+                    onClick={chip.clear}
+                    className="group inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white py-1 pl-3 pr-2 text-[13px] text-slate-800 transition-colors hover:border-terracotta-500"
+                    aria-label={`Bỏ lọc ${chip.label}`}
+                  >
+                    {chip.label}
+                    <X className="h-3.5 w-3.5 text-slate-400 group-hover:text-terracotta-600" />
+                  </button>
+                ))}
                 <button
                   type="button"
                   onClick={handleResetFilters}
-                  className="text-xs font-semibold text-slate-400 hover:text-blue-600 transition-colors"
+                  className="ml-1 text-[13px] font-medium text-terracotta-700 underline-offset-4 hover:underline"
+                >
+                  Xoá tất cả
+                </button>
+              </>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between gap-3 lg:justify-end">
+            <button
+              type="button"
+              onClick={() => setShowMobileFilters((v) => !v)}
+              aria-expanded={showMobileFilters}
+              className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 lg:hidden"
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+              Bộ lọc{activeChips.length > 0 ? ` (${activeChips.length})` : ""}
+            </button>
+            <label className="flex min-w-0 items-center gap-2 text-sm text-slate-500">
+              <span className="hidden sm:inline">Sắp xếp</span>
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="min-w-0 max-w-full cursor-pointer rounded-full border border-slate-300 bg-white py-2 pl-4 pr-9 text-sm font-medium text-slate-800 focus:border-bamboo-700 focus:outline-none focus:ring-0"
+              >
+                <option value="date_asc">Ngày khởi hành gần nhất</option>
+                <option value="price_asc">Giá thấp đến cao</option>
+                <option value="price_desc">Giá cao đến thấp</option>
+                <option value="rating_desc">Đánh giá cao nhất</option>
+              </select>
+            </label>
+            <div className="hidden shrink-0 rounded-full border border-slate-300 bg-white p-0.5 sm:flex" role="group" aria-label="Kiểu hiển thị">
+              {[
+                { mode: "list", Icon: List, label: "Danh sách" },
+                { mode: "grid", Icon: LayoutGrid, label: "Lưới" },
+              ].map(({ mode, Icon, label }) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setViewMode(mode)}
+                  aria-pressed={viewMode === mode}
+                  title={`Xem dạng ${label.toLowerCase()}`}
+                  className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
+                    viewMode === mode ? "bg-slate-900 text-cream" : "text-slate-500 hover:text-slate-900"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid items-start gap-10 lg:grid-cols-12">
+          {/* 3. Sidebar bộ lọc */}
+          <aside className={`${showMobileFilters ? "block" : "hidden"} lg:block lg:sticky lg:top-32 lg:col-span-4 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto xl:col-span-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}>
+            <div className="rounded-3xl border border-slate-200 bg-white p-6">
+              <div className="mb-5 flex items-center justify-between">
+                <span className="flex items-center gap-2 font-display text-xl text-slate-900">
+                  <SlidersHorizontal className="h-4 w-4 text-bamboo-700" />
+                  Bộ lọc
+                </span>
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="text-xs font-medium text-slate-500 transition-colors hover:text-terracotta-600"
                 >
                   Đặt lại
                 </button>
               </div>
 
-              {/* 1. INTERACTIVE CALENDAR WIDGET: LỊCH KHỞI HÀNH THỰC TẾ */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                    Ngày khởi hành
-                  </div>
-                  {(selectedCalendarDay || selectedDepartDate) && (
+              <FilterGroup
+                title="Ngày khởi hành"
+                action={
+                  (selectedCalendarDay || selectedDepartDate) && (
                     <button
                       type="button"
                       onClick={() => {
                         setSelectedCalendarDay(null);
                         setSelectedDepartDate("");
                       }}
-                      className="text-[11px] text-blue-600 hover:underline font-semibold cursor-pointer"
+                      className="text-[11px] font-medium text-bamboo-700 hover:underline"
                     >
-                      Tất cả ngày
+                      Mọi ngày
                     </button>
-                  )}
+                  )
+                }
+              >
+                <div className="mb-3 flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => shiftCalendarMonth(-1)}
+                    className="flex h-7 w-7 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100"
+                    aria-label="Tháng trước"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <span className="font-display text-base text-slate-900">
+                    Tháng {calendarGrid.month}, {calendarGrid.year}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => shiftCalendarMonth(1)}
+                    className="flex h-7 w-7 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100"
+                    aria-label="Tháng sau"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
                 </div>
 
-                {/* Khung Lịch Động theo Tháng */}
-                <div className="bg-slate-50/80 rounded-2xl p-3 border border-slate-100">
-                  <div className="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-200/60 text-xs font-bold text-slate-700">
-                    <button
-                      type="button"
-                      onClick={() => shiftCalendarMonth(-1)}
-                      className="w-6 h-6 rounded-lg hover:bg-slate-200/70 flex items-center justify-center text-slate-600 cursor-pointer"
-                      title="Tháng trước"
-                    >
-                      <ChevronLeft className="w-3.5 h-3.5" />
-                    </button>
-                    <span className="flex items-center gap-1.5">
-                      <span>Tháng {calendarGrid.month}</span>
-                      <span className="text-slate-300">|</span>
-                      <span>{calendarGrid.year}</span>
+                <div className="mb-1 grid grid-cols-7 text-center text-[10px] font-medium uppercase text-slate-400">
+                  {["T2", "T3", "T4", "T5", "T6", "T7", "CN"].map((d) => (
+                    <span key={d} className="py-1">
+                      {d}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => shiftCalendarMonth(1)}
-                      className="w-6 h-6 rounded-lg hover:bg-slate-200/70 flex items-center justify-center text-slate-600 cursor-pointer"
-                      title="Tháng sau"
-                    >
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-
-                  {/* Header các thứ trong tuần */}
-                  <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-slate-400 mb-1">
-                    <span>Th 2</span>
-                    <span>Th 3</span>
-                    <span>Th 4</span>
-                    <span>Th 5</span>
-                    <span>Th 6</span>
-                    <span>Th 7</span>
-                    <span className="text-red-500">CN</span>
-                  </div>
-
-                  {/* Lưới các ngày thực tế */}
-                  <div className="grid grid-cols-7 gap-1 text-center text-xs">
-                    {Array.from({ length: calendarGrid.firstWeekday }).map(
-                      (_, idx) => (
-                        <div key={`empty-${idx}`} className="p-1"></div>
-                      ),
-                    )}
-
-                    {calendarGrid.days.map((d) => {
-                      const isSelected = selectedCalendarDay === d.iso;
-                      if (d.count === 0) {
-                        return (
-                          <div
-                            key={d.iso}
-                            className={`p-1 ${d.isSunday ? "text-red-300" : "text-slate-400"}`}
-                          >
-                            {d.dayNum}
-                          </div>
-                        );
-                      }
+                  ))}
+                </div>
+                <div className="grid grid-cols-7 gap-y-1 text-center text-[13px]">
+                  {Array.from({ length: calendarGrid.firstWeekday }).map((_, idx) => (
+                    <span key={`empty-${idx}`} />
+                  ))}
+                  {calendarGrid.days.map((d) => {
+                    const isSelected = selectedCalendarDay === d.iso;
+                    if (d.count === 0) {
                       return (
-                        <button
-                          key={d.iso}
-                          type="button"
-                          onClick={() =>
-                            setSelectedCalendarDay(isSelected ? null : d.iso)
-                          }
-                          className={`p-1 rounded-lg transition-all cursor-pointer ${
-                            isSelected
-                              ? "bg-blue-600 text-white font-bold shadow-md"
-                              : "hover:bg-blue-50 text-slate-800"
-                          }`}
-                        >
-                          <div
-                            className={`font-bold ${
-                              !isSelected && d.isSunday ? "text-red-500" : ""
-                            }`}
-                          >
-                            {d.dayNum}
-                          </div>
-                          <div
-                            className={`text-[8px] leading-tight font-semibold ${
-                              isSelected
-                                ? "text-blue-100"
-                                : d.isSunday
-                                  ? "text-red-500"
-                                  : "text-blue-600"
-                            }`}
-                          >
-                            {d.count} tour
-                          </div>
-                        </button>
+                        <span key={d.iso} className="flex h-9 items-center justify-center text-slate-300">
+                          {d.dayNum}
+                        </span>
                       );
-                    })}
-                  </div>
+                    }
+                    return (
+                      <button
+                        key={d.iso}
+                        type="button"
+                        onClick={() => setSelectedCalendarDay(isSelected ? null : d.iso)}
+                        title={`${d.count} tour khởi hành`}
+                        aria-pressed={isSelected}
+                        className={`relative mx-auto flex h-9 w-9 flex-col items-center justify-center rounded-full font-semibold transition-colors ${
+                          isSelected ? "bg-bamboo-800 text-cream" : "text-slate-900 hover:bg-bamboo-50"
+                        }`}
+                      >
+                        {d.dayNum}
+                        <span
+                          className={`absolute bottom-1 h-1 w-1 rounded-full ${
+                            isSelected ? "bg-terracotta-300" : "bg-terracotta-600"
+                          }`}
+                        />
+                      </button>
+                    );
+                  })}
                 </div>
+                <p className="mt-3 flex items-center gap-1.5 text-[11px] text-slate-500">
+                  <span className="h-1 w-1 rounded-full bg-terracotta-600" /> Ngày có tour khởi hành
+                </p>
+              </FilterGroup>
 
-                <div className="text-[11px] text-slate-400 flex items-center gap-1.5 px-1">
-                  <Info className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-                  <span>Chọn ngày có lịch để lọc chính xác</span>
-                </div>
-              </div>
-
-              {/* 2. LỌC ĐIỂM ĐẾN */}
-              <div className="pt-2 border-t border-slate-100 space-y-2">
-                <div className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                  Điểm đến
-                </div>
+              <FilterGroup title="Điểm đến">
                 <select
                   value={selectedDestination}
                   onChange={(e) => setSelectedDestination(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl px-3 py-2 font-semibold focus:outline-none focus:border-blue-500 cursor-pointer"
+                  className="w-full cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 focus:border-bamboo-700 focus:outline-none focus:ring-0"
                 >
                   {destinationOptions.map((d) => (
                     <option key={d} value={d}>
@@ -627,300 +685,240 @@ export default function TourSearchResultsView({
                     </option>
                   ))}
                 </select>
-              </div>
+              </FilterGroup>
 
-              {/* 4. LỌC ĐIỂM KHỞI HÀNH */}
-              <div className="pt-2 border-t border-slate-100 space-y-2">
-                <div className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                  Điểm khởi hành
+              <FilterGroup title="Khởi hành từ">
+                <div className="flex flex-wrap gap-1.5">
+                  {departureOptions.map((dep) => {
+                    const active = selectedDeparture === dep;
+                    return (
+                      <button
+                        key={dep}
+                        type="button"
+                        onClick={() => setSelectedDeparture(dep)}
+                        aria-pressed={active}
+                        className={`rounded-full border px-3 py-1 text-[13px] transition-colors ${
+                          active
+                            ? "border-bamboo-800 bg-bamboo-800 text-cream"
+                            : "border-slate-300 text-slate-700 hover:border-slate-500"
+                        }`}
+                      >
+                        {dep}
+                      </button>
+                    );
+                  })}
                 </div>
-                <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
-                  {departureOptions.map((dep) => (
-                    <label
-                      key={dep}
-                      className="flex items-center gap-2.5 text-xs text-slate-700 hover:text-blue-600 cursor-pointer font-medium"
-                    >
-                      <input
-                        type="radio"
-                        name="depRadio"
-                        checked={selectedDeparture === dep}
-                        onChange={() => setSelectedDeparture(dep)}
-                        className="w-3.5 h-3.5 text-blue-600 focus:ring-blue-500 border-slate-300"
-                      />
-                      <span>{dep}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
+              </FilterGroup>
 
-              {/* 5. LỌC DÒNG TOUR (TIẾT KIỆM / TIÊU CHUẨN / CAO CẤP) */}
-              <div className="pt-2 border-t border-slate-100 space-y-2">
-                <div className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                  Dòng tour
-                </div>
-                <div className="space-y-1.5">
-                  {["Tiết kiệm", "Tiêu chuẩn", "Cao cấp"].map((tier, idx) => (
-                    <label
-                      key={idx}
-                      className="flex items-center gap-2.5 text-xs text-slate-700 hover:text-blue-600 cursor-pointer font-medium"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={selectedTiers.includes(tier)}
-                        onChange={() => toggleTier(tier)}
-                        className="w-3.5 h-3.5 text-blue-600 rounded border-slate-300"
-                      />
-                      <span>{tier}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
+              <FilterGroup title="Dòng tour">
+                {["Tiết kiệm", "Tiêu chuẩn", "Cao cấp"].map((tier) => (
+                  <CheckRow
+                    key={tier}
+                    checked={selectedTiers.includes(tier)}
+                    onChange={() => toggleTier(tier)}
+                    label={tier}
+                  />
+                ))}
+              </FilterGroup>
 
-              {/* 6. LỌC MỨC GIÁ */}
-              <div className="pt-2 border-t border-slate-100 space-y-2">
-                <div className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                  Mức giá
-                </div>
-                <div className="space-y-1.5 text-xs">
-                  <label className="flex items-center gap-2.5 text-slate-700 hover:text-blue-600 cursor-pointer font-medium">
-                    <input
-                      type="checkbox"
-                      checked={selectedPriceRanges.includes("under_5m")}
-                      onChange={() => togglePriceRange("under_5m")}
-                      className="w-3.5 h-3.5 text-blue-600 rounded border-slate-300"
-                    />
-                    <span>Dưới 5.000.000₫</span>
-                  </label>
-                  <label className="flex items-center gap-2.5 text-slate-700 hover:text-blue-600 cursor-pointer font-medium">
-                    <input
-                      type="checkbox"
-                      checked={selectedPriceRanges.includes("5m_10m")}
-                      onChange={() => togglePriceRange("5m_10m")}
-                      className="w-3.5 h-3.5 text-blue-600 rounded border-slate-300"
-                    />
-                    <span>5.000.000₫ - 10.000.000₫</span>
-                  </label>
-                  <label className="flex items-center gap-2.5 text-slate-700 hover:text-blue-600 cursor-pointer font-medium">
-                    <input
-                      type="checkbox"
-                      checked={selectedPriceRanges.includes("above_10m")}
-                      onChange={() => togglePriceRange("above_10m")}
-                      className="w-3.5 h-3.5 text-blue-600 rounded border-slate-300"
-                    />
-                    <span>Trên 10.000.000₫</span>
-                  </label>
-                </div>
-              </div>
+              <FilterGroup title="Mức giá / khách">
+                {Object.entries(PRICE_LABELS).map(([key, label]) => (
+                  <CheckRow
+                    key={key}
+                    checked={selectedPriceRanges.includes(key)}
+                    onChange={() => togglePriceRange(key)}
+                    label={label}
+                  />
+                ))}
+              </FilterGroup>
 
-              {/* 7. LỌC PHƯƠNG TIỆN */}
-              <div className="pt-2 border-t border-slate-100 space-y-2">
-                <div className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                  Phương tiện
-                </div>
-                <div className="space-y-1.5 text-xs">
-                  <label className="flex items-center gap-2.5 text-slate-700 hover:text-blue-600 cursor-pointer font-medium">
-                    <input
-                      type="checkbox"
-                      checked={selectedTransports.includes("Xe")}
-                      onChange={() => toggleTransport("Xe")}
-                      className="w-3.5 h-3.5 text-blue-600 rounded border-slate-300"
-                    />
-                    <span>Xe ô tô / du lịch</span>
-                  </label>
-                  <label className="flex items-center gap-2.5 text-slate-700 hover:text-blue-600 cursor-pointer font-medium">
-                    <input
-                      type="checkbox"
-                      checked={selectedTransports.includes("Máy bay")}
-                      onChange={() => toggleTransport("Máy bay")}
-                      className="w-3.5 h-3.5 text-blue-600 rounded border-slate-300"
-                    />
-                    <span>Máy bay</span>
-                  </label>
-                </div>
-              </div>
+              <FilterGroup title="Phương tiện">
+                <CheckRow
+                  checked={selectedTransports.includes("Xe")}
+                  onChange={() => toggleTransport("Xe")}
+                  label="Xe du lịch"
+                />
+                <CheckRow
+                  checked={selectedTransports.includes("Máy bay")}
+                  onChange={() => toggleTransport("Máy bay")}
+                  label="Máy bay"
+                />
+              </FilterGroup>
             </div>
           </aside>
 
-          {/* =======================================================================
-              CỘT PHẢI: DANH SÁCH TOUR CARDS NẰM NGANG CHUẨN ẢNH 2 (8.5 / 12 COLS)
-              ======================================================================= */}
-          <main className="lg:col-span-8 xl:col-span-9 space-y-4">
+          {/* 4. Danh sách tour */}
+          <main className="lg:col-span-8 xl:col-span-9">
             {loading ? (
-              <div className="bg-white rounded-3xl p-12 text-center shadow-sm border border-slate-200/80 space-y-4">
-                <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
-                <div className="text-slate-600 font-semibold text-sm">
-                  Đang tải danh sách chương trình tour Việt Nam...
-                </div>
+              <div className="space-y-6">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="flex animate-pulse flex-col gap-6 md:flex-row">
+                    <div className="aspect-[4/3] rounded-2xl bg-slate-200 md:w-80" />
+                    <div className="flex-1 space-y-3 py-2">
+                      <div className="h-3 w-32 rounded bg-slate-200" />
+                      <div className="h-7 w-3/4 rounded bg-slate-200" />
+                      <div className="h-4 w-1/2 rounded bg-slate-200" />
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : filteredTours.length === 0 ? (
-              <div className="bg-white rounded-3xl p-12 text-center shadow-sm border border-slate-200/80 space-y-4">
-                <div className="w-16 h-16 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
-                  <Compass className="w-7 h-7" />
-                </div>
-                <h3 className="text-lg font-bold text-slate-800">
-                  Không tìm thấy tour phù hợp với bộ lọc hiện tại
-                </h3>
-                <p className="text-slate-500 text-sm max-w-md mx-auto">
-                  Bạn vui lòng thử điều chỉnh lại ngày khởi hành trên lịch, khoảng giá hoặc nhấn Đặt lại bộ lọc để xem toàn bộ tour.
+              <div className="rounded-3xl border border-dashed border-slate-300 px-6 py-20 text-center">
+                <Compass className="mx-auto h-8 w-8 text-bamboo-700" />
+                <h2 className="mt-5 font-display text-3xl text-slate-900">Chưa có hành trình phù hợp</h2>
+                <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
+                  Thử chọn ngày khác trên lịch, nới khoảng giá, hoặc xoá bớt bộ lọc để xem toàn bộ tour.
                 </p>
-                <button
-                  type="button"
-                  onClick={handleResetFilters}
-                  className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-full text-xs transition-colors shadow-md shadow-blue-500/20"
-                >
+                <button type="button" onClick={handleResetFilters} className="btn-primary mt-7">
                   Xem toàn bộ tour
                 </button>
               </div>
             ) : (
-              <div className={viewMode === "grid" ? "grid grid-cols-1 md:grid-cols-2 gap-4" : "space-y-4"}>
+              <div
+                className={
+                  viewMode === "grid"
+                    ? "grid gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3"
+                    : "divide-y divide-slate-200 border-y border-slate-200"
+                }
+              >
                 {filteredTours.map((tour) => {
                   const isGrid = viewMode === "grid";
-
+                  const hasDiscount = Number(tour.originalPrice) > Number(tour.price);
+                  const detailLink = { to: `/tours/${tour.id}`, state: { previewData: tour } };
                   return (
-                    <div
+                    <article
                       key={tour.id}
-                      className={`bg-white rounded-2xl border border-slate-200/90 hover:border-blue-300 shadow-xs hover:shadow-lg transition-all duration-300 overflow-hidden flex ${
-                        isGrid ? "flex-col" : "flex-col md:flex-row"
-                      } group`}
+                      className={`group flex gap-6 ${isGrid ? "flex-col" : "flex-col py-7 first:pt-7 md:flex-row"}`}
                     >
-                      {/* 1. Phần Ảnh bên trái / phía trên kèm 1 badge nhỏ & nút Xem nhanh khi hover */}
                       <div
-                        className={`relative flex-shrink-0 bg-slate-100 overflow-hidden ${
-                          isGrid
-                            ? "w-full h-52 sm:h-56"
-                            : "md:w-72 lg:w-80 h-52 md:h-auto"
+                        className={`relative shrink-0 overflow-hidden rounded-2xl bg-slate-200 ${
+                          isGrid ? "aspect-[4/3] w-full" : "aspect-[4/3] w-full md:w-72 lg:w-80"
                         }`}
                       >
-                        <Link
-                          to={`/tours/${tour.id}`}
-                          state={{ previewData: tour }}
-                          className="block w-full h-full"
-                        >
+                        <Link {...detailLink} className="block h-full w-full" aria-label={tour.title}>
                           <img
                             src={tour.image || (tour.images && tour.images[0])}
                             alt={tour.title}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                            className="img-zoom h-full w-full object-cover"
+                            loading="lazy"
                           />
                         </Link>
-                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-900/25 via-transparent to-transparent"></div>
-
-                        {/* 1 badge nhỏ góc trên bên trái */}
-                        <div className="absolute top-3 left-3 z-10">
-                          <span
-                            className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold shadow-sm ${
-                              tour.tier === "Tiêu chuẩn"
-                                ? "bg-sky-100/95 text-sky-800"
-                                : tour.tier === "Cao cấp"
-                                ? "bg-amber-100/95 text-amber-800"
-                                : "bg-purple-100/95 text-purple-800"
-                            }`}
-                          >
-                            {tour.tier || "Tiết kiệm"}
+                        <span className="absolute left-3 top-3 rounded-full bg-cream/95 px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-slate-800">
+                          {tour.tier || "Tiết kiệm"}
+                        </span>
+                        {hasDiscount && (
+                          <span className="absolute right-3 top-3 rounded-full bg-terracotta-600 px-2.5 py-1 text-[11px] font-semibold text-white">
+                            −{Math.round((1 - Number(tour.price) / Number(tour.originalPrice)) * 100)}%
                           </span>
-                        </div>
-
-                        {/* Nút "Xem nhanh" ẩn mặc định, chỉ hiện khi hover vào thẻ */}
+                        )}
                         <button
                           type="button"
                           onClick={(e) => {
                             e.preventDefault();
-                            e.stopPropagation();
                             setQuickViewTour(tour);
                           }}
-                          className="absolute bottom-3 right-3 z-10 bg-slate-900/75 hover:bg-slate-900 text-white text-[11px] font-semibold px-3 py-1 rounded-full flex items-center gap-1.5 backdrop-blur-xs shadow-sm cursor-pointer opacity-0 translate-y-1 pointer-events-none group-hover:opacity-100 group-hover:translate-y-0 group-hover:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto transition-all duration-200"
+                          className="pointer-events-none absolute bottom-3 right-3 flex translate-y-1 items-center gap-1.5 rounded-full bg-cream/95 px-3 py-1.5 text-[11px] font-semibold text-slate-900 opacity-0 transition-all group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100"
                         >
-                          <Eye className="w-3.5 h-3.5 text-amber-300" />
-                          <span>Xem nhanh</span>
+                          <Eye className="h-3.5 w-3.5" /> Xem nhanh
                         </button>
                       </div>
 
-                      {/* 2. Phần Nội dung Tour */}
-                      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
-                        <div className="space-y-2">
-                          <div className="flex items-start gap-2">
-                            <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center flex-shrink-0 mt-0.5">
-                              <Award className="w-3.5 h-3.5" />
-                            </span>
-                            <Link
-                              to={`/tours/${tour.id}`}
-                              state={{ previewData: tour }}
-                              className="block"
-                            >
-                              <h3 className="font-bold text-slate-900 text-sm sm:text-base leading-snug group-hover:text-blue-600 transition-colors">
-                                {tour.title}
-                              </h3>
-                            </Link>
-                          </div>
+                      <div className="flex min-w-0 flex-1 flex-col">
+                        <p className="mb-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-slate-500">
+                          {tour.region && <span>{tour.region}</span>}
+                          {tour.region && <span className="h-1 w-1 rounded-full bg-slate-300" />}
+                          <span className="font-mono">{tour.code || `TOUR-${tour.id}`}</span>
+                          {tour.rating && (
+                            <>
+                              <span className="h-1 w-1 rounded-full bg-slate-300" />
+                              <span className="inline-flex items-center gap-1 text-slate-700">
+                                <Star className="h-3.5 w-3.5 fill-brand-gold text-brand-gold" />
+                                {tour.rating}
+                              </span>
+                            </>
+                          )}
+                        </p>
 
-                          {/* Thông tin hành trình */}
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-1.5 gap-x-4 text-xs text-slate-600 pt-1">
-                            <div className="flex items-center gap-2">
-                              <IdCard className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                              <span>
-                                Mã:{" "}
-                                <strong className="font-semibold text-slate-700">{tour.code || "NDSGN846"}</strong>
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <Compass className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                              <span>
-                                Khởi hành:{" "}
-                                <strong className="font-semibold text-slate-700">{tour.departure || "TP. Hồ Chí Minh"}</strong>
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                              <span>
-                                Thời gian:{" "}
-                                <strong className="font-semibold text-slate-700">{tour.duration || "4 ngày 3 đêm"}</strong>
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              {tour.transport === "Máy bay" ? (
-                                <Plane className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                              ) : (
-                                <Bus className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                              )}
-                              <span>
-                                Phương tiện:{" "}
-                                <strong className="font-semibold text-slate-700">{tour.transport || "Xe"}</strong>
-                              </span>
-                            </div>
-                          </div>
-                        </div>
+                        <Link {...detailLink}>
+                          <h2
+                            className={`font-display leading-snug text-slate-900 transition-colors group-hover:text-bamboo-800 ${
+                              isGrid ? "text-lg line-clamp-2" : "text-2xl"
+                            }`}
+                          >
+                            {tour.title}
+                          </h2>
+                        </Link>
 
-                        {/* Lịch ngày khởi hành có nút -> xem tiếp khi nhiều ngày */}
+                        <ul
+                          className={`mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] text-slate-600 ${
+                            isGrid ? "" : "sm:mt-4"
+                          }`}
+                        >
+                          <li className="inline-flex items-center gap-1.5">
+                            <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                            {tour.departure || "TP. Hồ Chí Minh"}
+                          </li>
+                          <li className="inline-flex items-center gap-1.5">
+                            <Clock className="h-3.5 w-3.5 text-slate-400" />
+                            {tour.duration || "Liên hệ"}
+                          </li>
+                          <li className="inline-flex items-center gap-1.5">
+                            {tour.transport === "Máy bay" ? (
+                              <Plane className="h-3.5 w-3.5 text-slate-400" />
+                            ) : (
+                              <Bus className="h-3.5 w-3.5 text-slate-400" />
+                            )}
+                            {tour.transport || "Xe"}
+                          </li>
+                        </ul>
+
                         {tour.departureDates && tour.departureDates.length > 0 && (
-                          <div className="pt-2.5 border-t border-slate-100">
+                          <div className="mt-4">
                             <DepartureDateStrip
-                              label="Ngày khởi hành:"
                               dates={tour.departureDates}
-                              maxVisible={isGrid ? 3 : 5}
+                              maxVisible={isGrid ? 3 : 6}
                               selectedDate={selectedCalendarDay}
                               onSelectDate={setSelectedCalendarDay}
                             />
                           </div>
                         )}
 
-                        {/* Giá từ & Nút "Xem chi tiết" */}
-                        <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-4">
+                        <div
+                          className={`mt-auto flex items-end justify-between gap-4 pt-5 ${
+                            isGrid ? "border-t border-slate-200 mt-5 pt-4" : ""
+                          }`}
+                        >
                           <div>
-                            <div className="text-[11px] text-slate-400 font-medium">Giá từ:</div>
-                            <div className="text-xl sm:text-2xl font-black text-blue-600 tracking-tight">
-                              {formatPrice(tour.price)}
-                            </div>
+                            <p className="text-[11px] uppercase tracking-[0.12em] text-slate-500">Trọn gói từ</p>
+                            <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
+                              <span className={`font-display text-slate-900 ${isGrid ? "text-xl" : "text-[1.75rem]"}`}>
+                                {formatPrice(tour.price)}
+                              </span>
+                              {hasDiscount && (
+                                <span className="text-xs text-slate-400 line-through">
+                                  {formatPrice(tour.originalPrice)}
+                                </span>
+                              )}
+                            </p>
                           </div>
-
-                          <button
-                            type="button"
-                            onClick={() => onBookTour && onBookTour(tour)}
-                            className="bg-[#0055d4] hover:bg-blue-700 active:bg-blue-800 text-white font-bold px-7 py-2.5 rounded-full text-xs sm:text-sm shadow-md shadow-blue-500/20 hover:shadow-lg transition-all hover:scale-[1.02] cursor-pointer"
-                          >
-                            Xem chi tiết
-                          </button>
+                          <div className="flex shrink-0 items-center gap-2">
+                            {!isGrid && (
+                              <Link {...detailLink} className="btn-ghost hidden px-4 py-2 sm:inline-flex">
+                                Chi tiết
+                              </Link>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => onBookTour && onBookTour(tour)}
+                              className={`btn-primary ${isGrid ? "px-4 py-2" : "px-5 py-2"}`}
+                            >
+                              Đặt tour
+                              <ArrowRight className="h-4 w-4" />
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
+                    </article>
                   );
                 })}
               </div>
@@ -929,31 +927,17 @@ export default function TourSearchResultsView({
         </div>
       </div>
 
-      {/* =========================================================================
-          4. NÚT NỔI HỖ TRỢ & CUỘN LÊN ĐẦU TRANG (FLOATING ACTION BUTTONS)
-          ========================================================================= */}
-      <div className="fixed bottom-6 left-6 z-40 flex flex-col gap-3">
-        {/* Nút Cuộn lên đầu trang */}
-        <button
-          type="button"
-          onClick={scrollToTop}
-          className="w-11 h-11 rounded-full bg-blue-600 hover:bg-blue-700 text-white shadow-xl flex items-center justify-center transition-transform hover:scale-110 active:scale-95"
-          title="Lên đầu trang"
-        >
-          <ArrowUp className="w-4 h-4" />
-        </button>
+      {/* Nút lên đầu trang */}
+      <button
+        type="button"
+        onClick={scrollToTop}
+        className="fixed bottom-6 left-6 z-40 hidden h-11 w-11 sm:flex items-center justify-center rounded-full border border-slate-300 bg-cream text-slate-800 shadow-md transition-colors hover:bg-slate-900 hover:text-cream"
+        title="Lên đầu trang"
+        aria-label="Lên đầu trang"
+      >
+        <ArrowUp className="h-4 w-4" />
+      </button>
 
-        {/* Nút Hotline / Gọi tư vấn */}
-        <a
-          href="tel:19001839"
-          className="w-11 h-11 rounded-full bg-blue-600 hover:bg-blue-700 text-white shadow-xl flex items-center justify-center transition-transform hover:scale-110 active:scale-95 animate-pulse"
-          title="Gọi tổng đài tư vấn du lịch"
-        >
-          <Phone className="w-4 h-4" />
-        </a>
-      </div>
-
-      {/* Modal Xem Nhanh Lịch Trình */}
       {quickViewTour && (
         <TourQuickViewModal
           tour={quickViewTour}
@@ -967,4 +951,3 @@ export default function TourSearchResultsView({
     </div>
   );
 }
-

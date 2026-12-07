@@ -277,7 +277,7 @@ export default function HotelFormModal({
                   type="checkbox"
                   checked={form.isActive !== false}
                   onChange={(e) => updateField("isActive", e.target.checked)}
-                  className="w-4 h-4 rounded text-rose-600 focus:ring-rose-600"
+                  className="w-4 h-4 rounded text-rose-600 focus:ring-bamboo-700"
                 />
                 <span className="font-bold text-slate-800 text-xs">
                   Đang mở đặt phòng trên trang chủ
@@ -288,7 +288,7 @@ export default function HotelFormModal({
                   type="checkbox"
                   checked={Boolean(form.featured)}
                   onChange={(e) => updateField("featured", e.target.checked)}
-                  className="w-4 h-4 rounded text-rose-600 focus:ring-rose-600"
+                  className="w-4 h-4 rounded text-rose-600 focus:ring-bamboo-700"
                 />
                 <span className="font-bold text-slate-800 text-xs">
                   Đánh dấu nổi bật
@@ -317,7 +317,7 @@ export default function HotelFormModal({
               <button
                 type="submit"
                 disabled={isSaving}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-bamboo-800 hover:bg-bamboo-900 text-cream text-sm font-medium cursor-pointer disabled:opacity-50"
               >
                 {isSaving ? (
                   <>
