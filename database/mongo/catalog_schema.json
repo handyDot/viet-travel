@@ -1,0 +1,76 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CatalogService_DatabaseSchema",
+  "description": "MongoDB Document Schema cho Catalog DB gồm Hotels và Restaurants",
+  "collections": {
+    "hotels": {
+      "type": "object",
+      "required": ["name", "city", "address", "pricePerNight", "availableRooms"],
+      "properties": {
+        "_id": { "type": "string" },
+        "name": { "type": "string" },
+        "city": { "type": "string" },
+        "address": { "type": "string" },
+        "stars": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "pricePerNight": { "type": "number", "minimum": 0 },
+        "availableRooms": { "type": "integer", "minimum": 0 },
+        "providerId": { "type": "string" },
+        "images": {
+          "type": "array",
+          "items": { "type": "string", "format": "uri" }
+        },
+        "amenities": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "reviews": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["userName", "rating", "comment"],
+            "properties": {
+              "reviewId": { "type": "string" },
+              "userName": { "type": "string" },
+              "rating": { "type": "number", "minimum": 1, "maximum": 5 },
+              "comment": { "type": "string" },
+              "createdAt": { "type": "string", "format": "date-time" }
+            }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "restaurants": {
+      "type": "object",
+      "required": ["name", "city", "address", "cuisineType"],
+      "properties": {
+        "_id": { "type": "string" },
+        "name": { "type": "string" },
+        "city": { "type": "string" },
+        "address": { "type": "string" },
+        "cuisineType": { "type": "string" },
+        "averageCostPerPerson": { "type": "number", "minimum": 0 },
+        "images": {
+          "type": "array",
+          "items": { "type": "string", "format": "uri" }
+        },
+        "specialties": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "reviews": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "userName": { "type": "string" },
+              "rating": { "type": "number" },
+              "comment": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+

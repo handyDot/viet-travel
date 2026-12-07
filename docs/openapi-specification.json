@@ -1,0 +1,274 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Hệ Thống Du Lịch Hướng Dịch Vụ - 5 Microservices API Contract",
+    "description": "Đặc tả chuẩn hoá RESTful API Contract cho 5 Microservices: Identity, Catalog, Itinerary, Booking và Payment Service theo kiến trúc SOA / Microservices.",
+    "version": "1.0.0",
+    "contact": {
+      "name": "Nhóm Phát Triển Phần Mềm Hướng Dịch Vụ",
+      "email": "soa-team@dulichvietnam.vn"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:5000/api/v1",
+      "description": "API Gateway trung tâm"
+    }
+  ],
+  "tags": [
+    { "name": "1. Identity Service", "description": "Xác thực, phân quyền RBAC và quản lý người dùng" },
+    { "name": "2. Catalog Service", "description": "Quản lý Khách sạn, Nhà hàng, Điểm đến du lịch" },
+    { "name": "3. Itinerary Service", "description": "Thuật toán sinh lịch trình du lịch thông minh tự động" },
+    { "name": "4. Booking Service", "description": "Xử lý giỏ hàng, đặt chỗ và vòng đời đơn hàng" },
+    { "name": "5. Payment Service", "description": "Giao dịch thanh toán PayOS và đối soát" }
+  ],
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "tags": ["1. Identity Service"],
+        "summary": "Đăng nhập hệ thống & nhận JWT Token",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password"],
+                "properties": {
+                  "email": { "type": "string", "example": "khachhang@example.com" },
+                  "password": { "type": "string", "example": "MatKhau@123" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đăng nhập thành công, trả về JWT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "token": { "type": "string" },
+                    "user": {
+                      "type": "object",
+                      "properties": {
+                        "id": { "type": "string" },
+                        "fullName": { "type": "string" },
+                        "role": { "type": "string", "example": "CONSUMER" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/catalog/hotels": {
+      "get": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Truy vấn danh sách Khách sạn theo bộ lọc",
+        "parameters": [
+          { "name": "city", "in": "query", "schema": { "type": "string" }, "example": "Đà Nẵng" },
+          { "name": "stars", "in": "query", "schema": { "type": "integer" }, "example": 4 }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách khách sạn từ MongoDB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "count": { "type": "integer" },
+                    "data": { "type": "array", "items": { "type": "object" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Đối tác đăng ký cơ sở khách sạn mới (Provider/Admin)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "city", "address", "pricePerNight"],
+                "properties": {
+                  "name": { "type": "string", "example": "Khách sạn Sông Hàn Luxury" },
+                  "city": { "type": "string", "example": "Đà Nẵng" },
+                  "address": { "type": "string", "example": "12 Bạch Đằng, Hải Châu, Đà Nẵng" },
+                  "stars": { "type": "integer", "example": 4 },
+                  "pricePerNight": { "type": "number", "example": 1450000 },
+                  "availableRooms": { "type": "integer", "example": 20 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Tạo khách sạn thành công" }
+        }
+      }
+    },
+    "/itineraries/generate": {
+      "post": {
+        "tags": ["3. Itinerary Service"],
+        "summary": "Sinh lịch trình tự động (Đồng bộ gọi Catalog Service)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["destinationCity", "durationDays"],
+                "properties": {
+                  "destinationCity": { "type": "string", "example": "Đà Nẵng" },
+                  "durationDays": { "type": "integer", "minimum": 1, "maximum": 7, "example": 3 },
+                  "budgetCategory": { "type": "string", "enum": ["economy", "medium", "luxury"], "example": "medium" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lịch trình hoàn chỉnh với các ngày và hoạt động chi tiết",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "title": { "type": "string" },
+                        "destinationCity": { "type": "string" },
+                        "durationDays": { "type": "integer" },
+                        "days": { "type": "array", "items": { "type": "object" } }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/checkout": {
+      "post": {
+        "tags": ["4. Booking Service"],
+        "summary": "Tạo đơn đặt chỗ mới & phát tán event ORDER_CREATED",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["customerName", "customerPhone", "items"],
+                "properties": {
+                  "customerName": { "type": "string", "example": "Nguyễn Văn A" },
+                  "customerEmail": { "type": "string", "example": "an.nguyen@example.com" },
+                  "customerPhone": { "type": "string", "example": "0912345678" },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["itemType", "itemId", "itemName", "unitPrice", "quantity", "checkInDate"],
+                      "properties": {
+                        "itemType": { "type": "string", "example": "HOTEL" },
+                        "itemId": { "type": "string", "example": "htl_danang_marriott_01" },
+                        "itemName": { "type": "string", "example": "Danang Marriott Resort" },
+                        "unitPrice": { "type": "number", "example": 2850000 },
+                        "quantity": { "type": "integer", "example": 1 },
+                        "checkInDate": { "type": "string", "example": "2026-11-20" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đơn hàng khởi tạo thành công với status PENDING_PAYMENT"
+          }
+        }
+      }
+    },
+    "/bookings/{id}/send-ticket": {
+      "post": {
+        "tags": ["4. Booking Service"],
+        "summary": "Gửi vé điện tử xác nhận đơn hàng đã thanh toán về email khách hàng",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "example": "ORD-202611-001" }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": { "type": "string", "example": "khachhang@gmail.com" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Gửi vé điện tử về email thành công" },
+          "400": { "description": "Đơn hàng chưa xác nhận thanh toán hoặc thiếu email hợp lệ" },
+          "403": { "description": "Không có quyền gửi vé cho đơn hàng này" },
+          "404": { "description": "Không tìm thấy đơn đặt chỗ" }
+        }
+      }
+    },
+    "/payments/process": {
+      "post": {
+        "tags": ["5. Payment Service"],
+        "summary": "Xử lý thanh toán & phát tán event PAYMENT_SUCCESS qua Redis Pub/Sub",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["orderId", "paymentMethod"],
+                "properties": {
+                  "orderId": { "type": "string", "example": "ORD-202611-001" },
+                  "paymentMethod": { "type": "string", "enum": ["PAYOS"], "example": "PAYOS" },
+                  "transactionRef": { "type": "string", "example": "PAYOS_202611_001" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thanh toán thành công, event PAYMENT_SUCCESS đã được phát tán"
+          }
+        }
+      }
+    }
+  }
+}
+

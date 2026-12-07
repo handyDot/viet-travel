@@ -1,0 +1,60 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ItineraryService_DatabaseSchema",
+  "description": "MongoDB Document Schema cho Itinerary DB lưu mảng days, trong mỗi ngày có mảng activities",
+  "collections": {
+    "itineraries": {
+      "type": "object",
+      "required": ["userId", "title", "destinationCity", "durationDays", "days"],
+      "properties": {
+        "_id": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "destinationCity": { "type": "string" },
+        "durationDays": { "type": "integer", "minimum": 1 },
+        "budgetCategory": { "type": "string", "enum": ["economy", "medium", "luxury"] },
+        "estimatedCost": { "type": "number", "minimum": 0 },
+        "hotelRecommendation": {
+          "type": "object",
+          "properties": {
+            "hotelId": { "type": "string" },
+            "name": { "type": "string" },
+            "pricePerNight": { "type": "number" }
+          }
+        },
+        "days": {
+          "type": "array",
+          "description": "Mảng danh sách các ngày trong chuyến đi",
+          "items": {
+            "type": "object",
+            "required": ["dayNumber", "activities"],
+            "properties": {
+              "dayNumber": { "type": "integer", "minimum": 1 },
+              "theme": { "type": "string" },
+              "activities": {
+                "type": "array",
+                "description": "Mảng các hoạt động được tổ chức trong ngày",
+                "items": {
+                  "type": "object",
+                  "required": ["timeSlot", "activityType", "name"],
+                  "properties": {
+                    "timeSlot": { "type": "string", "example": "08:30 - 11:30" },
+                    "activityType": {
+                      "type": "string",
+                      "enum": ["attraction", "restaurant", "hotel", "tour", "entertainment", "departure"]
+                    },
+                    "name": { "type": "string" },
+                    "cost": { "type": "number", "minimum": 0 },
+                    "notes": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}
+

@@ -1,0 +1,379 @@
+# ==============================================================================
+# HỆ THỐNG DU LỊCH KIẾN TRÚC HƯỚNG DỊCH VỤ (SOA) - FULLSTACK & DATABASE VIEWERS
+# ------------------------------------------------------------------------------
+# 1. postgres         : PostgreSQL 16 (Identity DB, Booking DB, Payment DB)
+# 2. mongo            : MongoDB 7 (Catalog DB, Itinerary DB)
+# 3. redis            : Redis 7 In-Memory Pub/Sub Event Bus
+# 4. identity-service : Node.js Microservice (Auth, JWT, RBAC - Port 5001)
+# 5. catalog-service  : Node.js Microservice (Hotels, Restaurants - Port 5002)
+# 6. itinerary-service: Node.js Microservice (AI Planner, Circuit Breaker - Port 5003)
+# 7. booking-service  : Node.js Microservice (Orders & Event Producer - Port 5004)
+# 8. payment-service  : Node.js Microservice (Transactions, PayOS & Consumer - Port 5005)
+# 9. api-gateway      : Node.js Gateway & Swagger UI (Port 5000)
+# 10. frontend        : ReactJS + Tailwind CSS Production Nginx (Port 80 / 5173)
+# 11. pgadmin         : pgAdmin 4 - PostgreSQL Web Viewer (Port 5050)
+# 12. mongo-express   : Mongo Express - MongoDB Web Viewer (Port 8081)
+# 13. redis-commander : Redis Commander - Redis Pub/Sub Web Viewer (Port 8082)
+# 14. adminer         : Adminer - Universal Lightweight DB Viewer (Port 8083)
+# ==============================================================================
+
+networks:
+  dulich-network:
+    name: dulich-network
+    driver: bridge
+
+volumes:
+  postgres_data:
+    name: dulich_postgres_data
+  mongo_data:
+    name: dulich_mongo_data
+  redis_data:
+    name: dulich_redis_data
+
+services:
+  # ============================================================================
+  # 1. DATABASE: PostgreSQL (Identity, Booking, Payment)
+  # ============================================================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: dulich_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password123
+      POSTGRES_MULTIPLE_DATABASES: identity_db,booking_db,payment_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./database/postgres:/docker-entrypoint-initdb.d:ro
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - dulich-network
+
+  # ============================================================================
+  # 2. DATABASE: MongoDB (Catalog, Itinerary Document Store)
+  # ============================================================================
+  mongo:
+    image: mongo:7-jammy
+    container_name: dulich_mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+      - ./database/mongo:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - dulich-network
+
+  # ============================================================================
+  # 3. MESSAGE BROKER: Redis 7 (Event-Driven Pub/Sub Bus)
+  # ============================================================================
+  redis:
+    image: redis:7-alpine
+    container_name: dulich_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - dulich-network
+
+  # ============================================================================
+  # 4. MICROSERVICE 1: Identity Service (Auth, Users, Roles, RBAC)
+  # ============================================================================
+  identity-service:
+    build:
+      context: .
+      dockerfile: ./services/identity-service/Dockerfile
+    container_name: dulich_identity_service
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "5001:5001"
+    environment:
+      NODE_ENV: production
+      PORT: 5001
+      STANDALONE: "true"
+      CLIENT_URL: http://localhost:5173
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password123
+      POSTGRES_DB: identity_db
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - dulich-network
+
+  # ============================================================================
+  # 5. MICROSERVICE 2: Catalog Service (Hotels, Restaurants, Destinations)
+  # ============================================================================
+  catalog-service:
+    build:
+      context: .
+      dockerfile: ./services/catalog-service/Dockerfile
+    container_name: dulich_catalog_service
+    restart: unless-stopped
+    ports:
+      - "5002:5002"
+    environment:
+      NODE_ENV: production
+      PORT: 5002
+      STANDALONE: "true"
+      MONGO_URI: mongodb://mongo:27017/catalog_db
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - dulich-network
+
+  # ============================================================================
+  # 6. MICROSERVICE 3: Itinerary Service (AI Planner & Circuit Breaker)
+  # ============================================================================
+  itinerary-service:
+    build:
+      context: .
+      dockerfile: ./services/itinerary-service/Dockerfile
+    container_name: dulich_itinerary_service
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "5003:5003"
+    environment:
+      NODE_ENV: production
+      PORT: 5003
+      STANDALONE: "true"
+      CATALOG_SERVICE_URL: http://catalog-service:5002
+      MONGO_URI: mongodb://mongo:27017/itinerary_db
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    depends_on:
+      catalog-service:
+        condition: service_started
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - dulich-network
+
+  # ============================================================================
+  # 7. MICROSERVICE 4: Booking Service (Orders, OrderItems & Event Producer)
+  # ============================================================================
+  booking-service:
+    build:
+      context: .
+      dockerfile: ./services/booking-service/Dockerfile
+    container_name: dulich_booking_service
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "5004:5004"
+    environment:
+      NODE_ENV: production
+      PORT: 5004
+      STANDALONE: "true"
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password123
+      POSTGRES_DB: booking_db
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - dulich-network
+
+  # ============================================================================
+  # 8. MICROSERVICE 5: Payment Service (Transactions, PayOS & Event Consumer)
+  # ============================================================================
+  payment-service:
+    build:
+      context: .
+      dockerfile: ./services/payment-service/Dockerfile
+    container_name: dulich_payment_service
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "5005:5005"
+    environment:
+      NODE_ENV: production
+      PORT: 5005
+      STANDALONE: "true"
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password123
+      POSTGRES_DB: payment_db
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      BOOKING_SERVICE_URL: http://booking-service:5004
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - dulich-network
+
+  # ============================================================================
+  # 9. API GATEWAY: Central Gateway, OpenAPI / Swagger UI & Reverse Proxy
+  # ============================================================================
+  api-gateway:
+    build:
+      context: .
+      dockerfile: ./services/api-gateway/Dockerfile
+    container_name: dulich_api_gateway
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      CLIENT_ORIGIN: "http://localhost:5173,http://localhost:80,http://localhost"
+      IDENTITY_SERVICE_URL: http://identity-service:5001
+      CATALOG_SERVICE_URL: http://catalog-service:5002
+      ITINERARY_SERVICE_URL: http://itinerary-service:5003
+      BOOKING_SERVICE_URL: http://booking-service:5004
+      PAYMENT_SERVICE_URL: http://payment-service:5005
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    depends_on:
+      - identity-service
+      - catalog-service
+      - itinerary-service
+      - booking-service
+      - payment-service
+    networks:
+      - dulich-network
+
+  # ============================================================================
+  # 10. FRONTEND: React.js + Tailwind CSS UI (Production Nginx)
+  # ============================================================================
+  frontend:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: dulich_frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "5173:80"
+    depends_on:
+      - api-gateway
+    networks:
+      - dulich-network
+
+  # ============================================================================
+  # 11. DATABASE VIEWER: pgAdmin 4 (PostgreSQL Web UI)
+  # ============================================================================
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: dulich_pgadmin
+    restart: unless-stopped
+    ports:
+      - "5050:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@dulich.vn
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_SERVER_JSON_FILE: /pgadmin4/servers.json
+      PGADMIN_REPLACE_SERVERS_ON_STARTUP: "True"
+    volumes:
+      - ./database/postgres/servers.json:/pgadmin4/servers.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - dulich-network
+
+  # ============================================================================
+  # 12. DATABASE VIEWER: Mongo Express (MongoDB Web UI)
+  # ============================================================================
+  mongo-express:
+    image: mongo-express:latest
+    container_name: dulich_mongo_express
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://mongo:27017/
+      ME_CONFIG_MONGODB_SERVER: mongo
+      ME_CONFIG_MONGODB_PORT: 27017
+      ME_CONFIG_MONGODB_ENABLE_ADMIN: "true"
+      ME_CONFIG_BASICAUTH: "false"
+      ME_CONFIG_BASICAUTH_ENABLED: "false"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks:
+      - dulich-network
+
+  # ============================================================================
+  # 13. DATABASE VIEWER: Redis Commander (Redis Pub/Sub & Cache Web UI)
+  # ============================================================================
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    container_name: dulich_redis_commander
+    restart: unless-stopped
+    ports:
+      - "8082:8081"
+    environment:
+      REDIS_HOSTS: local:redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - dulich-network
+
+  # ============================================================================
+  # 14. DATABASE VIEWER: Adminer (Universal Lightweight SQL/DB Web UI)
+  # ============================================================================
+  adminer:
+    image: adminer:latest
+    container_name: dulich_adminer
+    restart: unless-stopped
+    ports:
+      - "8083:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: postgres
+      ADMINER_DESIGN: hydra
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - dulich-network
+

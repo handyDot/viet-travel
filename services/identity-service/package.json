@@ -1,0 +1,22 @@
+{
+  "name": "identity-service",
+  "version": "1.0.0",
+  "description": "Identity & Access Management Microservice (PostgreSQL identity_db)",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "google-auth-library": "^11.3.4",
+    "googleapis": "^189.0.0",
+    "ioredis": "^6.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "nodemailer": "^10.4.0",
+    "pg": "^8.23.1"
+  }
+}
