@@ -49,6 +49,7 @@ function applyTourFilters(sourceTours, query) {
     tier,
     transport,
     featured,
+    isFlashSale,
     sortBy,
     exactDate,
   } = query;
@@ -158,6 +159,11 @@ function applyTourFilters(sourceTours, query) {
   if (featured === 'true') {
     results = results.filter((t) => t.featured === true);
   }
+  if (isFlashSale === 'true') {
+    results = results.filter((t) => Boolean(t.isFlashSale));
+  } else if (isFlashSale === 'false') {
+    results = results.filter((t) => !t.isFlashSale);
+  }
 
   if (sortBy === 'price_asc') {
     results.sort((a, b) => a.price - b.price);
@@ -257,6 +263,7 @@ router.post('/', async (req, res) => {
     images: gallery,
     featured: req.body.featured !== false,
     isActive: req.body.isActive !== false,
+    isFlashSale: Boolean(req.body.isFlashSale),
     availableSeats:
       Number(req.body.availableSeats) >= 0
         ? Number(req.body.availableSeats)
@@ -303,6 +310,8 @@ router.put('/:id', async (req, res) => {
     updateData.originalPrice = Number(updateData.originalPrice) || 0;
   if (updateData.availableSeats !== undefined)
     updateData.availableSeats = Math.max(0, Number(updateData.availableSeats) || 0);
+  if (updateData.isFlashSale !== undefined)
+    updateData.isFlashSale = Boolean(updateData.isFlashSale);
   if (
     updateData.image &&
     (!Array.isArray(updateData.images) || updateData.images.length === 0)

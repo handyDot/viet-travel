@@ -34,7 +34,7 @@ flowchart TD
 1. **API Gateway (`Port 5000`)**:
    - Điểm tiếp nhận yêu cầu tập trung duy nhất (Single Entry Point).
    - Module **Reverse Proxy** định tuyến chuẩn SOA đến 5 microservices.
-   - Xác thực tập trung JWT Bearer Token, kiểm tra quyền hạn **RBAC** (`CUSTOMER`, `PROVIDER`, `ADMIN`).
+   - Xác thực tập trung JWT Bearer Token, kiểm tra quyền hạn **RBAC** (`CONSUMER`, `ADMIN`).
    - Tích hợp tài liệu đặc tả chuẩn quốc tế **OpenAPI 3.0 / Swagger UI** tại `/api-docs`.
    - Gắn mã truy vết `Correlation ID` xuyên suốt qua các tầng dịch vụ.
 
@@ -50,7 +50,7 @@ flowchart TD
 
 | Service | Port | Database Chính | Vai Trò & Tính Năng Trọng Tâm |
 | :--- | :---: | :---: | :--- |
-| **Identity Service** | `5001` | PostgreSQL / In-Memory | Quản lý người dùng, phân quyền RBAC (`CUSTOMER`, `PROVIDER`, `ADMIN`), xác thực JWT Bearer, đăng nhập nhanh qua Google OAuth (Google Identity Services token verification), đổi mật khẩu, khôi phục mật khẩu qua mã OTP gửi về Email. |
+| **Identity Service** | `5001` | PostgreSQL / In-Memory | Quản lý người dùng, phân quyền RBAC (`CONSUMER`, `ADMIN`), xác thực JWT Bearer, đăng nhập nhanh qua Google OAuth (Google Identity Services token verification), đổi mật khẩu, khôi phục mật khẩu qua mã OTP gửi về Email. |
 | **Catalog Service** | `5002` | MongoDB / In-Memory | Quản lý danh mục: Tour trọn gói, Khách sạn/Resort, Điểm đến, Nhà hàng, Combo du lịch và **Banner khuyến mãi trang chủ động**. Hỗ trợ tìm kiếm, lọc theo giá, thời lượng, hạng sao, vị trí địa lý. |
 | **Itinerary Service** | `5003` | MongoDB / In-Memory | Lập lịch trình tour cá nhân hóa thông minh, tích hợp mẫu thiết kế **Circuit Breaker** (ngắt mạch bảo vệ) chống lỗi dây chuyền khi tương tác chéo giữa các service. |
 | **Booking Service** | `5004` | PostgreSQL / In-Memory | Xử lý tạo và quản lý đơn đặt chỗ (Tour, Vé máy bay, Khách sạn). Áp dụng **Redis Distributed Lock** giữ chỗ trong 15 phút chống đặt trùng chỗ (overbooking). Đóng vai trò **Event Producer** phát sự kiện `ORDER_CREATED`. |
@@ -81,7 +81,6 @@ Xây dựng trên nền tảng **React 18 + Vite + Tailwind CSS**, hỗ trợ th
 * **`AuthModal`**: Đăng nhập, Đăng ký, Quên mật khẩu qua OTP email, Đăng nhập Google một chạm. Mã nguồn đã được gộp gọn, ẩn token dev, form có placeholder tự nhiên.
 * **`BookingModal`**: Nhập thông tin hành khách, lựa chọn phương thức thanh toán.
 * **`VietQRPaymentModal`**: Quét mã QR thanh toán ngân hàng tự động kèm thời gian đếm ngược.
-* **`RoleSwitcherModal`**: Chuyển đổi nhanh giữa các vai trò `CUSTOMER`, `ADMIN`, `PROVIDER` phục vụ kiểm thử phân quyền ngay trên giao diện.
 * **`TourQuickViewModal`**: Xem nhanh thông tin chi tiết lịch trình tour.
 
 ### 3.3. Phân Hệ Quản Trị Hệ Thống (`/admin` & `/admin/:tab`)

@@ -7,6 +7,7 @@ import restaurantsRouter from './routes/restaurants.js';
 import toursRouter from './routes/tours.js';
 import combosRouter from './routes/combos.js';
 import bannersRouter from './routes/banners.js';
+import flightsRouter from './routes/flights.js';
 
 const app = express();
 app.use(express.json({ limit: '10mb' }));
@@ -22,16 +23,18 @@ app.use('/catalog/restaurants', restaurantsRouter);
 app.use(['/catalog/tours', '/tours'], toursRouter);
 app.use(['/catalog/combos', '/combos'], combosRouter);
 app.use(['/catalog/banners', '/banners'], bannersRouter);
+app.use(['/catalog/flights', '/flights'], flightsRouter);
 
 app.get('/health', async (req, res) => {
   const mongoOk = isDbConnected();
-  const [hotelsCount, destinationsCount, toursCount, combosCount, bannersCount] =
+  const [hotelsCount, destinationsCount, toursCount, combosCount, bannersCount, flightsCount] =
     await Promise.all([
       getCollectionCount('hotels', stores.hotels),
       getCollectionCount('destinations', stores.destinations),
       getCollectionCount('tours', stores.tours),
       getCollectionCount('combos', stores.combos),
       getCollectionCount('banners', stores.banners),
+      getCollectionCount('flights', stores.flights),
     ]);
 
   res.json({
@@ -46,6 +49,7 @@ app.get('/health', async (req, res) => {
       toursCount,
       combosCount,
       bannersCount,
+      flightsCount,
     },
     port: process.env.PORT || 5002,
     timestamp: new Date().toISOString(),

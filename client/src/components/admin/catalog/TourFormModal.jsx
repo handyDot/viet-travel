@@ -161,6 +161,7 @@ export default function TourFormModal({
         price: Number(tourForm.price) || 0,
         originalPrice: Number(tourForm.originalPrice) || 0,
         availableSeats: Math.max(0, Number(tourForm.availableSeats) || 0),
+        isFlashSale: Boolean(tourForm.isFlashSale),
         images: gallery,
       };
 
@@ -469,6 +470,17 @@ export default function TourFormModal({
                     />
                     <span className="font-bold text-slate-800 text-xs">
                       Đánh dấu tour nổi bật
+                    </span>
+                  </label>
+                  <label className="inline-flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={tourForm.isFlashSale === true}
+                      onChange={(e) => updateField("isFlashSale", e.target.checked)}
+                      className="w-4 h-4 rounded text-terracotta-600 focus:ring-terracotta-600"
+                    />
+                    <span className="font-bold text-terracotta-700 text-xs">
+                      Ưu đãi giờ chót (Flash Sale)
                     </span>
                   </label>
                 </div>

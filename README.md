@@ -1,156 +1,260 @@
-# 🌟 HỆ THỐNG DU LỊCH THEO KIẾN TRÚC HƯỚNG DỊCH VỤ (SOA / MICROSERVICES)
-**Môn học: Phát Triển Phần Mềm Hướng Dịch Vụ**  
-**Công nghệ:** Express.js (API Gateway & Microservices) + React.js + Tailwind CSS + Redis Pub/Sub + PostgreSQL + MongoDB
+# BambooTravel — Nền Tảng Du Lịch Kiến Trúc Hướng Dịch Vụ (SOA / Microservices)
+
+**Môn học:** Phát Triển Phần Mềm Hướng Dịch Vụ  
+**Công nghệ lõi:** Express.js (API Gateway & 5 Microservices) · React 18 · Vite · Tailwind CSS · PostgreSQL 16 · MongoDB 7 · Redis 7 · Google Gemini AI · PayOS VietQR
+
+BambooTravel là nền tảng đặt **Tour du lịch, Khách sạn & Resort, Vé máy bay, Combo tiết kiệm** và **Trợ lý AI gợi ý lịch trình**, được xây dựng theo mô hình **Kiến trúc Hướng Dịch vụ (SOA)** kết hợp **Event-Driven Architecture** qua Redis Pub/Sub và nguyên tắc **Database-per-Service**.
 
 ---
 
-## 📑 MỤC LỤC
-1. [Mục 1: Phân Rã Nghiệp Vụ (Domain Decomposition)](#1-phân-rã-nghiệp-vụ-domain-decomposition)
-2. [Mục 2: Mô Hình Hóa Mục Tiêu & Phân Bổ Dịch Vụ (Goal-Service Modeling)](#2-mô-hình-hóa-mục-tiêu--phân-bổ-dịch-vụ-goal-service-modeling)
-3. [Mục 3: Phân Tích Hệ Thống Con & Thiết Kế CSDL (Database-per-Service)](#3-phân-tích-hệ-thống-con--thiết-kế-cơ-sở-dữ-liệu-subsystem-analysis)
-4. [Hướng Dẫn Cài Đặt & Trải Nghiệm Dự Án](#4-hướng-dẫn-cài-đặt--khởi-chạy)
+## Mục lục
+
+1. [Kiến trúc tổng thể & 5 Microservices lõi](#1-kiến-trúc-tổng-thể--5-microservices-lõi)
+2. [Giao tiếp đồng bộ, bất đồng bộ & API Gateway](#2-giao-tiếp-đồng-bộ-bất-đồng-bộ--api-gateway)
+3. [Thiết kế Cơ sở dữ liệu (Database-per-Service)](#3-thiết-kế-cơ-sở-dữ-liệu-database-per-service)
+4. [Giao diện người dùng & Tính năng chính](#4-giao-diện-người-dùng--tính-năng-chính)
+5. [Cấu trúc thư mục dự án](#5-cấu-trúc-thư-mục-dự-án)
+6. [Cài đặt, biến môi trường & khởi chạy](#6-cài-đặt-biến-môi-trường--khởi-chạy)
+7. [Triển khai Docker Compose (14 Containers) & Database Viewers](#7-triển-khai-docker-compose-14-containers--database-viewers)
+8. [Kiểm thử & Tài liệu chi tiết](#8-kiểm-thử--tài-liệu-chi-tiết)
 
 ---
 
-## 1. PHÂN RÃ NGHIỆP VỤ (DOMAIN DECOMPOSITION)
+## 1. Kiến trúc tổng thể & 5 Microservices lõi
 
-Hệ thống được chia tách thành **5 Microservices lõi** độc lập và phục vụ **3 nhóm tác nhân chính (Actors)**:
+```mermaid
+flowchart TD
+    Client["Frontend Client\n(React 18 + Vite + Tailwind CSS)"] -->|HTTP / REST| Gateway["API Gateway\n(Express - Port 5000)"]
 
-### 👥 3 Nhóm Người Dùng (Actors)
-1. **Khách hàng (Consumer / Traveler)**:
-   - Tra cứu danh mục Khách sạn, Nhà hàng, Điểm đến.
-   - Sử dụng tính năng sinh lịch trình tự động (Auto-generated Itinerary).
-   - Đặt chỗ (Booking/Order) và thanh toán qua mã VietQR / Ngân hàng.
-2. **Đối tác / Nhà cung cấp (Service Provider - Hotel/Restaurant Owner)**:
-   - Đăng ký tài khoản doanh nghiệp.
-   - Đăng tải và quản lý thông tin cơ sở Khách sạn / Nhà hàng vào Catalog.
-   - Cập nhật số phòng, bàn trống và giá dịch vụ.
-3. **Quản trị viên (Admin)**:
-   - Quản trị tài khoản người dùng, phân quyền RBAC (Roles & Permissions).
-   - Giám sát toàn bộ Đơn hàng (Orders) và Giao dịch thanh toán (Transactions).
-   - Giám sát luồng sự kiện Redis Pub/Sub thời gian thực và tình trạng 5 Microservices.
+    Gateway -->|JWT / RBAC / Reverse Proxy| IdS["1. Identity Service\n(Port 5001)"]
+    Gateway -->|Reverse Proxy| CatS["2. Catalog Service\n(Port 5002)"]
+    Gateway -->|Reverse Proxy| ItinS["3. Itinerary Service\n(Port 5003)"]
+    Gateway -->|Reverse Proxy| BookS["4. Booking Service\n(Port 5004)"]
+    Gateway -->|Reverse Proxy| PayS["5. Payment Service\n(Port 5005)"]
 
-### 🏛️ 5 Microservices Lõi
-| STT | Tên Microservice | Trách nhiệm chính | CSDL Độc Lập |
-|:---:|---|---|---|
-| **1** | **Identity Service** | Quản lý Users, Roles, Permissions, xác thực JWT, RBAC | **PostgreSQL** (`identity_db`) |
-| **2** | **Catalog Service** | Quản lý Khách sạn, Nhà hàng, Điểm đến, hình ảnh & reviews | **MongoDB** (`catalog_db`) |
-| **3** | **Itinerary Service**| Thuật toán sinh lịch trình tự động tối ưu theo ngày & sở thích | **MongoDB** (`itinerary_db`) |
-| **4** | **Booking Service**  | Quản lý giỏ hàng, đặt chỗ, vòng đời đơn hàng (Orders, OrderItems) | **PostgreSQL** (`booking_db`) |
-| **5** | **Payment Service**  | Khởi tạo thanh toán VietQR, xử lý đối soát & phát sự kiện | **PostgreSQL** (`payment_db`) |
+    ItinS -->|HTTP + Circuit Breaker| CatS
+    ItinS -.->|Cache & Chat| Redis[("Redis 7\n(Port 6379)\nPub/Sub · Cache · Lock")]
+    BookS -.->|Distributed Lock 15m\nPublish ORDER_CREATED| Redis
+    Redis -.->|Subscribe| PayS
+    PayS -.->|Publish PAYMENT_SUCCESS / FAILED| Redis
+    Redis -.->|Subscribe| BookS
 
-> 📄 Xem chi tiết tại: [docs/use-case-diagram.md](file:///d:/HAU/PHAT_TRIEN_PHAN_MEM_HUONG_DICH_VU/du_lich/docs/use-case-diagram.md)
+    IdS --- PG1[("PostgreSQL\nidentity_db")]
+    BookS --- PG2[("PostgreSQL\nbooking_db")]
+    PayS --- PG3[("PostgreSQL\npayment_db")]
+    CatS --- MG1[("MongoDB\ncatalog_db")]
+    ItinS --- MG2[("MongoDB\nitinerary_db")]
+```
 
----
+### Nhóm người dùng (Actors) & Phân quyền RBAC
+- **Khách hàng (`CONSUMER`)**: Tra cứu tour, khách sạn, vé máy bay, combo; trò chuyện với Trợ lý AI; đặt chỗ, thanh toán mã VietQR qua PayOS và quản lý đơn hàng cá nhân.
+- **Quản trị viên (`ADMIN`)**: Truy cập cổng `/admin` gồm 10 phân hệ quản trị (đơn hàng, giao dịch, người dùng, tour, điểm đến, khách sạn, combo, banner trang chủ, sơ đồ topology dịch vụ và nhật ký sự kiện Redis).
 
-## 2. MÔ HÌNH HÓA MỤC TIÊU & PHÂN BỔ DỊCH VỤ (GOAL-SERVICE MODELING)
+### Danh sách 5 Microservices
 
-### 📖 RESTful API Contract (Swagger / OpenAPI 3.0)
-Toàn bộ 5 Microservices được chuẩn hóa API Contract qua tài liệu OpenAPI 3.0.
-- **Interactive Swagger UI**: [http://localhost:5000/api-docs](http://localhost:5000/api-docs)
-- **File đặc tả JSON**: [docs/openapi-specification.json](file:///d:/HAU/PHAT_TRIEN_PHAN_MEM_HUONG_DICH_VU/du_lich/docs/openapi-specification.json)
+| STT | Microservice | Port | CSDL Độc Lập | Trách nhiệm & Cơ chế kỹ thuật |
+|:---:|---|:---:|---|---|
+| **1** | **Identity Service** | `5001` | PostgreSQL (`identity_db`) | Quản lý người dùng, RBAC (`ADMIN`, `CONSUMER`), đăng nhập Email/SĐT + JWT, **Google OAuth**, đổi mật khẩu và khôi phục mật khẩu qua **OTP gửi Gmail OAuth2**. |
+| **2** | **Catalog Service** | `5002` | MongoDB (`catalog_db`) | Quản lý **Tour**, **Khách sạn**, **Combo**, **Điểm đến**, **Nhà hàng** và **Banner trang chủ động**; hỗ trợ tìm kiếm, lọc và quản trị CRUD. |
+| **3** | **Itinerary Service** | `5003` | MongoDB (`itinerary_db`) | Lập lịch trình du lịch & **AI Chatbot (`@google/genai`)** tư vấn dựa trên dữ liệu Catalog thật; áp dụng **Circuit Breaker** và **Redis Cache**. |
+| **4** | **Booking Service** | `5004` | PostgreSQL (`booking_db`) | Xử lý đặt chỗ & đơn hàng (`PENDING_PAYMENT`, `CONFIRMED`, `CANCELLED`); dùng **Redis Distributed Lock (15 phút)** chống đặt trùng, gửi vé điện tử qua email và phát sự kiện `ORDER_CREATED`. |
+| **5** | **Payment Service** | `5005` | PostgreSQL (`payment_db`) | Tích hợp **PayOS / VietQR**, xác minh chữ ký webhook & đối soát giao dịch (`INITIATED`, `SUCCESS`, `FAILED`), phát sự kiện `PAYMENT_SUCCESS` / `PAYMENT_FAILED`. |
 
-### ⚡ Luồng Giao Tiếp Đồng Bộ (Synchronous Communication)
-- **ReactJS Client** $\rightarrow$ **API Gateway** $\rightarrow$ **Itinerary Service** (Port 5003) $\rightarrow$ gọi HTTP/REST sang **Catalog Service** (Port 5002) để lấy danh sách khách sạn 4 sao và nhà hàng đặc sản $\rightarrow$ Itinerary Service tính toán sắp xếp hoạt động theo từng ngày và trả về JSON lịch trình hoàn chỉnh.
-
-### 📬 Luồng Giao Tiếp Bất Đồng Bộ (Asynchronous Event-Driven qua Redis Pub/Sub)
-- **Khi tạo đơn hàng**: `Booking Service` lưu đơn (status `PENDING_PAYMENT`) $\rightarrow$ phát tán event `ORDER_CREATED` qua Redis Pub/Sub $\rightarrow$ `Payment Service` lắng nghe và chuẩn bị bản ghi giao dịch (status `INITIATED`).
-- **Khi thanh toán thành công**: Khách quét mã VietQR $\rightarrow$ Webhook ngân hàng gọi vào `Payment Service` $\rightarrow$ `Payment Service` cập nhật transaction `SUCCESS` và phát tán event `PAYMENT_SUCCESS` $\rightarrow$ `Booking Service` tự động tiêu thụ event và chuyển đơn hàng sang `CONFIRMED`.
-- **Khi thanh toán thất bại**: `Payment Service` phát tán `PAYMENT_FAILED` $\rightarrow$ `Booking Service` cập nhật đơn hàng thành `CANCELLED`.
-
-> 📄 Xem sơ đồ Sequence Diagram tại: [docs/sequence-diagram.md](file:///d:/HAU/PHAT_TRIEN_PHAN_MEM_HUONG_DICH_VU/du_lich/docs/sequence-diagram.md)
+> **Chế độ In-Memory Fallback:** Cả 5 microservices và Event Bus đều hỗ trợ fallback sang dữ liệu trong bộ nhớ khi chưa kết nối PostgreSQL, MongoDB hoặc Redis, giúp chạy phát triển cục bộ hoặc kiểm thử nhanh chỉ với một lệnh.
 
 ---
 
-## 3. PHÂN TÍCH HỆ THỐNG CON & THIẾT KẾ CƠ SỞ DỮ LIỆU (SUBSYSTEM ANALYSIS)
+## 2. Giao tiếp đồng bộ, bất đồng bộ & API Gateway
 
-Dự án áp dụng triệt để nguyên tắc **Database-per-service**:
+### API Gateway (`services/api-gateway/index.js` — Port `5000`)
+- **Single Entry Point & Reverse Proxy:** Định tuyến tới 5 microservices qua HTTP Proxy (trong Docker) hoặc **In-Process Hybrid Fallback** (khi chạy gộp bằng Node cục bộ).
+- **Bảo mật tập trung:** Middleware `authenticateJWT` / `optionalJWT` xác thực JWT Bearer Token và `requireRole('ADMIN')` kiểm tra quyền ở các route quản trị và thao tác đơn hàng/danh mục.
+- **Tracing & Tài liệu API:** Gắn `Correlation ID` xuyên suốt request và cung cấp **Swagger UI (OpenAPI 3.0)**:
+  - Interactive Swagger UI: `http://localhost:5000/api-docs`
+  - Đặc tả JSON: [docs/openapi-specification.json](docs/openapi-specification.json)
+  - Topology & Monitoring: `/api/v1/system/topology`, `/api/v1/system/proxy/routes`, `/api/v1/system/events` (Admin).
 
-### 🐘 1. PostgreSQL (Cho Identity, Booking, Payment Service)
-- **Identity DB (`identity_db`)**:
-  - Bảng `users`, `roles`, `permissions`, `user_roles`, `role_permissions` (Mô hình RBAC chuẩn).
-  - File SQL DDL: [database/postgres/01_identity_db.sql](file:///d:/HAU/PHAT_TRIEN_PHAN_MEM_HUONG_DICH_VU/du_lich/database/postgres/01_identity_db.sql)
-- **Booking DB (`booking_db`)**:
-  - Bảng `orders`, `order_items` (Quan hệ 1-n, trạng thái đơn: `PENDING_PAYMENT`, `CONFIRMED`, `CANCELLED`).
-  - File SQL DDL: [database/postgres/02_booking_db.sql](file:///d:/HAU/PHAT_TRIEN_PHAN_MEM_HUONG_DICH_VU/du_lich/database/postgres/02_booking_db.sql)
-- **Payment DB (`payment_db`)**:
-  - Bảng `transactions` (Lưu vết giao dịch VietQR, số tiền, mã tham chiếu ngân hàng FT, trạng thái `INITIATED`, `SUCCESS`, `FAILED`).
-  - File SQL DDL: [database/postgres/03_payment_db.sql](file:///d:/HAU/PHAT_TRIEN_PHAN_MEM_HUONG_DICH_VU/du_lich/database/postgres/03_payment_db.sql)
+### Giao tiếp đồng bộ (Synchronous HTTP/REST)
+- **Client → API Gateway → Itinerary Service (`5003`) → Catalog Service (`5002`)**: Lấy dữ liệu tour/khách sạn/nhà hàng qua **Circuit Breaker** để tổng hợp lịch trình hoặc gợi ý từ AI Gemini.
+- **Payment Service (`5005`) → Booking Service (`5004`)**: Đồng bộ bổ sung trạng thái đơn hàng sang `CONFIRMED` khi thanh toán xác nhận thành công.
 
-### 🍃 2. MongoDB (Cho Catalog, Itinerary Service)
-- **Catalog DB (`catalog_db`)**:
-  - Collection `hotels`: Lưu tên, địa chỉ, số sao, giá phòng, mảng hình ảnh `images`, mảng `amenities`, và mảng reviews phi cấu trúc.
-  - Collection `restaurants`: Lưu tên, địa chỉ, phong cách ẩm thực, mảng `specialties`, chi phí trung bình.
-  - Schema JSON: [database/mongo/catalog_schema.json](file:///d:/HAU/PHAT_TRIEN_PHAN_MEM_HUONG_DICH_VU/du_lich/database/mongo/catalog_schema.json)
-- **Itinerary DB (`itinerary_db`)**:
-  - Collection `itineraries`: Cấu trúc lồng ghép nhiều tầng: lưu mảng `days`, trong mỗi ngày lưu mảng `activities` (khung giờ `timeSlot`, loại hoạt động `activityType`, chi phí ước tính).
-  - Schema JSON: [database/mongo/itinerary_schema.json](file:///d:/HAU/PHAT_TRIEN_PHAN_MEM_HUONG_DICH_VU/du_lich/database/mongo/itinerary_schema.json)
+### Giao tiếp bất đồng bộ (Event-Driven qua Redis Pub/Sub)
+- **Tạo đơn hàng:** `Booking Service` tạo đơn (`PENDING_PAYMENT`) → phát `ORDER_CREATED` → `Payment Service` chuẩn bị bản ghi giao dịch (`INITIATED`).
+- **Thanh toán thành công:** Khách hàng quét QR PayOS → webhook/đối soát cập nhật giao dịch `SUCCESS` → phát `PAYMENT_SUCCESS` → `Booking Service` chuyển đơn sang `CONFIRMED`.
+- **Thanh toán thất bại / hủy:** Phát `PAYMENT_FAILED` → `Booking Service` cập nhật đơn sang `CANCELLED` và giải phóng khóa giữ chỗ.
+
+> Xem chi tiết luồng tuần tự tại [docs/sequence-diagram.md](docs/sequence-diagram.md) và ca sử dụng tại [docs/use-case-diagram.md](docs/use-case-diagram.md).
 
 ---
 
-## 4. HƯỚNG DẪN CÀI ĐẶT & KHỞI CHẠY
+## 3. Thiết kế Cơ sở dữ liệu (Database-per-Service)
 
-### Khởi chạy nhanh ứng dụng
-Chạy một lệnh duy nhất tại thư mục gốc:
+### PostgreSQL 16 (3 Database độc lập)
+- **`identity_db`** ([database/postgres/01_identity_db.sql](database/postgres/01_identity_db.sql)): `users`, `roles`, `permissions`, `user_roles`, `role_permissions`, `password_resets`.
+- **`booking_db`** ([database/postgres/02_booking_db.sql](database/postgres/02_booking_db.sql)): `orders`, `order_items`.
+- **`payment_db`** ([database/postgres/03_payment_db.sql](database/postgres/03_payment_db.sql)): `transactions`.
+
+### MongoDB 7 (2 Database độc lập)
+- **`catalog_db`** ([database/mongo/catalog_schema.json](database/mongo/catalog_schema.json)): Collections `tours`, `hotels`, `combos`, `destinations`, `restaurants`, `banners`.
+- **`itinerary_db`** ([database/mongo/itinerary_schema.json](database/mongo/itinerary_schema.json)): Collection `itineraries` lưu lịch trình theo ngày và khung giờ hoạt động.
+
+---
+
+## 4. Giao diện người dùng & Tính năng chính
+
+Frontend xây dựng bằng **React 18 + Vite + Tailwind CSS + Lucide React** theo hệ thống thiết kế **Editorial BambooTravel** ([docs/design-system.md](docs/design-system.md)):
+- **Nhận diện & Bảng màu ([client/tailwind.config.js](client/tailwind.config.js), [client/src/index.css](client/src/index.css)):** Tông chủ đạo xanh tre (`bamboo`), điểm nhấn đất nung (`terracotta`), phụ trợ `lagoon`, nền kem ấm `cream` (`#f6f2ea`); kết hợp font serif `Fraunces` cho tiêu đề/giá và `Be Vietnam Pro` cho nội dung.
+- **Bộ khung giao diện dùng chung ([client/src/components/layout/](client/src/components/layout/index.js)):** `BrandMark`, `MainHeader`, `MainFooter`, `SectionHeading`, `LayeredPromoCard`, `HorizontalCarousel`, `DetailPageShell`, `DetailGallery`, `BookingAside` (kèm `MobileBookBar`), `CheckoutSteps`.
+- **Các màn hình chính ([client/src/App.jsx](client/src/App.jsx)):**
+  - **Trang chủ (`/`):** Slider banner khuyến mãi động (`/api/banners`), dải truy cập nhanh 4 dịch vụ, mục `01` Tour trọn gói lọc theo 7 vùng miền, `02` Ưu đãi giờ chót (Flash Sale), `03` Combo vé + phòng, `04` Về chúng tôi.
+  - **Tìm kiếm & Chi tiết dịch vụ:** `/tours`, `/tours/search`, `/tours/:id`, `/hotels`, `/hotels/search`, `/hotels/:id`, `/flights`, `/flights/search`, `/combos`, `/combos/search`, `/combos/:id`, `/destinations/:id`.
+  - **Đặt chỗ & Thanh toán PayOS:** `/booking`, `/booking/:type/:id`, `/payment/:orderId` hỗ trợ sinh mã QR VietQR từ PayOS, đếm ngược giữ chỗ và kiểm tra trạng thái thanh toán.
+  - **Xác thực & Tài khoản (`/account/:tab`):** `AuthModal` hỗ trợ Đăng nhập, Đăng ký (kèm chọn Tỉnh/Thành & Quận/Huyện), Google OAuth một chạm, Khôi phục mật khẩu OTP qua email (3 bước); trang tài khoản quản lý hồ sơ, đơn hàng và đổi mật khẩu.
+  - **Trợ lý AI Du lịch (`AiAssistantWidget`):** Hộp chat nổi ở góc dưới phải, kết nối `/api/v1/itineraries/chat` tư vấn lịch trình và dẫn trực tiếp tới dịch vụ phù hợp.
+  - **Cổng Quản trị (`/admin/:tab`):** Giao diện riêng kèm `AdminSidebar` gồm 10 tab: `orders`, `transactions`, `users`, `tours`, `destinations`, `hotels`, `combos`, `banners`, `topology`, `events`.
+
+---
+
+## 5. Cấu trúc thư mục dự án
+
+```text
+du_lich/
+├── client/                         # Frontend React 18 + Vite + Tailwind CSS
+│   ├── src/
+│   │   ├── components/             # layout/, home/, tour/, hotel/, transport/, combo/, auth/, itinerary/, admin/
+│   │   ├── pages/                  # HomePage, *DetailPage, SearchResultsPages, BookingPage, PaymentPage, AccountPage, AdminPage
+│   │   ├── data/                   # Dữ liệu hành chính Việt Nam (Tỉnh/Thành, Quận/Huyện)
+│   │   ├── App.jsx                 # React Router & Global Modals
+│   │   └── index.css               # Design tokens & editorial utility classes
+│   ├── Dockerfile
+│   └── tailwind.config.js
+├── services/
+│   ├── api-gateway/                # Express API Gateway, JWT/RBAC, Reverse Proxy, Swagger UI (Port 5000)
+│   ├── identity-service/           # Auth, RBAC, Google OAuth, Gmail OTP Mailer (Port 5001)
+│   ├── catalog-service/            # Tours, Hotels, Combos, Destinations, Restaurants, Banners (Port 5002)
+│   ├── itinerary-service/          # AI Gemini Planner, Circuit Breaker, Redis Cache (Port 5003)
+│   ├── booking-service/            # Checkout, Redis Distributed Lock, E-Ticket Mailer (Port 5004)
+│   ├── payment-service/            # PayOS VietQR, Webhook Verification, Event Bus (Port 5005)
+│   └── shared/                     # Redis client, EventBus, CircuitBreaker, Shared Gmail OAuth2 Mailer
+├── database/
+│   ├── postgres/                   # SQL DDL & cấu hình pgAdmin servers.json
+│   ├── mongo/                      # Init script & JSON schemas cho Catalog / Itinerary
+│   └── seed.js
+├── docs/                           # Tài liệu thiết kế, OpenAPI 3.0, sơ đồ UML & Design System
+├── tests/                          # SOA Integration Test & Docker Smoke Test scripts
+├── docker-compose.yml              # Cấu hình chạy 14 containers
+└── package.json
+```
+
+---
+
+## 6. Cài đặt, biến môi trường & khởi chạy
+
+### Biến môi trường (`.env`)
+Tạo file `.env` ở thư mục gốc khi cần kích hoạt đầy đủ tính năng bảo mật, Gmail OTP, Google OAuth, Gemini AI và thanh toán PayOS:
+
+```env
+JWT_SECRET=...
+
+# Gmail OAuth2 (gửi mã OTP đặt lại mật khẩu & vé điện tử)
+EMAIL_USER=...
+CLIENT_ID=...
+CLIENT_SECRET=...
+REDIRECT_URI=...
+REFRESH_TOKEN=...
+
+# Google Gemini AI (Trợ lý lịch trình thông minh)
+GEMINI_API_KEY=...
+
+# PayOS (Tạo liên kết & QR thanh toán VietQR)
+PAYOS_CLIENT_ID=...
+PAYOS_API_KEY=...
+PAYOS_CHECKSUM_KEY=...
+```
+
+### Khởi chạy phát triển cục bộ (Hybrid / In-Memory Fallback)
+
 ```bash
+# 1. Cài đặt dependencies cho cả root (backend) và client (frontend)
+npm run install:all
+
+# 2. Chạy đồng thời API Gateway (5000) và Vite Client (5173)
 npm run dev
 ```
 
-- 🖥️ **Giao diện Web (ReactJS + Tailwind CSS)**: [http://localhost:5173](http://localhost:5173)
-  - Thanh trên cùng cho phép chuyển đổi tức thì giữa 3 Actor:
-    - 👤 **Khách hàng (Consumer)**: Tìm kiếm tour, trải nghiệm Sinh lịch trình tự động, quét mã VietQR.
-    - 🏢 **Đối tác (Service Provider)**: Đăng tải Khách sạn / Nhà hàng mới vào Catalog DB.
-    - 🛡️ **Quản trị viên (Admin & SOA Monitor)**: Xem sơ đồ 5 Microservices, xem nhật ký thời gian thực các event Redis Pub/Sub, quản lý Đơn hàng & Users RBAC.
-- 📖 **Swagger / OpenAPI Contract UI**: [http://localhost:5000/api-docs](http://localhost:5000/api-docs)
-- ⚙️ **API Gateway**: [http://localhost:5000](http://localhost:5000)
-- 🔍 **Topology Kiểm tra Microservices**: [http://localhost:5000/api/v1/system/topology](http://localhost:5000/api/v1/system/topology)
+Các lệnh hữu ích khác trong `package.json`:
+- `npm run server` / `npm run gateway`: Chỉ chạy API Gateway (tích hợp sẵn 5 services in-process fallback).
+- `npm run client`: Chỉ chạy Vite dev server cho `client/`.
+- `npm run build`: Build production bundle cho frontend (`client/dist`).
+
+**Địa chỉ truy cập khi chạy local:**
+- Giao diện Web: `http://localhost:5173`
+- API Gateway: `http://localhost:5000`
+- Swagger / OpenAPI UI: `http://localhost:5000/api-docs`
+- Topology hệ thống: `http://localhost:5000/api/v1/system/topology`
 
 ---
 
-## 5. TRIỂN KHAI VỚI DOCKER & DOCKER COMPOSE (10 CONTAINERS)
+## 7. Triển khai Docker Compose (14 Containers) & Database Viewers
 
-Hệ thống được đóng gói hoàn chỉnh bằng Docker với **10 containers độc lập** kết nối qua mạng `dulich-network`:
+Hệ thống được cấu hình đầy đủ trong [docker-compose.yml](docker-compose.yml) với **14 containers** trên mạng `dulich-network`:
 
-### 📦 Danh sách 10 Containers:
-1. `dulich_postgres` (PostgreSQL 16) - CSDL quan hệ cho Identity, Booking, Payment.
-2. `dulich_mongodb` (MongoDB 7) - CSDL tài liệu cho Catalog, Itinerary.
-3. `dulich_redis` (Redis 7) - Message Broker cho Redis Pub/Sub Event Bus.
-4. `dulich_identity_service` (Node.js 20 Alpine) - Port 5001.
-5. `dulich_catalog_service` (Node.js 20 Alpine) - Port 5002.
-6. `dulich_itinerary_service` (Node.js 20 Alpine) - Port 5003.
-7. `dulich_booking_service` (Node.js 20 Alpine) - Port 5004.
-8. `dulich_payment_service` (Node.js 20 Alpine) - Port 5005.
-9. `dulich_api_gateway` (Node.js 20 Alpine) - Port 5000 (Swagger UI + Reverse Proxy).
-10. `dulich_frontend` (Nginx Alpine) - Port 80 & 5173 (ReactJS Client).
-
-### 🚀 Lệnh khởi chạy Docker toàn bộ hệ thống:
 ```bash
-# Build và chạy ngầm toàn bộ 10 containers
+# Build và khởi chạy toàn bộ 14 containers
 docker compose up --build -d
 
-# Xem log các container
+# Theo dõi log
 docker compose logs -f
 
-# Dừng hệ thống
+# Dừng và gỡ containers
 docker compose down
 ```
 
-Truy cập:
-- Frontend: [http://localhost](http://localhost) hoặc [http://localhost:5173](http://localhost:5173)
-- API Gateway & Swagger UI: [http://localhost:5000/api-docs](http://localhost:5000/api-docs)
-- Giám sát Microservices Topology: [http://localhost:5000/api/v1/system/topology](http://localhost:5000/api/v1/system/topology)
+### Danh sách 14 Containers
+
+| Nhóm | Container | Service / Image | Cổng Host |
+|---|---|---|:---:|
+| **Database & Broker** | `dulich_postgres` | PostgreSQL 16 Alpine (`identity_db`, `booking_db`, `payment_db`) | `5432` |
+| | `dulich_mongodb` | MongoDB 7 Jammy (`catalog_db`, `itinerary_db`) | `27017` |
+| | `dulich_redis` | Redis 7 Alpine (Pub/Sub, Cache, Distributed Lock) | `6379` |
+| **Microservices** | `dulich_identity_service` | Identity Service | `5001` |
+| | `dulich_catalog_service` | Catalog Service | `5002` |
+| | `dulich_itinerary_service` | Itinerary Service | `5003` |
+| | `dulich_booking_service` | Booking Service | `5004` |
+| | `dulich_payment_service` | Payment Service | `5005` |
+| **Gateway & Web** | `dulich_api_gateway` | API Gateway + Swagger UI | `5000` |
+| | `dulich_frontend` | React Production Bundle (Nginx) | `80`, `5173` |
+| **DB Viewers** | `dulich_pgadmin` | pgAdmin 4 | `5050` |
+| | `dulich_mongo_express` | Mongo Express | `8081` |
+| | `dulich_redis_commander` | Redis Commander | `8082` |
+| | `dulich_adminer` | Adminer | `8083` |
+
+### Truy cập Database Viewers (trong Docker Compose)
+
+| Công cụ | URL | Thông tin truy cập mặc định |
+|---|---|---|
+| **pgAdmin 4** | `http://localhost:5050` | Email: `admin@dulich.vn` · Password: `admin` *(đã mount `database/postgres/servers.json`)* |
+| **Mongo Express** | `http://localhost:8081` | Mở trực tiếp *(tắt Basic Auth)* |
+| **Redis Commander** | `http://localhost:8082` | Mở trực tiếp *(tự kết nối `redis:6379`)* |
+| **Adminer** | `http://localhost:8083` | System: PostgreSQL · Server: `postgres` · User: `postgres` · Password: `password123` |
 
 ---
 
-## 6. GIAO DIỆN QUẢN LÝ CƠ SỞ DỮ LIỆU (DATABASE VIEWERS)
+## 8. Kiểm thử & Tài liệu chi tiết
 
-Hệ thống tích hợp sẵn **4 công cụ Web GUI trực quan** để theo dõi và quản lý dữ liệu Database-per-service:
+### Kiểm thử tích hợp & Smoke Test
+```bash
+# Chạy kiểm thử tích hợp SOA (tests/soa-integration.test.js)
+npm test
+```
+Ngoài ra dự án có sẵn script kiểm tra Docker container:
+- Windows PowerShell: `tests/docker-smoke-test.ps1`
+- Linux/macOS Bash: `tests/docker-smoke-test.sh`
 
-| Công cụ Viewer | Cổng Port | Mục đích sử dụng | Thông tin đăng nhập |
-|---|:---:|---|---|
-| **pgAdmin 4** | [http://localhost:5050](http://localhost:5050) | Quản lý PostgreSQL (`identity_db`, `booking_db`, `payment_db`), xem ERD, tables, chạy SQL queries | **Email:** `admin@dulich.vn`<br/>**Password:** `admin`<br/>*(Đã cấu hình sẵn server connection)* |
-| **Mongo Express** | [http://localhost:8081](http://localhost:8081) | Quản lý MongoDB (`catalog_db`, `itinerary_db`), xem collections, documents JSON, reviews, mảng hình ảnh | Mở trực tiếp *(No Auth)* |
-| **Redis Commander** | [http://localhost:8082](http://localhost:8082) | Quản lý Redis, theo dõi keys, xem dữ liệu Pub/Sub Event Bus | Mở trực tiếp *(Tự động kết nối)* |
-| **Adminer** | [http://localhost:8083](http://localhost:8083) | Công cụ Web GUI siêu nhẹ cho PostgreSQL | **System:** PostgreSQL<br/>**Server:** `postgres`<br/>**Username:** `postgres`<br/>**Password:** `password123` |
-
-
+### Tài liệu tham khảo trong `docs/`
+- Báo cáo kiến trúc tổng quan: [docs/architecture-report.md](docs/architecture-report.md)
+- Tổng quan hiện trạng dự án: [docs/project-status-summary.md](docs/project-status-summary.md)
+- Thiết kế CSDL chi tiết: [docs/database-design.md](docs/database-design.md)
+- Quy chuẩn giao diện BambooTravel: [docs/design-system.md](docs/design-system.md)
+- Đặc tả OpenAPI 3.0: [docs/openapi-specification.json](docs/openapi-specification.json)
+- Sơ đồ Sequence & Use Case: [docs/sequence-diagram.md](docs/sequence-diagram.md) · [docs/use-case-diagram.md](docs/use-case-diagram.md)

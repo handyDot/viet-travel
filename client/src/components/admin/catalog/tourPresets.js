@@ -64,6 +64,7 @@ export function createEmptyTourForm() {
     ],
     featured: true,
     isActive: true,
+    isFlashSale: false,
   };
 }
 
@@ -89,5 +90,6 @@ export function normalizeTourForEdit(tour) {
     highlights: Array.isArray(cloned.highlights) ? cloned.highlights : [],
     featured: cloned.featured !== false,
     isActive: cloned.isActive !== false,
+    isFlashSale: Boolean(cloned.isFlashSale),
   };
 }

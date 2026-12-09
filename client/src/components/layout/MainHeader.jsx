@@ -3,7 +3,6 @@ import {
   ArrowRight,
   BadgeCheck,
   Briefcase,
-  ChevronDown,
   Compass,
   Flame,
   Hotel,
@@ -288,21 +287,17 @@ export default function MainHeader({
                   onClick={() => setShowAccountMenu((v) => !v)}
                   aria-expanded={showAccountMenu}
                   aria-haspopup="menu"
-                  className={`inline-flex items-center gap-2 rounded-full border py-1 pl-1 pr-2.5 text-sm transition-colors ${
+                  aria-label="Menu tài khoản"
+                  title="Tài khoản"
+                  className={`inline-flex h-9 w-9 items-center justify-center rounded-full border p-0.5 transition-colors ${
                     showAccountMenu
-                      ? "border-slate-900 bg-white"
-                      : "border-slate-300/80 bg-white/70 hover:border-slate-500"
+                      ? "border-slate-900 bg-white ring-2 ring-bamboo-700/20"
+                      : "border-slate-300/80 bg-white/80 hover:border-bamboo-700"
                   }`}
                 >
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-bamboo-800 font-display text-sm text-cream">
+                  <span className="flex h-full w-full items-center justify-center rounded-full bg-bamboo-800 font-display text-sm text-cream">
                     {initialOf(currentUser)}
                   </span>
-                  <span className="hidden max-w-[120px] truncate font-medium text-slate-800 sm:inline">
-                    {currentUser.fullName}
-                  </span>
-                  <ChevronDown
-                    className={`h-4 w-4 text-slate-500 transition-transform ${showAccountMenu ? "rotate-180" : ""}`}
-                  />
                 </button>
 
                 {showAccountMenu && (

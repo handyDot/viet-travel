@@ -20,7 +20,6 @@ export const pool = new Pool({
 export const roles = [
   { id: 1, code: 'ADMIN', name: 'Quản trị viên', description: 'Toàn quyền quản trị hệ thống' },
   { id: 2, code: 'CONSUMER', name: 'Khách hàng', description: 'Đặt tour, xem lịch trình' },
-  { id: 3, code: 'PROVIDER', name: 'Nhà cung cấp', description: 'Quản lý khách sạn, nhà hàng' },
 ];
 
 export const users = [
@@ -33,16 +32,6 @@ export const users = [
     phone: '0901112222',
     isActive: true,
     createdAt: '2026-01-01T00:00:00Z',
-  },
-  {
-    id: 'b0000000-0000-0000-0000-000000000001',
-    fullName: 'Lê Văn Đối Tác (Marriott Danang)',
-    email: 'provider@danang.vn',
-    password: 'provider',
-    role: 'PROVIDER',
-    phone: '0903334444',
-    isActive: true,
-    createdAt: '2026-02-15T00:00:00Z',
   },
   {
     id: 'c0000000-0000-0000-0000-000000000001',

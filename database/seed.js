@@ -5,8 +5,8 @@
 
 export const seedData = {
   identity: {
-    usersCount: 3,
-    roles: ['ADMIN', 'CONSUMER', 'PROVIDER'],
+    usersCount: 2,
+    roles: ['ADMIN', 'CONSUMER'],
     permissionsCount: 6
   },
   catalog: {

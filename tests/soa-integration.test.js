@@ -856,6 +856,99 @@ async function runTests() {
       });
     });
 
+    // --- TEST 19: CATALOG SERVICE - FLIGHTS, DYNAMIC PRICING & ADMIN CRUD ---
+    await testCase('19. Catalog Service: Danh mục Chuyến bay, công thức giá động & CRUD Admin', async () => {
+      const airportsRes = await request('GET', '/catalog/flights/airports');
+      if (airportsRes.status !== 200 || !Array.isArray(airportsRes.data.airports) || airportsRes.data.airports.length !== 9) {
+        throw new Error(`Kỳ vọng 9 sân bay, nhận được: ${JSON.stringify(airportsRes.data)}`);
+      }
+
+      const isoPlusDays = (days) => {
+        const d = new Date(Date.now() + days * 86400000);
+        return d.toISOString().split('T')[0];
+      };
+      const nearDate = isoPlusDays(2);
+      const farDate = isoPlusDays(40);
+
+      const farRes = await request(
+        'GET',
+        `/catalog/flights?origin=${encodeURIComponent('TP HCM (SGN)')}&destination=${encodeURIComponent('Hà Nội (HAN)')}&departDate=${farDate}&adults=2&children=1&infants=1`,
+      );
+      const nearRes = await request(
+        'GET',
+        `/catalog/flights?origin=SGN&destination=HAN&departDate=${nearDate}`,
+      );
+
+      if (farRes.status !== 200 || !Array.isArray(farRes.data.data) || farRes.data.data.length < 4) {
+        throw new Error(`Không lấy được chuyến bay SGN->HAN: ${JSON.stringify(farRes.data)}`);
+      }
+      if (nearRes.status !== 200 || nearRes.data.data.length !== farRes.data.data.length) {
+        throw new Error('Số lượng chuyến bay cận ngày và xa ngày không khớp');
+      }
+
+      const farSample = farRes.data.data.find((f) => f.flightNumber) || farRes.data.data[0];
+      const nearSample = nearRes.data.data.find((f) => f.id === farSample.id);
+      if (!nearSample || nearSample.price <= farSample.price) {
+        throw new Error(`Giá cận ngày (${nearSample?.price}) phải cao hơn giá đặt sớm (${farSample?.price})`);
+      }
+
+      const expectedGroup =
+        2 * farSample.price + farSample.childUnitPrice + farSample.infantUnitPrice;
+      if (farSample.estimatedGroupTotal !== expectedGroup) {
+        throw new Error(`Tổng tiền nhóm hành khách không khớp: ${farSample.estimatedGroupTotal} !== ${expectedGroup}`);
+      }
+
+      // Kiểm tra RBAC & CRUD chuyến bay
+      const forbidCreate = await request(
+        'POST',
+        '/catalog/flights',
+        { departureAirport: 'SGN', arrivalAirport: 'DAD', departureTime: '10:00', basePrice: 1100000 },
+        { Authorization: `Bearer ${consumerToken}` },
+      );
+      if (forbidCreate.status !== 403) {
+        throw new Error(`Kỳ vọng HTTP 403 khi Consumer tạo chuyến bay, nhận: ${forbidCreate.status}`);
+      }
+
+      const adminHeaders = { Authorization: `Bearer ${adminToken}` };
+      const createRes = await request(
+        'POST',
+        '/catalog/flights',
+        {
+          departureAirport: 'SGN',
+          arrivalAirport: 'DAD',
+          airlineCode: 'VN',
+          departureTime: '10:15',
+          durationMinutes: 85,
+          basePrice: 1200000,
+        },
+        adminHeaders,
+      );
+      if (createRes.status !== 201 || !createRes.data.data?.id) {
+        throw new Error(`Admin tạo chuyến bay thất bại: ${JSON.stringify(createRes.data)}`);
+      }
+      const createdFlightId = createRes.data.data.id;
+
+      const updateRes = await request(
+        'PUT',
+        `/catalog/flights/${createdFlightId}`,
+        { basePrice: 1350000 },
+        adminHeaders,
+      );
+      if (updateRes.status !== 200 || updateRes.data.data?.basePrice !== 1350000) {
+        throw new Error(`Cập nhật chuyến bay thất bại: ${JSON.stringify(updateRes.data)}`);
+      }
+
+      const delRes = await request(
+        'DELETE',
+        `/catalog/flights/${createdFlightId}`,
+        null,
+        adminHeaders,
+      );
+      if (delRes.status !== 200 || !delRes.data.success) {
+        throw new Error(`Xóa chuyến bay thất bại: ${JSON.stringify(delRes.data)}`);
+      }
+    });
+
   } finally {
     if (server && server.close) {
       server.close();

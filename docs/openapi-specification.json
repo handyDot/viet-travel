@@ -96,7 +96,7 @@
       },
       "post": {
         "tags": ["2. Catalog Service"],
-        "summary": "Đối tác đăng ký cơ sở khách sạn mới (Provider/Admin)",
+        "summary": "Quản trị viên tạo cơ sở khách sạn mới (Admin)",
         "requestBody": {
           "required": true,
           "content": {

@@ -10,15 +10,20 @@ export default function FlashSaleSection({ onSelectTour, serverTours = [], onVie
   const [quickViewTour, setQuickViewTour] = useState(null);
 
   const flashDeals = useMemo(() => {
-    const active = (serverTours || []).filter((t) => t.isActive !== false);
-    const discounted = active
-      .filter((t) => Number(t.originalPrice) > Number(t.price))
-      .sort(
-        (a, b) =>
-          1 - Number(b.price) / Number(b.originalPrice) - (1 - Number(a.price) / Number(a.originalPrice)),
-      );
-    const source = discounted.length > 0 ? discounted : active;
-    return source.slice(0, 12).map((t) => ({
+    const activeFlashSales = (serverTours || [])
+      .filter((t) => t.isActive !== false && Boolean(t.isFlashSale))
+      .sort((a, b) => {
+        const discA =
+          Number(a.originalPrice) > Number(a.price)
+            ? 1 - Number(a.price) / Number(a.originalPrice)
+            : 0;
+        const discB =
+          Number(b.originalPrice) > Number(b.price)
+            ? 1 - Number(b.price) / Number(b.originalPrice)
+            : 0;
+        return discB - discA;
+      });
+    return activeFlashSales.slice(0, 12).map((t) => ({
       ...t,
       seatsLeft: t.availableSeats ?? 10,
       discountPct:

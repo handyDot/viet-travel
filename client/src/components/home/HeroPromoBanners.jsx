@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from "react"
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Compass, Hotel, Luggage, Plane } from "lucide-react";
 
-const SLIDE_DURATION_MS = 6500;
+const SLIDE_DURATION_MS = 5000;
 
 const SERVICE_LINKS = [
   { label: "Tour trọn gói", hint: "Khởi hành hằng tuần", path: "/tours", Icon: Compass },
@@ -19,6 +19,9 @@ export default function HeroPromoBanners({ onSelectTour }) {
   const [loading, setLoading] = useState(true);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [tabHidden, setTabHidden] = useState(() =>
+    typeof document !== "undefined" ? document.hidden : false,
+  );
   const touchStartXRef = useRef(null);
 
   useEffect(() => {
@@ -57,14 +60,20 @@ export default function HeroPromoBanners({ onSelectTour }) {
     [total],
   );
 
-  // Tự chuyển slide; tạm dừng khi hover hoặc tab bị ẩn.
+  // Tự chuyển slide mỗi 5 giây; tạm dừng khi hover hoặc tab bị ẩn.
   useEffect(() => {
-    if (total <= 1 || paused) return undefined;
+    const onVisibilityChange = () => setTabHidden(document.hidden);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, []);
+
+  useEffect(() => {
+    if (total <= 1 || paused || tabHidden) return undefined;
     const id = setTimeout(() => {
-      if (!document.hidden) go(1);
+      go(1);
     }, SLIDE_DURATION_MS);
     return () => clearTimeout(id);
-  }, [index, total, paused, go]);
+  }, [index, total, paused, tabHidden, go]);
 
   useEffect(() => {
     if (index >= total && total > 0) setIndex(0);
@@ -105,7 +114,7 @@ export default function HeroPromoBanners({ onSelectTour }) {
   };
 
   const ServiceStrip = (
-    <div className="container-page relative z-10 -mt-px">
+    <div className="container-page relative z-10 -mt-px lg:hidden">
       <div className="grid grid-cols-2 divide-slate-200 border-b border-slate-200 bg-cream md:grid-cols-4 md:divide-x">
         {SERVICE_LINKS.map(({ label, hint, path, Icon }) => (
           <button
@@ -152,7 +161,7 @@ export default function HeroPromoBanners({ onSelectTour }) {
           onMouseLeave={() => setPaused(false)}
           onTouchStart={(e) => (touchStartXRef.current = e.touches?.[0]?.clientX ?? null)}
           onTouchEnd={handleTouchEnd}
-          className="relative h-[560px] select-none overflow-hidden rounded-3xl bg-bamboo-950 lg:h-[620px]"
+          className="group/slider relative h-[560px] select-none overflow-hidden rounded-3xl bg-bamboo-950 lg:h-[620px]"
           aria-roledescription="carousel"
           aria-label="Hành trình nổi bật"
         >
@@ -182,7 +191,7 @@ export default function HeroPromoBanners({ onSelectTour }) {
           <div className="absolute inset-0 bg-gradient-to-r from-bamboo-950/60 via-transparent to-transparent" />
 
           {/* Nội dung */}
-          <div className="relative z-10 flex h-full flex-col justify-end p-6 pb-24 sm:p-10 sm:pb-28 lg:p-14 lg:pb-14">
+          <div className="relative z-10 flex h-full flex-col justify-end p-6 pb-16 sm:px-16 sm:pt-10 sm:pb-20 lg:px-20 lg:pt-14 lg:pb-20">
             <div key={current.id || index} className="rise-in max-w-3xl">
               <p className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold uppercase tracking-eyebrow text-cream/80">
                 {current.badge && <span className="text-terracotta-300">{current.badge}</span>}
@@ -231,58 +240,61 @@ export default function HeroPromoBanners({ onSelectTour }) {
             </div>
           </div>
 
-          {/* Điều khiển */}
+          {/* Mũi tên hai bên mép + chấm/viên thuốc căn giữa đáy */}
           {total > 1 && (
-            <div className="absolute bottom-6 left-6 right-6 z-20 flex items-center gap-5 sm:left-10 sm:right-10 lg:bottom-14 lg:left-auto lg:right-14 lg:w-72">
-              <span className="font-display text-sm tabular-nums text-cream">
-                {String(index + 1).padStart(2, "0")}
-                <span className="text-cream/50"> / {String(total).padStart(2, "0")}</span>
-              </span>
-              <div className="flex flex-1 gap-1.5">
-                {slides.map((b, i) => (
-                  <button
-                    key={b.id || i}
-                    type="button"
-                    onClick={() => setIndex(i)}
-                    aria-label={`Chuyển tới slide ${i + 1}`}
-                    className="relative h-[3px] flex-1 overflow-hidden rounded-full bg-cream/25"
-                  >
-                    <span
-                      className={`absolute inset-y-0 left-0 rounded-full bg-cream ${
-                        i < index ? "w-full" : i === index ? "w-full origin-left" : "w-0"
-                      }`}
-                      style={
-                        i === index && !paused
-                          ? { animation: `heroProgress ${SLIDE_DURATION_MS}ms linear both` }
-                          : undefined
-                      }
-                    />
-                  </button>
-                ))}
+            <>
+              <button
+                id="slider-prev"
+                type="button"
+                onClick={() => go(-1)}
+                aria-label="Slide trước"
+                className="hidden sm:flex absolute left-4 top-1/2 z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-cream/25 bg-bamboo-950/35 text-cream backdrop-blur-sm transition-all duration-200 sm:opacity-65 group-hover/slider:opacity-100 focus-visible:opacity-100 hover:border-cream hover:bg-cream hover:text-bamboo-950 cursor-pointer"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+
+              <button
+                id="slider-next"
+                type="button"
+                onClick={() => go(1)}
+                aria-label="Slide tiếp theo"
+                className="hidden sm:flex absolute right-4 top-1/2 z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-cream/25 bg-bamboo-950/35 text-cream backdrop-blur-sm transition-all duration-200 sm:opacity-65 group-hover/slider:opacity-100 focus-visible:opacity-100 hover:border-cream hover:bg-cream hover:text-bamboo-950 cursor-pointer"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+
+              <div
+                className="absolute inset-x-0 bottom-4 z-20 flex items-center justify-center sm:bottom-5"
+                role="tablist"
+                aria-label="Chọn slide banner"
+              >
+                <div className="flex items-center gap-1 rounded-full bg-bamboo-950/30 px-2.5 py-1 backdrop-blur-sm">
+                  {slides.map((b, i) => {
+                    const isActive = i === index;
+                    return (
+                      <button
+                        key={b.id || i}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        onClick={() => setIndex(i)}
+                        aria-label={`Chuyển tới slide ${i + 1}`}
+                        className="flex items-center justify-center py-1.5 px-1 cursor-pointer focus-visible:outline-none"
+                      >
+                        <span
+                          className={`block h-2 rounded-full transition-all duration-300 ${
+                            isActive
+                              ? "w-8 bg-cream"
+                              : "w-2 bg-cream/45 hover:bg-cream/80"
+                          }`}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <div className="flex gap-2">
-                <button
-                  id="slider-prev"
-                  type="button"
-                  onClick={() => go(-1)}
-                  aria-label="Slide trước"
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-cream/30 text-cream transition-colors hover:bg-cream hover:text-bamboo-950"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-                <button
-                  id="slider-next"
-                  type="button"
-                  onClick={() => go(1)}
-                  aria-label="Slide tiếp theo"
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-cream/30 text-cream transition-colors hover:bg-cream hover:text-bamboo-950"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
+            </>
           )}
-          <style>{`@keyframes heroProgress{from{transform:scaleX(0)}to{transform:scaleX(1)}}`}</style>
         </div>
       </div>
       {ServiceStrip}

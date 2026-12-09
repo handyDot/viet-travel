@@ -626,7 +626,9 @@ export default function AccountPage({
                               )}
                               <span className="inline-flex items-center gap-1.5">
                                 <Users className="h-4 w-4" />
-                                {firstItem?.quantity || 1} khách
+                                {firstItem?.itemType === "HOTEL"
+                                  ? `${firstItem?.quantity || 1} phòng${firstItem?.metadata?.nights ? ` · ${firstItem.metadata.nights} đêm` : ""}`
+                                  : `${firstItem?.quantity || 1} khách`}
                               </span>
                             </div>
                           </div>

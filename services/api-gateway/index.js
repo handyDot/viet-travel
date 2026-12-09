@@ -152,7 +152,7 @@ app.use('/api/auth', identityProxy);
 
 // 4.2 Catalog Service Proxy (Hotels, Destinations, Restaurants, Tours - Port 5002)
 app.use(
-  ['/api/v1/catalog', '/api/tours', '/api/combos', '/api/banners'],
+  ['/api/v1/catalog', '/api/tours', '/api/combos', '/api/banners', '/api/flights'],
   requireAdminForCatalogMutationsAndDrafts,
 );
 const catalogProxy = createReverseProxy({
@@ -198,6 +198,17 @@ const bannersProxy = createReverseProxy({
 });
 app.use('/api/banners', bannersProxy);
 
+// Direct Flights Forwarding cho Frontend & Admin
+const flightsProxy = createReverseProxy({
+  serviceId: 'catalog-service',
+  serviceName: 'Catalog Service (Flights Direct)',
+  targetUrl: process.env.CATALOG_SERVICE_URL,
+  gatewayPrefix: '/api/flights',
+  downstreamPrefix: '/flights',
+  fallbackApp: catalogApp
+});
+app.use('/api/flights', flightsProxy);
+
 // 4.3 Itinerary Service Proxy (AI Planner, Circuit Breaker, Redis Cache - Port 5003)
 const itineraryProxy = createReverseProxy({
   serviceId: 'itinerary-service',
@@ -205,7 +216,8 @@ const itineraryProxy = createReverseProxy({
   targetUrl: process.env.ITINERARY_SERVICE_URL,
   gatewayPrefix: '/api/v1/itineraries',
   downstreamPrefix: '/itineraries',
-  fallbackApp: itineraryApp
+  fallbackApp: itineraryApp,
+  timeoutMs: Number(process.env.ITINERARY_PROXY_TIMEOUT_MS || 35000),
 });
 app.use('/api/v1/itineraries', itineraryProxy);
 

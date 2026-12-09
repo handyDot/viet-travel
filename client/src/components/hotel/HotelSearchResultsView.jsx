@@ -550,7 +550,16 @@ export default function HotelSearchResultsView({
                 >
                   <Link
                     to={`/hotels/${hotel.id}`}
-                    state={{ previewData: hotel }}
+                    state={{
+                      previewData: hotel,
+                      stayParams: {
+                        checkIn: currentParams.checkIn,
+                        checkOut: currentParams.checkOut,
+                        nights: currentParams.nights,
+                        rooms: currentParams.rooms,
+                        guests: currentParams.guests,
+                      },
+                    }}
                     className="img-zoom relative block aspect-[4/3] shrink-0 overflow-hidden md:aspect-auto md:w-72 lg:w-80"
                   >
                     <img src={hotel.image} alt={hotel.name} className="h-full w-full object-cover" loading="lazy" />
@@ -613,7 +622,16 @@ export default function HotelSearchResultsView({
                       <div className="flex items-center gap-2">
                         <Link
                           to={`/hotels/${hotel.id}`}
-                          state={{ previewData: hotel }}
+                          state={{
+                            previewData: hotel,
+                            stayParams: {
+                              checkIn: currentParams.checkIn,
+                              checkOut: currentParams.checkOut,
+                              nights: currentParams.nights,
+                              rooms: currentParams.rooms,
+                              guests: currentParams.guests,
+                            },
+                          }}
                           className="rounded-full px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:text-bamboo-800"
                         >
                           Chi tiết
@@ -712,7 +730,7 @@ export default function HotelSearchResultsView({
             <div className="p-6">
               <p className="eyebrow mb-1">Hạng phòng</p>
               <h4 className="font-display text-xl text-slate-900">
-                Chọn phòng cho {currentParams.nights || 1} đêm, {adults} khách
+                Chọn phòng cho {currentParams.rooms || 1} phòng · {currentParams.nights || 1} đêm · {adults + children} khách
               </h4>
               <div className="mt-4 divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
                 {(selectedHotelDetail.roomsAvailable || []).map((room) => (
@@ -739,16 +757,23 @@ export default function HotelSearchResultsView({
                       <button
                         type="button"
                         onClick={() => {
+                          const nightsCount = Math.max(1, Number(currentParams.nights) || 1);
+                          const roomsCount = Math.max(1, Number(currentParams.rooms) || 1);
                           const hotelBooking = {
                             id: selectedHotelDetail.id,
+                            bookingType: 'hotel',
+                            roomId: room.id,
                             title: `${selectedHotelDetail.name} - ${room.name}`,
                             location: selectedHotelDetail.destination || selectedHotelDetail.city,
-                            duration: `${currentParams.nights} đêm`,
-                            price: room.price * currentParams.nights,
+                            duration: `${nightsCount} đêm`,
+                            price: room.price,
                             pricePerNight: room.price,
-                            nights: currentParams.nights,
+                            nights: nightsCount,
+                            rooms: roomsCount,
+                            guestsCount: adults + children,
                             roomName: room.name,
                             rating: selectedHotelDetail.rating,
+                            availableSeats: selectedHotelDetail.availableRooms || 10,
                             image: selectedHotelDetail.image,
                             transport: 'Tự túc phương tiện',
                             checkInDate: currentParams.checkIn,

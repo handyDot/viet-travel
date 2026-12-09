@@ -31,7 +31,7 @@ export default function AllInclusiveToursSection({ onSelectTour, serverTours = [
   const sourceTours = useMemo(
     () =>
       (serverTours || [])
-        .filter((t) => t.isActive !== false)
+        .filter((t) => t.isActive !== false && !t.isFlashSale)
         .map((t) => ({
           ...t,
           tag: t.tier || t.tag || "Tiêu chuẩn",

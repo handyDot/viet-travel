@@ -1,7 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
 
 const DEFAULT_MODEL = process.env.GEMINI_MODEL || 'gemini-4-hydrogen';
-const FALLBACK_MODEL = 'gemini-3.5-flash-lite';
+const FAST_CHAT_MODEL = process.env.GEMINI_CHAT_MODEL || 'gemini-3.5-flash-lite';
 const AI_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS || 15000);
 
 let geminiClient = null;
@@ -31,14 +31,16 @@ function withTimeout(promise, ms, label = 'Gemini API') {
   });
 }
 
-async function runStructuredInteraction({ systemInstruction, input, schema }) {
+async function runStructuredInteraction({
+  systemInstruction,
+  input,
+  schema,
+  models = [FAST_CHAT_MODEL, DEFAULT_MODEL],
+}) {
   const ai = getGeminiClient();
   if (!ai) return null;
 
-  const modelsToTry =
-    DEFAULT_MODEL === FALLBACK_MODEL
-      ? [DEFAULT_MODEL]
-      : [DEFAULT_MODEL, FALLBACK_MODEL];
+  const modelsToTry = Array.from(new Set(models.filter(Boolean)));
 
   let lastError = null;
   for (const model of modelsToTry) {
@@ -213,6 +215,7 @@ export async function generateAiItineraryPlan({
       systemInstruction,
       input,
       schema,
+      models: [DEFAULT_MODEL, FAST_CHAT_MODEL],
     });
     if (!result?.data?.days?.length) return null;
     return {
@@ -364,6 +367,7 @@ export async function chatWithTravelAssistant({ message, history = [] }) {
       systemInstruction,
       input,
       schema,
+      models: [FAST_CHAT_MODEL, DEFAULT_MODEL],
     });
 
     const data = result?.data || {};

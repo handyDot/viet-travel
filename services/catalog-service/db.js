@@ -17,6 +17,7 @@ const SEED_COLLECTIONS = [
   ['tours', stores.tours],
   ['combos', stores.combos],
   ['banners', stores.banners],
+  ['flights', stores.flights],
 ];
 
 async function seedMongoCollections() {
@@ -30,8 +31,19 @@ async function seedMongoCollections() {
         }
       }
     }
+    const toursColl = mongoDb.collection('tours');
+    for (const item of stores.tours) {
+      await toursColl.updateOne(
+        { id: item.id, isFlashSale: { $exists: false } },
+        { $set: { isFlashSale: Boolean(item.isFlashSale) } },
+      );
+    }
+    await toursColl.updateMany(
+      { isFlashSale: { $exists: false } },
+      { $set: { isFlashSale: false } },
+    );
     console.log(
-      `[Catalog Service] Đã đồng bộ đầy đủ dữ liệu CSDL MongoDB (Hotels: ${stores.hotels.length}, Destinations: ${stores.destinations.length}, Tours: ${stores.tours.length}, Combos: ${stores.combos.length}, Banners: ${stores.banners.length})!`,
+      `[Catalog Service] Đã đồng bộ đầy đủ dữ liệu CSDL MongoDB (Hotels: ${stores.hotels.length}, Destinations: ${stores.destinations.length}, Tours: ${stores.tours.length}, Combos: ${stores.combos.length}, Banners: ${stores.banners.length}, Flights: ${stores.flights.length})!`,
     );
   } catch (seedErr) {
     console.warn('[Catalog Service] Seed MongoDB error:', seedErr.message);

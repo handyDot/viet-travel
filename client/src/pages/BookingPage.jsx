@@ -38,21 +38,55 @@ const CATALOG_FETCHERS = {
   combo: (id) => `/api/v1/catalog/combos/${encodeURIComponent(id)}`,
 };
 
+function addDaysToIso(iso, days = 1) {
+  const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const base = m
+    ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])))
+    : new Date();
+  base.setUTCDate(base.getUTCDate() + days);
+  return base.toISOString().split("T")[0];
+}
+
+function calcNightsBetween(checkInIso, checkOutIso) {
+  const m1 = String(checkInIso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const m2 = String(checkOutIso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m1 || !m2) return 1;
+  const t1 = Date.UTC(Number(m1[1]), Number(m1[2]) - 1, Number(m1[3]));
+  const t2 = Date.UTC(Number(m2[1]), Number(m2[2]) - 1, Number(m2[3]));
+  const diff = Math.round((t2 - t1) / 86400000);
+  return diff > 0 ? diff : 1;
+}
+
 function normalizeCatalogItem(raw, type) {
   if (!raw) return null;
   if (type === "hotel") {
+    const perNight = Number(raw.pricePerNight ?? raw.price) || 0;
+    const roomsCount = Math.max(1, Number(raw.rooms) || 1);
+    const nightsCount = Math.max(1, Number(raw.nights) || 1);
     return {
       id: raw.id,
       bookingType: "hotel",
-      title: raw.roomName ? `${raw.name} - ${raw.roomName}` : `Kỳ nghỉ tại ${raw.name}`,
+      roomId: raw.roomId || "",
+      roomName: raw.roomName || "",
+      title:
+        raw.title ||
+        (raw.roomName
+          ? `${raw.name} - ${raw.roomName}`
+          : `Kỳ nghỉ tại ${raw.name}`),
       category: "Khách sạn & Resort",
-      location: raw.city || raw.destination || "Việt Nam",
-      duration: raw.duration || "1 đêm",
-      price: Number(raw.pricePerNight ?? raw.price) || 0,
+      location: raw.city || raw.destination || raw.location || "Việt Nam",
+      duration: `${nightsCount} đêm`,
+      price: perNight,
+      pricePerNight: perNight,
+      nights: nightsCount,
+      rooms: roomsCount,
+      guestsCount: Math.max(1, Number(raw.guestsCount) || 2),
       availableSeats: raw.availableRooms ?? raw.availableSeats ?? 10,
       image: raw.image || (Array.isArray(raw.images) && raw.images[0]) || "",
       highlights: Array.isArray(raw.amenities) ? raw.amenities.slice(0, 4) : [],
       selectedDepartureDate: raw.selectedDepartureDate,
+      checkInDate: raw.checkInDate || "",
+      checkOutDate: raw.checkOutDate || "",
     };
   }
   return {
@@ -92,15 +126,23 @@ export default function BookingPage({
   const [loadingItem, setLoadingItem] = useState(!stateItem && Boolean(type && id));
   const [loadError, setLoadError] = useState("");
 
+  const defaultStartDate =
+    stateItem?.selectedDepartureDate ||
+    stateItem?.checkInDate ||
+    new Date(Date.now() + 7 * 86400000).toISOString().split("T")[0];
+  const defaultEndDate =
+    stateItem?.checkOutDate && stateItem.checkOutDate > defaultStartDate
+      ? stateItem.checkOutDate
+      : addDaysToIso(defaultStartDate, stateItem?.nights || 1);
+
   const [formData, setFormData] = useState({
     customerName: currentUser?.fullName || "",
     customerPhone: currentUser?.phone || "",
     customerEmail: currentUser?.email || "",
-    bookingDate:
-      stateItem?.selectedDepartureDate ||
-      stateItem?.checkInDate ||
-      new Date(Date.now() + 7 * 86400000).toISOString().split("T")[0],
-    guests: 2,
+    bookingDate: defaultStartDate,
+    checkOutDate: defaultEndDate,
+    rooms: Math.max(1, Number(stateItem?.rooms) || 1),
+    guests: Math.max(1, Number(stateItem?.guestsCount) || 2),
     notes: "",
   });
 
@@ -122,7 +164,23 @@ export default function BookingPage({
 
   useEffect(() => {
     if (stateItem) {
-      setItem(normalizeCatalogItem(stateItem, resolvedType));
+      const normalized = normalizeCatalogItem(stateItem, resolvedType);
+      setItem(normalized);
+      const nextCheckIn =
+        stateItem.selectedDepartureDate ||
+        stateItem.checkInDate ||
+        new Date(Date.now() + 7 * 86400000).toISOString().split("T")[0];
+      const nextCheckOut =
+        stateItem.checkOutDate && stateItem.checkOutDate > nextCheckIn
+          ? stateItem.checkOutDate
+          : addDaysToIso(nextCheckIn, normalized?.nights || 1);
+      setFormData((prev) => ({
+        ...prev,
+        bookingDate: nextCheckIn,
+        checkOutDate: nextCheckOut,
+        rooms: Math.max(1, Number(stateItem.rooms) || 1),
+        guests: Math.max(1, Number(stateItem.guestsCount) || prev.guests || 2),
+      }));
       setLoadingItem(false);
       setLoadError("");
       return undefined;
@@ -173,18 +231,62 @@ export default function BookingPage({
     };
   }, [type, id, stateItem, resolvedType]);
 
+  const isHotel = resolvedType === "hotel";
   const maxGuests = item?.availableSeats || 20;
-  const totalPrice = (Number(item?.price) || 0) * formData.guests;
+  const unitPrice = Number(
+    isHotel ? (item?.pricePerNight ?? item?.price) : item?.price,
+  ) || 0;
+  const resolvedCheckOutDate =
+    formData.checkOutDate && formData.checkOutDate > formData.bookingDate
+      ? formData.checkOutDate
+      : addDaysToIso(formData.bookingDate, item?.nights || 1);
+  const stayNights = isHotel
+    ? calcNightsBetween(formData.bookingDate, resolvedCheckOutDate)
+    : 1;
+  const roomsCount = isHotel
+    ? Math.max(1, Math.min(maxGuests, Number(formData.rooms) || 1))
+    : 1;
+  const totalPrice = isHotel
+    ? unitPrice * roomsCount * stayNights
+    : unitPrice * formData.guests;
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]:
-        name === "guests"
-          ? Math.max(1, Math.min(maxGuests, Number(value) || 1))
-          : value,
-    }));
+    setFormData((prev) => {
+      if (name === "bookingDate") {
+        const shouldShiftOut = !prev.checkOutDate || value >= prev.checkOutDate;
+        return {
+          ...prev,
+          bookingDate: value,
+          checkOutDate: shouldShiftOut
+            ? addDaysToIso(value, item?.nights || 1)
+            : prev.checkOutDate,
+        };
+      }
+      if (name === "checkOutDate") {
+        return {
+          ...prev,
+          checkOutDate:
+            value > prev.bookingDate
+              ? value
+              : addDaysToIso(prev.bookingDate, 1),
+        };
+      }
+      if (name === "rooms") {
+        return {
+          ...prev,
+          rooms: Math.max(1, Math.min(maxGuests, Number(value) || 1)),
+        };
+      }
+      if (name === "guests") {
+        const guestCap = isHotel ? Math.max(20, roomsCount * 6) : maxGuests;
+        return {
+          ...prev,
+          guests: Math.max(1, Math.min(guestCap, Number(value) || 1)),
+        };
+      }
+      return { ...prev, [name]: value };
+    });
   };
 
   const authToken = (() => {
@@ -219,7 +321,13 @@ export default function BookingPage({
 
     try {
       const normalizedItemType = String(resolvedType || "tour").toUpperCase();
-      const unitPrice = Number(item.price) || 0;
+      const checkoutUnitPrice = isHotel ? unitPrice * stayNights : unitPrice;
+      const checkoutQuantity = isHotel ? roomsCount : formData.guests;
+      const checkoutItemId = isHotel
+        ? item.roomId
+          ? `${item.id || "hotel_default"}_${item.roomId}`
+          : String(item.id || "hotel_default")
+        : String(item.id || `${normalizedItemType.toLowerCase()}_default`);
       const response = await fetch("/api/v1/bookings/checkout", {
         method: "POST",
         headers: {
@@ -234,16 +342,27 @@ export default function BookingPage({
           items: [
             {
               itemType: normalizedItemType,
-              itemId: String(item.id || `${normalizedItemType.toLowerCase()}_default`),
+              itemId: checkoutItemId,
               itemName: item.title,
-              unitPrice,
-              quantity: formData.guests,
-              subtotal: unitPrice * formData.guests,
+              unitPrice: checkoutUnitPrice,
+              quantity: checkoutQuantity,
+              subtotal: checkoutUnitPrice * checkoutQuantity,
               checkInDate: formData.bookingDate,
-              metadata: {
-                location: item.location,
-                duration: item.duration,
-              },
+              metadata: isHotel
+                ? {
+                    location: item.location,
+                    duration: `${stayNights} đêm`,
+                    nights: stayNights,
+                    rooms: roomsCount,
+                    guests: formData.guests,
+                    checkInDate: formData.bookingDate,
+                    checkOutDate: resolvedCheckOutDate,
+                    roomName: item.roomName || undefined,
+                  }
+                : {
+                    location: item.location,
+                    duration: item.duration,
+                  },
             },
           ],
         }),
@@ -397,9 +516,14 @@ export default function BookingPage({
                 </section>
 
                 <section className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8">
-                  <h2 className="font-display text-2xl text-slate-900">Chi tiết chuyến đi</h2>
+                  <h2 className="font-display text-2xl text-slate-900">
+                    {isHotel ? "Thông tin nhận & trả phòng" : "Chi tiết chuyến đi"}
+                  </h2>
                   <div className="mt-6 grid gap-6 sm:grid-cols-2">
-                    <Field label="Ngày khởi hành / nhận dịch vụ" Icon={Calendar}>
+                    <Field
+                      label={isHotel ? "Ngày nhận phòng" : "Ngày khởi hành / nhận dịch vụ"}
+                      Icon={Calendar}
+                    >
                       <input
                         type="date"
                         name="bookingDate"
@@ -410,8 +534,72 @@ export default function BookingPage({
                       />
                     </Field>
 
+                    {isHotel && (
+                      <Field label="Ngày trả phòng" Icon={Calendar}>
+                        <input
+                          type="date"
+                          name="checkOutDate"
+                          required
+                          min={addDaysToIso(formData.bookingDate, 1)}
+                          value={resolvedCheckOutDate}
+                          onChange={handleChange}
+                          className={inputClass}
+                        />
+                      </Field>
+                    )}
+
+                    {isHotel && (
+                      <div>
+                        <span className="mb-1.5 block text-xs text-slate-600">
+                          Số phòng (còn {maxGuests} phòng)
+                        </span>
+                        <div className="inline-flex items-center rounded-full border border-slate-300 bg-white p-1">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFormData((p) => ({
+                                ...p,
+                                rooms: Math.max(1, (Number(p.rooms) || 1) - 1),
+                              }))
+                            }
+                            disabled={roomsCount <= 1}
+                            className="flex h-9 w-9 items-center justify-center rounded-full text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-40"
+                            aria-label="Bớt một phòng"
+                          >
+                            <Minus className="h-4 w-4" />
+                          </button>
+                          <input
+                            type="number"
+                            name="rooms"
+                            min="1"
+                            max={maxGuests}
+                            value={roomsCount}
+                            onChange={handleChange}
+                            aria-label="Số phòng"
+                            className="w-14 border-0 bg-transparent text-center font-display text-xl text-slate-900 focus:outline-none focus:ring-0 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFormData((p) => ({
+                                ...p,
+                                rooms: Math.min(maxGuests, (Number(p.rooms) || 1) + 1),
+                              }))
+                            }
+                            disabled={roomsCount >= maxGuests}
+                            className="flex h-9 w-9 items-center justify-center rounded-full text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-40"
+                            aria-label="Thêm một phòng"
+                          >
+                            <Plus className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
                     <div>
-                      <span className="mb-1.5 block text-xs text-slate-600">Số khách (tối đa {maxGuests})</span>
+                      <span className="mb-1.5 block text-xs text-slate-600">
+                        {isHotel ? "Số khách lưu trú" : `Số khách (tối đa ${maxGuests})`}
+                      </span>
                       <div className="inline-flex items-center rounded-full border border-slate-300 bg-white p-1">
                         <button
                           type="button"
@@ -426,7 +614,7 @@ export default function BookingPage({
                           type="number"
                           name="guests"
                           min="1"
-                          max={maxGuests}
+                          max={isHotel ? Math.max(20, roomsCount * 6) : maxGuests}
                           value={formData.guests}
                           onChange={handleChange}
                           aria-label="Số khách"
@@ -434,8 +622,18 @@ export default function BookingPage({
                         />
                         <button
                           type="button"
-                          onClick={() => setFormData((p) => ({ ...p, guests: Math.min(maxGuests, p.guests + 1) }))}
-                          disabled={formData.guests >= maxGuests}
+                          onClick={() =>
+                            setFormData((p) => ({
+                              ...p,
+                              guests: Math.min(
+                                isHotel ? Math.max(20, roomsCount * 6) : maxGuests,
+                                p.guests + 1,
+                              ),
+                            }))
+                          }
+                          disabled={
+                            formData.guests >= (isHotel ? Math.max(20, roomsCount * 6) : maxGuests)
+                          }
                           className="flex h-9 w-9 items-center justify-center rounded-full text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-40"
                           aria-label="Thêm một khách"
                         >
@@ -477,7 +675,7 @@ export default function BookingPage({
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5" />
-                        {item.duration}
+                        {isHotel ? `${stayNights} đêm · ${roomsCount} phòng` : item.duration}
                       </span>
                     </div>
 
@@ -494,17 +692,38 @@ export default function BookingPage({
 
                     <dl className="mt-6 space-y-2.5 border-t border-slate-200 pt-5 text-sm">
                       <div className="flex justify-between text-slate-600">
-                        <dt>Đơn giá</dt>
-                        <dd className="tabular-nums text-slate-900">{formatPriceVND(item.price)}</dd>
+                        <dt>{isHotel ? "Giá mỗi đêm" : "Đơn giá"}</dt>
+                        <dd className="tabular-nums text-slate-900">{formatPriceVND(unitPrice)}</dd>
                       </div>
-                      <div className="flex justify-between text-slate-600">
-                        <dt>Số khách</dt>
-                        <dd className="text-slate-900">× {formData.guests}</dd>
-                      </div>
-                      <div className="flex justify-between text-slate-600">
-                        <dt>Ngày</dt>
-                        <dd className="text-slate-900">{formatDateDisplay(formData.bookingDate)}</dd>
-                      </div>
+                      {isHotel ? (
+                        <>
+                          <div className="flex justify-between text-slate-600">
+                            <dt>Số phòng</dt>
+                            <dd className="text-slate-900">× {roomsCount} phòng</dd>
+                          </div>
+                          <div className="flex justify-between text-slate-600">
+                            <dt>Số đêm</dt>
+                            <dd className="text-slate-900">× {stayNights} đêm</dd>
+                          </div>
+                          <div className="flex justify-between text-slate-600">
+                            <dt>Nhận – Trả phòng</dt>
+                            <dd className="text-slate-900">
+                              {formatDateDisplay(formData.bookingDate)} → {formatDateDisplay(resolvedCheckOutDate)}
+                            </dd>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="flex justify-between text-slate-600">
+                            <dt>Số khách</dt>
+                            <dd className="text-slate-900">× {formData.guests}</dd>
+                          </div>
+                          <div className="flex justify-between text-slate-600">
+                            <dt>Ngày</dt>
+                            <dd className="text-slate-900">{formatDateDisplay(formData.bookingDate)}</dd>
+                          </div>
+                        </>
+                      )}
                       <div className="flex items-baseline justify-between border-t border-slate-200 pt-4">
                         <dt className="font-medium text-slate-900">Tổng cộng</dt>
                         <dd className="font-display text-3xl text-slate-900">{formatPriceVND(totalPrice)}</dd>

@@ -68,22 +68,36 @@ export default function HotelDetailPage({ onBookHotel }) {
           ]
         : [];
 
+  const stayParams = location.state?.stayParams || null;
+  const initialNights = Math.max(1, Number(stayParams?.nights) || 1);
+  const initialRooms = Math.max(1, Number(stayParams?.rooms) || 1);
+  const initialGuests = Math.max(
+    1,
+    Number(stayParams?.guests?.adults ?? 2) + Number(stayParams?.guests?.children ?? 0),
+  );
+
   const handleBookRoom = (room) => {
     if (!hotel || !onBookHotel) return;
     const roomPrice = Number(room?.price || hotel.pricePerNight) || 0;
     onBookHotel({
       id: hotel.id,
+      bookingType: "hotel",
+      roomId: room?.id || `${hotel.id}_std`,
       title: room?.name ? `${hotel.name} - ${room.name}` : hotel.name,
       location: hotel.city || hotel.destination || "Việt Nam",
-      duration: "1 đêm",
+      duration: `${initialNights} đêm`,
       price: roomPrice,
       pricePerNight: roomPrice,
-      nights: 1,
+      nights: initialNights,
+      rooms: initialRooms,
+      guestsCount: initialGuests,
       roomName: room?.name || "Phòng Tiêu chuẩn",
       rating: hotel.stars,
       availableSeats: hotel.availableRooms || 10,
       image: selectedImage || hotel.image || "",
       transport: "Tự túc phương tiện",
+      checkInDate: stayParams?.checkIn || "",
+      checkOutDate: stayParams?.checkOut || "",
     });
   };
 

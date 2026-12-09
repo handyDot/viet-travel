@@ -37,7 +37,7 @@ export function authenticateJWT(req, res, next) {
 
 /**
  * Middleware phân quyền theo vai trò (RBAC - Role-Based Access Control)
- * @param  {...string} allowedRoles - Danh sách vai trò được phép (vd: 'ADMIN', 'PROVIDER')
+ * @param  {...string} allowedRoles - Danh sách vai trò được phép (vd: 'ADMIN', 'CONSUMER')
  */
 export function requireRole(...allowedRoles) {
   return (req, res, next) => {

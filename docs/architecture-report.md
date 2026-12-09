@@ -29,16 +29,16 @@ Chuyển đổi toàn diện sang kiến trúc phân tán với các tiêu chí:
 
 ## CHƯƠNG 2: PHÂN RÃ NGHIỆP VỤ & SƠ ĐỒ USE CASE
 
-### 2.1 Ma trận phân quyền 3 nhóm tác nhân (RBAC)
+### 2.1 Ma trận phân quyền 2 nhóm tác nhân (RBAC)
 
-| Nhóm chức năng | Khách hàng (Consumer) | Đối tác (Service Provider) | Quản trị viên (Admin) |
-|---|:---:|:---:|:---:|
-| Tra cứu Tour & Khách sạn | ✅ Xem | ✅ Xem | ✅ Xem |
-| Đăng ký Khách sạn / Nhà hàng | ❌ | ✅ Tạo & Quản lý | ✅ Phê duyệt & Xem |
-| Sinh lịch trình tự động (AI) | ✅ Tạo & Lưu | ❌ | ✅ Giám sát |
-| Đặt chỗ & Thanh toán VietQR | ✅ Thực hiện | ❌ | ✅ Quản lý |
-| Quản lý Users & RBAC | ❌ | ❌ | ✅ Toàn quyền |
-| Giám sát Event Bus Redis | ❌ | ❌ | ✅ Xem thời gian thực |
+| Nhóm chức năng | Khách hàng (Consumer) | Quản trị viên (Admin) |
+|---|:---:|:---:|
+| Tra cứu Tour & Khách sạn | ✅ Xem | ✅ Xem |
+| Quản lý Tour / Khách sạn / Catalog | ❌ | ✅ Tạo & Quản lý |
+| Sinh lịch trình tự động (AI) | ✅ Tạo & Lưu | ✅ Giám sát |
+| Đặt chỗ & Thanh toán VietQR | ✅ Thực hiện | ✅ Quản lý |
+| Quản lý Users & RBAC | ❌ | ✅ Toàn quyền |
+| Giám sát Event Bus Redis | ❌ | ✅ Xem thời gian thực |
 
 ### 2.2 Sơ đồ Use Case tổng thể
 
@@ -46,7 +46,6 @@ Chuyển đổi toàn diện sang kiến trúc phân tán với các tiêu chí:
 flowchart TD
     subgraph Actors [Tác Nhân]
         C[👤 Khách Hàng - Consumer]
-        P[🏢 Đối Tác - Service Provider]
         A[🛡️ Quản Trị Viên - Admin]
     end
 
@@ -64,10 +63,8 @@ flowchart TD
     C -->|Tạo đơn đặt chỗ| S4
     C -->|Quét mã VietQR| S5
 
-    P -->|Đăng tải Khách sạn / Nhà hàng| S2
-    P -->|Cập nhật phòng / bàn trống| S2
-
     A -->|Quản trị Users & RBAC| S1
+    A -->|Quản lý Tour, Khách sạn, Banner| S2
     A -->|Giám sát đơn hàng & CSDL| S4
     A -->|Đối soát giao dịch| S5
     A -->|Giám sát Event Bus & Topology| CoreServices
@@ -150,7 +147,7 @@ Chu trình Đặt hàng và Thanh toán áp dụng mô hình **Saga Choreography
 
 ## KẾT LUẬN
 Dự án đã hiện thực hoá đầy đủ các nguyên lý cốt lõi của **Phát Triển Phần Mềm Hướng Dịch Vụ**:
-- Phân rã nghiệp vụ chuẩn mực cho 3 nhóm tác nhân.
+- Phân rã nghiệp vụ chuẩn mực cho 2 nhóm tác nhân (`CONSUMER`, `ADMIN`).
 - 5 Microservices lõi giao tiếp qua API Gateway.
 - Chuẩn hoá hợp đồng dịch vụ bằng OpenAPI 3.0 / Swagger UI.
 - Giao diện BambooTravel chuyên nghiệp, cách ly giao diện theo vai trò (Role-based UI isolation).

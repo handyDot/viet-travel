@@ -29,7 +29,7 @@ erDiagram
 
     ROLES {
         int id PK "Mã vai trò"
-        varchar code UK "ADMIN / CONSUMER / PROVIDER"
+        varchar code UK "ADMIN / CONSUMER"
         varchar name "Tên hiển thị vai trò"
         text description "Mô tả quyền hạn"
     }

@@ -10,7 +10,7 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 -- 1. Bảng ROLES (Vai trò)
 CREATE TABLE IF NOT EXISTS roles (
     id SERIAL PRIMARY KEY,
-    code VARCHAR(50) UNIQUE NOT NULL,      -- 'ADMIN', 'CONSUMER', 'PROVIDER'
+    code VARCHAR(50) UNIQUE NOT NULL,      -- 'ADMIN', 'CONSUMER'
     name VARCHAR(100) NOT NULL,            -- 'Quản trị viên', 'Khách hàng', 'Đối tác'
     description TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
@@ -77,8 +77,7 @@ CREATE INDEX IF NOT EXISTS idx_password_resets_user_id ON password_resets(user_i
 -- Seed Dữ liệu mẫu (RBAC)
 INSERT INTO roles (id, code, name, description) VALUES
 (1, 'ADMIN', 'Quản trị viên', 'Toàn quyền kiểm soát hệ thống và dữ liệu'),
-(2, 'CONSUMER', 'Khách hàng', 'Tìm kiếm, đặt tour, xem lịch trình và thanh toán'),
-(3, 'PROVIDER', 'Đối tác / Nhà cung cấp', 'Đăng tải và quản lý khách sạn, nhà hàng')
+(2, 'CONSUMER', 'Khách hàng', 'Tìm kiếm, đặt tour, xem lịch trình và thanh toán')
 ON CONFLICT (code) DO NOTHING;
 
 INSERT INTO permissions (id, code, name, description) VALUES
@@ -93,14 +92,12 @@ ON CONFLICT (code) DO NOTHING;
 -- Seed Danh sách Người dùng mẫu (Users)
 INSERT INTO users (id, full_name, email, password_hash, phone, avatar_url, is_active) VALUES
 ('a0000000-0000-0000-0000-000000000001', 'Trần Quản Trị (Admin)', 'admin@dulich.vn', 'admin', '0901112222', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200', true),
-('b0000000-0000-0000-0000-000000000001', 'Lê Văn Đối Tác (Marriott Danang)', 'provider@danang.vn', 'provider', '0903334444', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200', true),
 ('c0000000-0000-0000-0000-000000000001', 'Nguyễn Văn An (Khách Hàng)', 'khachhang@gmail.com', '123', '0905556666', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200', true)
 ON CONFLICT (email) DO NOTHING;
 
 -- Gán Vai trò cho Người dùng (User Roles)
 INSERT INTO user_roles (user_id, role_id) VALUES
 ('a0000000-0000-0000-0000-000000000001', 1), -- Admin
-('b0000000-0000-0000-0000-000000000001', 3), -- Provider
 ('c0000000-0000-0000-0000-000000000001', 2)  -- Consumer
 ON CONFLICT (user_id, role_id) DO NOTHING;
 

@@ -8,6 +8,7 @@ import {
   MapPin,
   Clock,
   Compass,
+  Flame,
 } from "lucide-react";
 import TourQuickViewModal from "../../tour/TourQuickViewModal";
 import TourFormModal from "./TourFormModal";
@@ -51,9 +52,11 @@ export default function ToursTab({
       const matchRegion =
         regionFilter === "ALL" || t.region === regionFilter;
       const isOpen = t.isActive !== false;
+      const isFlash = Boolean(t.isFlashSale);
       const matchStatus =
         statusFilter === "ALL" ||
         (statusFilter === "ACTIVE" && isOpen) ||
+        (statusFilter === "FLASH_SALE" && isFlash) ||
         (statusFilter === "HIDDEN" && !isOpen);
       return matchSearch && matchRegion && matchStatus;
     });
@@ -100,6 +103,34 @@ export default function ToursTab({
       }
     } catch (err) {
       showToast(`Lỗi cập nhật tour: ${err.message}`, "error");
+    }
+  };
+
+  const handleToggleFlashSale = async (tour) => {
+    const nextFlash = !tour.isFlashSale;
+    try {
+      const res = await adminFetch(`/api/v1/catalog/tours/${tour.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isFlashSale: nextFlash }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setTours((prev) =>
+          prev.map((t) =>
+            t.id === tour.id ? { ...t, isFlashSale: nextFlash } : t,
+          ),
+        );
+        showToast(
+          nextFlash
+            ? `Đã đưa tour "${tour.title}" vào Ưu đãi giờ chót.`
+            : `Đã gỡ tour "${tour.title}" khỏi Ưu đãi giờ chót.`,
+        );
+      } else {
+        throw new Error(data.message || "Cập nhật thất bại");
+      }
+    } catch (err) {
+      showToast(`Lỗi cập nhật ưu đãi: ${err.message}`, "error");
     }
   };
 
@@ -180,6 +211,7 @@ export default function ToursTab({
           >
             <option value="ALL">Tất cả trạng thái</option>
             <option value="ACTIVE">Đang mở bán</option>
+            <option value="FLASH_SALE">Ưu đãi giờ chót</option>
             <option value="HIDDEN">Đang ẩn</option>
           </select>
         </div>
@@ -215,6 +247,7 @@ export default function ToursTab({
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {pagination.pagedItems.map((tour) => {
             const isOpen = tour.isActive !== false;
+            const isFlash = Boolean(tour.isFlashSale);
             return (
               <div
                 key={tour.id}
@@ -239,6 +272,12 @@ export default function ToursTab({
                   {tour.featured && (
                     <span className="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-slate-950 shadow">
                       Nổi bật
+                    </span>
+                  )}
+                  {isFlash && (
+                    <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-terracotta-600 text-white shadow">
+                      <Flame className="w-3 h-3" aria-hidden="true" />
+                      Flash Sale
                     </span>
                   )}
                 </div>
@@ -313,6 +352,25 @@ export default function ToursTab({
                             isOpen ? "translate-x-4" : ""
                           }`}
                         />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleToggleFlashSale(tour)}
+                        aria-pressed={isFlash}
+                        aria-label={`${isFlash ? "Gỡ khỏi" : "Đưa vào"} Ưu đãi giờ chót: ${tour.title}`}
+                        title={
+                          isFlash
+                            ? "Đang ở Ưu đãi giờ chót (bấm để gỡ)"
+                            : "Đưa vào Ưu đãi giờ chót"
+                        }
+                        className={`p-2 rounded-xl border transition cursor-pointer ${
+                          isFlash
+                            ? "bg-terracotta-50 border-terracotta-300 text-terracotta-700 hover:bg-terracotta-100"
+                            : "bg-white border-slate-200 text-slate-400 hover:text-terracotta-600 hover:border-terracotta-200"
+                        }`}
+                      >
+                        <Flame className="w-4 h-4" />
                       </button>
 
                       <button

@@ -4,26 +4,20 @@ Hệ thống được phân rã thành **5 Microservices lõi** độc lập the
 
 ---
 
-## 👥 1. Phân Loại 3 Nhóm Tác Nhân (Actors)
+## 👥 1. Phân Loại 2 Nhóm Tác Nhân (Actors)
 
 1. **Khách hàng (Consumer / Traveler)**:
    - Đăng ký, đăng nhập và quản lý thông tin cá nhân.
-   - Tìm kiếm, tra cứu danh mục Khách sạn, Nhà hàng, Điểm đến du lịch.
-   - Sử dụng tính năng sinh lịch trình tự động (Auto-generated Itinerary).
+   - Tìm kiếm, tra cứu danh mục Tour, Khách sạn, Nhà hàng, Combo, Điểm đến du lịch.
+   - Sử dụng tính năng sinh lịch trình tự động (Auto-generated Itinerary) & Trợ lý AI.
    - Thêm dịch vụ vào giỏ hàng, tạo đơn đặt chỗ (Booking/Order).
-   - Thanh toán trực tuyến (VietQR, Thẻ quốc tế, Ví điện tử), nhận xác nhận đơn hàng.
+   - Thanh toán trực tuyến (VietQR / PayOS), nhận xác nhận đơn hàng.
 
-2. **Đối tác / Nhà cung cấp (Service Provider - Hotel/Restaurant Owner)**:
-   - Đăng ký tài khoản doanh nghiệp / đối tác dịch vụ.
-   - Đăng tải và quản lý thông tin Khách sạn, Nhà hàng, hình ảnh, tiện ích, bảng giá.
-   - Cập nhật số lượng phòng / bàn trống theo thời gian thực.
-   - Theo dõi doanh thu và lượt đặt dịch vụ của cơ sở mình.
-
-3. **Quản trị viên hệ thống (Admin)**:
+2. **Quản trị viên hệ thống (Admin)**:
    - Quản trị tài khoản người dùng, phân quyền (RBAC: Roles, Permissions).
-   - Phê duyệt danh sách khách sạn / nhà hàng do đối tác gửi lên Catalog.
+   - Quản lý danh mục Tour, Khách sạn, Combo, Điểm đến, Banner trang chủ trên Catalog.
    - Giám sát toàn bộ đơn hàng (Orders) và giao dịch tài chính (Transactions).
-   - Giám sát sức khỏe vận hành (Health Check & Metrics) của 5 Microservices lõi.
+   - Giám sát sức khỏe vận hành (Health Check & Topology) của 5 Microservices lõi.
 
 ---
 
@@ -34,7 +28,6 @@ flowchart LR
     %% Actors
     subgraph Actors [Tác Nhân Hệ Thống]
         C((Khách hàng<br/>Consumer))
-        P((Nhà cung cấp<br/>Service Provider))
         A((Quản trị viên<br/>Admin))
     end
 
@@ -85,14 +78,10 @@ flowchart LR
     C --> UC_Book3
     C --> UC_Pay1
 
-    %% Provider Associations
-    P --> UC_Auth1
-    P --> UC_Cat2
-    P --> UC_Cat3
-    P --> UC_Book4
-
     %% Admin Associations
     A --> UC_Auth3
+    A --> UC_Cat2
+    A --> UC_Cat3
     A --> UC_Cat4
     A --> UC_Book4
     A --> UC_Pay3
