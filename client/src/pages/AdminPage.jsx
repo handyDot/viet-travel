@@ -17,6 +17,7 @@ import BannersTab from "../components/admin/banners/BannersTab";
 import ToursTab from "../components/admin/catalog/ToursTab";
 import DestinationsTab from "../components/admin/catalog/DestinationsTab";
 import HotelsTab from "../components/admin/catalog/HotelsTab";
+import FlightsTab from "../components/admin/catalog/FlightsTab";
 import CombosTab from "../components/admin/catalog/CombosTab";
 
 const VALID_TABS = [
@@ -28,6 +29,7 @@ const VALID_TABS = [
   "tours",
   "destinations",
   "hotels",
+  "flights",
   "combos",
   "banners",
 ];
@@ -52,6 +54,10 @@ const PAGE_META = {
   hotels: {
     title: "Khách sạn & Resort",
     desc: "Quản lý cơ sở lưu trú, hạng sao, giá phòng mỗi đêm và hình ảnh khách sạn/resort.",
+  },
+  flights: {
+    title: "Vé máy bay nội địa",
+    desc: "Quản lý lịch bay, hãng hàng không, giá gốc chặng, giờ bay, số ghế mở bán và trạng thái hiển thị.",
   },
   combos: {
     title: "Combo tiết kiệm",
@@ -85,6 +91,7 @@ const ENDPOINTS = [
   "/api/v1/catalog/tours?all=true",
   "/api/v1/catalog/destinations?all=true",
   "/api/v1/catalog/hotels?all=true",
+  "/api/v1/catalog/flights?all=true",
   "/api/v1/catalog/combos?all=true",
 ];
 
@@ -121,11 +128,13 @@ export default function AdminPage({
   const [tours, setTours] = useState([]);
   const [destinations, setDestinations] = useState([]);
   const [hotels, setHotels] = useState([]);
+  const [flights, setFlights] = useState([]);
   const [combos, setCombos] = useState([]);
   const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
   const [fetchError, setFetchError] = useState(null);
+  const [authError, setAuthError] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(null);
   const [confirmState, setConfirmState] = useState(null);
   const [bannerToast, setBannerToast] = useState(null);
@@ -149,14 +158,20 @@ export default function AdminPage({
   // background=true: tải ngầm, không bật spinner để tránh nhấp nháy mỗi lần tự làm mới
   const fetchData = async (background = false) => {
     if (!background) setLoading(true);
+    let unauthorizedCount = 0;
     const results = await Promise.allSettled(
       ENDPOINTS.map(async (url) => {
         const res = await adminFetch(url);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) {
+          if (res.status === 401 || res.status === 403) {
+            unauthorizedCount += 1;
+          }
+          throw new Error(`HTTP ${res.status}`);
+        }
         return res.json();
       }),
     );
-    const [top, evt, ord, usr, tx, ban, trs, dst, htl, cmb] = results.map((r) =>
+    const [top, evt, ord, usr, tx, ban, trs, dst, htl, flt, cmb] = results.map((r) =>
       r.status === "fulfilled" && r.value?.success ? r.value : null,
     );
     if (top) setTopology(top);
@@ -168,15 +183,19 @@ export default function AdminPage({
     if (trs) setTours(trs.data || []);
     if (dst) setDestinations(dst.data || []);
     if (htl) setHotels(htl.data || []);
+    if (flt) setFlights(flt.data || []);
     if (cmb) setCombos(cmb.data || []);
 
-    const failed = [top, evt, ord, usr, tx, ban, trs, dst, htl, cmb].filter(
+    const failed = [top, evt, ord, usr, tx, ban, trs, dst, htl, flt, cmb].filter(
       (x) => !x,
     ).length;
+    setAuthError(unauthorizedCount > 0);
     setFetchError(
-      failed
-        ? `${failed}/${ENDPOINTS.length} nguồn dữ liệu chưa phản hồi`
-        : null,
+      unauthorizedCount > 0
+        ? "Phiên đăng nhập Quản trị viên đã hết hạn hoặc chữ ký JWT không khớp. Vui lòng đăng xuất và đăng nhập lại"
+        : failed
+          ? `${failed}/${ENDPOINTS.length} nguồn dữ liệu chưa phản hồi`
+          : null,
     );
     if (failed < ENDPOINTS.length) setLastUpdated(new Date());
     setLoading(false);
@@ -200,6 +219,7 @@ export default function AdminPage({
     tours: tours.length,
     destinations: destinations.length,
     hotels: hotels.length,
+    flights: flights.length,
     combos: combos.length,
     banners: banners.length,
     users: users.length,
@@ -281,19 +301,35 @@ export default function AdminPage({
           {fetchError && (
             <div
               role="alert"
-              className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+              className={`flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 text-sm ${
+                authError
+                  ? "border-rose-200 bg-rose-50 text-rose-900"
+                  : "border-amber-200 bg-amber-50 text-amber-900"
+              }`}
             >
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>
-                {fetchError}. Dữ liệu đang hiển thị có thể chưa mới nhất.
+                {authError
+                  ? `${fetchError}.`
+                  : `${fetchError}. Dữ liệu đang hiển thị có thể chưa mới nhất.`}
               </span>
-              <button
-                type="button"
-                onClick={() => fetchData()}
-                className="ml-auto font-semibold underline underline-offset-2 cursor-pointer"
-              >
-                Thử lại
-              </button>
+              {authError && onLogout ? (
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  className="ml-auto font-semibold underline underline-offset-2 cursor-pointer"
+                >
+                  Đăng xuất & đăng nhập lại
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => fetchData()}
+                  className="ml-auto font-semibold underline underline-offset-2 cursor-pointer"
+                >
+                  Thử lại
+                </button>
+              )}
             </div>
           )}
 
@@ -342,6 +378,16 @@ export default function AdminPage({
             <HotelsTab
               hotels={hotels}
               setHotels={setHotels}
+              askConfirm={setConfirmState}
+              hasConfirmOpen={Boolean(confirmState)}
+              showToast={showBannerToast}
+            />
+          )}
+
+          {activeTab === "flights" && (
+            <FlightsTab
+              flights={flights}
+              setFlights={setFlights}
               askConfirm={setConfirmState}
               hasConfirmOpen={Boolean(confirmState)}
               showToast={showBannerToast}

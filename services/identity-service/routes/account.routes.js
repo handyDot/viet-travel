@@ -77,7 +77,7 @@ export const updateProfileHandler = async (req, res) => {
         });
       }
       console.log(
-        `✅ [Identity Service] Đã cập nhật thông tin user "${updatedUser.email}" trong PostgreSQL identity_db!`,
+        `[Identity Service] Đã cập nhật thông tin user "${updatedUser.email}" trong PostgreSQL identity_db!`,
       );
       return res.json({
         success: true,
@@ -87,7 +87,7 @@ export const updateProfileHandler = async (req, res) => {
     }
   } catch (err) {
     console.warn(
-      '⚠️ [Identity Service Update Profile] Update PostgreSQL thất bại:',
+      '[Identity Service Update Profile] Update PostgreSQL thất bại:',
       err.message,
     );
   }
@@ -183,7 +183,7 @@ export const changePasswordHandler = async (req, res) => {
         [newPasswordHash, userRecord.id],
       );
       console.log(
-        `🔑 [Identity Service] Đã đổi mật khẩu mã hóa Bcrypt thành công cho user ID ${userRecord.id} trong PostgreSQL!`,
+        `[Identity Service] Đã đổi mật khẩu mã hóa Bcrypt thành công cho user ID ${userRecord.id} trong PostgreSQL!`,
       );
 
       const memU = users.find((u) => u.id === userRecord.id);
@@ -193,7 +193,7 @@ export const changePasswordHandler = async (req, res) => {
     }
   } catch (err) {
     console.warn(
-      '⚠️ [Identity Service Change Password] PostgreSQL lỗi:',
+      '[Identity Service Change Password] PostgreSQL lỗi:',
       err.message,
     );
   }

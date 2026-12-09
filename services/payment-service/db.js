@@ -197,10 +197,17 @@ export async function findOrLoadTransaction({ orderId, payosOrderCode, transacti
       (orderId && t.orderId === String(orderId)),
   );
 
-  if (!tx) {
-    tx = await findTransactionInDb({ orderId, payosOrderCode, transactionId });
-    if (tx && !transactions.some((t) => t.id === tx.id)) {
-      transactions.unshift(tx);
+  if (!tx || (postgresConnected && tx.status !== 'SUCCESS')) {
+    const dbTx = await findTransactionInDb({ orderId, payosOrderCode, transactionId });
+    if (dbTx) {
+      const idx = transactions.findIndex((t) => t.id === dbTx.id);
+      if (idx >= 0) {
+        transactions[idx] = { ...transactions[idx], ...dbTx };
+        tx = transactions[idx];
+      } else {
+        transactions.unshift(dbTx);
+        tx = dbTx;
+      }
     }
   }
 

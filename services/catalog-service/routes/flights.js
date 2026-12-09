@@ -229,6 +229,22 @@ router.get('/:id', async (req, res) => {
   res.json({ success: true, source, data: enriched });
 });
 
+function computeArrivalInfo(departureTime = '08:00', durationMinutes = 90) {
+  const safeDuration = Math.max(30, Number(durationMinutes) || 90);
+  const [hh, mm] = String(departureTime || '08:00').split(':').map(Number);
+  const totalArr = (Number.isFinite(hh) ? hh : 8) * 60 + (Number.isFinite(mm) ? mm : 0) + safeDuration;
+  const isNextDay = totalArr >= 24 * 60;
+  const wrapped = ((totalArr % (24 * 60)) + 24 * 60) % (24 * 60);
+  const arrivalTime = `${String(Math.floor(wrapped / 60)).padStart(2, '0')}:${String(wrapped % 60).padStart(2, '0')}`;
+  return {
+    durationMinutes: safeDuration,
+    duration: formatDuration(safeDuration),
+    arrivalTime,
+    isNextDay,
+    timeSlot: classifyTimeSlot(departureTime),
+  };
+}
+
 // POST /catalog/flights -> Thêm lịch bay mới (Admin)
 router.post('/', async (req, res) => {
   const origCode = resolveAirportCode(req.body.departureAirport || req.body.origin);
@@ -245,15 +261,8 @@ router.post('/', async (req, res) => {
   const airlineCode = String(req.body.airlineCode || 'VJ').toUpperCase();
   const airlineMeta = AIRLINES[airlineCode] || AIRLINES.VJ;
   const departureTime = req.body.departureTime || '08:00';
-  const durationMinutes = Math.max(30, Number(req.body.durationMinutes) || 90);
-
-  const [hh, mm] = String(departureTime).split(':').map(Number);
-  const totalArr = (hh || 8) * 60 + (mm || 0) + durationMinutes;
-  const isNextDay = totalArr >= 24 * 60;
-  const wrapped = ((totalArr % (24 * 60)) + 24 * 60) % (24 * 60);
-  const arrivalTime =
-    req.body.arrivalTime ||
-    `${String(Math.floor(wrapped / 60)).padStart(2, '0')}:${String(wrapped % 60).padStart(2, '0')}`;
+  const scheduleMeta = computeArrivalInfo(departureTime, req.body.durationMinutes);
+  const arrivalTime = req.body.arrivalTime || scheduleMeta.arrivalTime;
 
   const id =
     req.body.id ||
@@ -276,14 +285,14 @@ router.post('/', async (req, res) => {
     arrivalTime,
     arrivalAirport: destCode,
     arrivalCity: req.body.arrivalCity || destMeta.city,
-    isNextDay,
-    durationMinutes,
-    duration: req.body.duration || formatDuration(durationMinutes),
+    isNextDay: scheduleMeta.isNextDay,
+    durationMinutes: scheduleMeta.durationMinutes,
+    duration: req.body.duration || scheduleMeta.duration,
     isDirect: req.body.isDirect !== false,
     basePrice,
     baggage: req.body.baggage || airlineMeta.baggage,
     aircraft: req.body.aircraft || airlineMeta.aircrafts[0],
-    timeSlot: classifyTimeSlot(departureTime),
+    timeSlot: scheduleMeta.timeSlot,
     availableSeats: Math.max(0, Number(req.body.availableSeats ?? 20)),
     color: req.body.color || airlineMeta.color,
     logoText: req.body.logoText || airlineMeta.logoText,
@@ -306,21 +315,74 @@ router.post('/', async (req, res) => {
 // PUT /catalog/flights/:id -> Cập nhật chuyến bay (Admin)
 router.put('/:id', async (req, res) => {
   const { id } = req.params;
+  const { record: existing } = await findCollectionRecord(
+    'flights',
+    buildEntityFilterQuery(id),
+    stores.flights,
+    (f) => matchEntityInMemory(f, id),
+  );
+
+  if (!existing) {
+    return res
+      .status(404)
+      .json({ success: false, message: 'Không tìm thấy chuyến bay để cập nhật' });
+  }
+
   const updateData = sanitizeUpdateBody(req.body);
 
+  if (updateData.departureAirport !== undefined || updateData.arrivalAirport !== undefined) {
+    const nextOrig = resolveAirportCode(updateData.departureAirport || existing.departureAirport);
+    const nextDest = resolveAirportCode(updateData.arrivalAirport || existing.arrivalAirport);
+    if (!nextOrig || !nextDest || nextOrig === nextDest) {
+      return res.status(400).json({
+        success: false,
+        message: 'Điểm đi và điểm đến phải hợp lệ và không trùng nhau.',
+      });
+    }
+    updateData.departureAirport = nextOrig;
+    updateData.arrivalAirport = nextDest;
+    updateData.departureCity = getAirportMeta(nextOrig).city;
+    updateData.arrivalCity = getAirportMeta(nextDest).city;
+    updateData.routeKey = `${nextOrig}-${nextDest}`;
+  }
+
+  if (updateData.airlineCode !== undefined) {
+    const code = String(updateData.airlineCode).toUpperCase();
+    const airlineMeta = AIRLINES[code];
+    if (airlineMeta) {
+      updateData.airlineCode = airlineMeta.code;
+      updateData.airline = updateData.airline || airlineMeta.name;
+      updateData.airlineFactor = Number(updateData.airlineFactor || airlineMeta.priceFactor);
+      updateData.color = updateData.color || airlineMeta.color;
+      updateData.logoText = updateData.logoText || airlineMeta.logoText;
+    }
+  }
+
+  if (updateData.flightNumber !== undefined) {
+    updateData.flightNumber = String(updateData.flightNumber).trim().toUpperCase();
+  }
   if (updateData.basePrice !== undefined) {
-    updateData.basePrice = Number(updateData.basePrice) || 0;
+    updateData.basePrice = Math.max(0, Number(updateData.basePrice) || 0);
   }
   if (updateData.price !== undefined && updateData.basePrice === undefined) {
-    updateData.basePrice = Number(updateData.price) || 0;
+    updateData.basePrice = Math.max(0, Number(updateData.price) || 0);
   }
-  if (updateData.durationMinutes !== undefined) {
-    updateData.durationMinutes = Math.max(30, Number(updateData.durationMinutes) || 90);
-    updateData.duration = formatDuration(updateData.durationMinutes);
+  if (updateData.availableSeats !== undefined) {
+    updateData.availableSeats = Math.max(0, Number(updateData.availableSeats) || 0);
   }
-  if (updateData.departureTime) {
-    updateData.timeSlot = classifyTimeSlot(updateData.departureTime);
+  if (updateData.departureTime !== undefined || updateData.durationMinutes !== undefined) {
+    const nextDepart = updateData.departureTime || existing.departureTime;
+    const nextDur = updateData.durationMinutes ?? existing.durationMinutes;
+    const scheduleMeta = computeArrivalInfo(nextDepart, nextDur);
+    updateData.durationMinutes = scheduleMeta.durationMinutes;
+    updateData.duration = scheduleMeta.duration;
+    updateData.arrivalTime = updateData.arrivalTime || scheduleMeta.arrivalTime;
+    updateData.isNextDay = scheduleMeta.isNextDay;
+    updateData.timeSlot = scheduleMeta.timeSlot;
   }
+
+  const mergedPreview = { ...existing, ...updateData };
+  updateData.price = calculateDynamicFlightPrice(mergedPreview).price;
 
   const updated = await updateCollectionRecord(
     'flights',

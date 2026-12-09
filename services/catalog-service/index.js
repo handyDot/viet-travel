@@ -65,7 +65,7 @@ const isMain =
 if (isMain) {
   app.listen(PORT, '0.0.0.0', () => {
     console.log(
-      `🏨 [Catalog Service] Microservice đang chạy độc lập tại http://0.0.0.0:${PORT}`,
+      `[Catalog Service] Microservice đang chạy độc lập tại http://0.0.0.0:${PORT}`,
     );
   });
 }

@@ -175,30 +175,57 @@ export default function PaymentPage({ onPaymentDone }) {
         setError("");
       }
       try {
-        const orderCodeParam =
-          searchParams.get("orderCode") || payosData?.orderCode || "";
-        const qs = orderCodeParam
-          ? `?orderCode=${encodeURIComponent(orderCodeParam)}`
-          : "";
-        const res = await fetch(
-          `/api/v1/payments/payos/verify/${encodeURIComponent(orderId)}${qs}`,
+        // 1. Luôn kiểm tra trạng thái đơn thực tế từ Booking Service
+        // (nhận cập nhật ngay khi gọi /payments/process, Webhook hoặc Admin xác nhận)
+        const orderRes = await fetch(
+          `/api/v1/bookings/${encodeURIComponent(orderId)}`,
         );
-        const data = await res.json();
-        if (!res.ok || !data.success) {
-          if (!silent) {
-            throw new Error(data.message || "Không thể kiểm tra trạng thái PayOS");
+        if (orderRes.ok) {
+          const orderJson = await orderRes.json();
+          const latestStatus = orderJson?.data?.status;
+          if (latestStatus === "CONFIRMED" || latestStatus === "SUCCESS") {
+            setOrder(orderJson.data);
+            notifyPaymentSuccess(orderId);
+            return;
           }
-          return;
+          if (latestStatus === "CANCELLED") {
+            setOrder(orderJson.data);
+            return;
+          }
         }
 
-        if (data.paid) {
-          notifyPaymentSuccess(orderId);
-        } else if (
-          data.payosStatus === "CANCELLED" ||
-          data.payosStatus === "EXPIRED"
-        ) {
-          setOrder((prev) => ({ ...(prev || { id: orderId }), status: "CANCELLED" }));
-        } else if (!silent) {
+        // 2. Nếu có cấu hình PayOS hoặc người dùng bấm kiểm tra thủ công -> xác minh qua Payment Service
+        const orderCodeParam =
+          searchParams.get("orderCode") || payosData?.orderCode || "";
+        if (!silent || payosData?.payosConfigured || orderCodeParam) {
+          const qs = orderCodeParam
+            ? `?orderCode=${encodeURIComponent(orderCodeParam)}`
+            : "";
+          const res = await fetch(
+            `/api/v1/payments/payos/verify/${encodeURIComponent(orderId)}${qs}`,
+          );
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            if (!silent) {
+              throw new Error(data.message || "Không thể kiểm tra trạng thái PayOS");
+            }
+            return;
+          }
+
+          if (data.paid) {
+            notifyPaymentSuccess(orderId);
+            return;
+          }
+          if (
+            data.payosStatus === "CANCELLED" ||
+            data.payosStatus === "EXPIRED"
+          ) {
+            setOrder((prev) => ({ ...(prev || { id: orderId }), status: "CANCELLED" }));
+            return;
+          }
+        }
+
+        if (!silent) {
           setInfoNotice(
             "Hệ thống chưa nhận được giao dịch chuyển khoản. Nếu bạn vừa chuyển xong, vui lòng đợi vài giây...",
           );
@@ -209,7 +236,7 @@ export default function PaymentPage({ onPaymentDone }) {
         if (!silent) setVerifyingPayos(false);
       }
     },
-    [orderId, payosData?.orderCode, searchParams, notifyPaymentSuccess],
+    [orderId, payosData?.orderCode, payosData?.payosConfigured, searchParams, notifyPaymentSuccess],
   );
 
   // Tự động kiểm tra khi PayOS redirect về (nếu user có mở checkoutUrl)
@@ -227,24 +254,37 @@ export default function PaymentPage({ onPaymentDone }) {
     }
   }, [orderId, searchParams, checkPayosStatus]);
 
-  // Tự động polling mỗi 3 giây khi đang hiển thị QR PayOS để nhận thông báo thành công ngay trên web
+  // Tự động polling mỗi 2.5 giây + kiểm tra ngay khi quay lại tab trình duyệt
+  const orderStatus = order?.status;
   useEffect(() => {
     if (
       !orderId ||
-      !order ||
-      order.status === "CONFIRMED" ||
-      order.status === "CANCELLED" ||
-      !payosData?.payosConfigured
+      !orderStatus ||
+      orderStatus === "CONFIRMED" ||
+      orderStatus === "SUCCESS" ||
+      orderStatus === "CANCELLED"
     ) {
       return undefined;
     }
 
     const intervalId = setInterval(() => {
       checkPayosStatus({ silent: true });
-    }, 3000);
+    }, 2500);
 
-    return () => clearInterval(intervalId);
-  }, [orderId, order, payosData?.payosConfigured, checkPayosStatus]);
+    const handleVisibilityOrFocus = () => {
+      if (!document.hidden) {
+        checkPayosStatus({ silent: true });
+      }
+    };
+    window.addEventListener("focus", handleVisibilityOrFocus);
+    document.addEventListener("visibilitychange", handleVisibilityOrFocus);
+
+    return () => {
+      clearInterval(intervalId);
+      window.removeEventListener("focus", handleVisibilityOrFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
+    };
+  }, [orderId, orderStatus, checkPayosStatus]);
 
   const copyToClipboard = (text, fieldKey) => {
     if (!text) return;

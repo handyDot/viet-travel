@@ -15,6 +15,7 @@ import {
   HotelDetailPage,
   ComboDetailPage,
   BookingPage,
+  FlightBookingPage,
   PaymentPage,
   AccountPage,
   AdminPage,
@@ -34,7 +35,7 @@ import { AuthModal } from "./components/auth";
 import { AiAssistantWidget } from "./components/itinerary";
 
 // 6. Transport & Flight Components
-import { FlightSearchWidget, FlightBookingModal } from "./components/transport";
+import { FlightSearchWidget } from "./components/transport";
 
 // 7. Hotel & Resort Search Components
 import { HotelSearchWidget } from "./components/hotel";
@@ -104,17 +105,15 @@ export default function App() {
   const [introTour, setIntroTour] = useState(null);
   const [bookingCount, setBookingCount] = useState(0);
 
-  // Flight Search & Booking States
-  const [flightSearchParams, setFlightSearchParams] = useState({
+  // Flight Search States
+  const [flightSearchParams, setFlightSearchParams] = useState(() => ({
     tripType: "roundtrip",
     origin: "TP HCM (SGN)",
     destination: "Hà Nội (HAN)",
-    departDate: "2026-11-08",
-    returnDate: "2026-11-09",
+    departDate: new Date(Date.now() + 7 * 86400000).toISOString().split("T")[0],
+    returnDate: new Date(Date.now() + 9 * 86400000).toISOString().split("T")[0],
     passengers: { adults: 2, children: 0, infants: 0 },
-  });
-  const [flightBookingData, setFlightBookingData] = useState(null);
-  const [showFlightBookingModal, setShowFlightBookingModal] = useState(false);
+  }));
 
   // Hotel Search & Booking States
   const [hotelSearchParams, setHotelSearchParams] = useState({
@@ -301,80 +300,33 @@ export default function App() {
     navigateToBooking(hotelBooking, "hotel");
   };
 
-  // Handle Book Flight
+  // Handle Book Flight -> Điều hướng sang trang đặt vé (/flights/booking?...)
   const handleBookFlight = (bookingInfo) => {
+    if (!bookingInfo?.outbound) return;
     if (!hasAuthenticatedSession()) {
       showToast("Vui lòng đăng nhập để đặt vé máy bay.", "error");
       handleOpenAuth("login");
       return;
     }
-    setFlightBookingData(bookingInfo);
-    setShowFlightBookingModal(true);
-  };
-
-  // Handle Flight Proceed Payment -> Chuyển sang trang thanh toán PayOS (/payment/:orderId)
-  const handleFlightProceedPayment = async (flightOrder) => {
-    const token = (() => {
-      try {
-        return localStorage.getItem("bambootravel_token") || "";
-      } catch {
-        return "";
-      }
-    })();
-
-    if (!currentUser || !token) {
-      setShowFlightBookingModal(false);
-      showToast("Vui lòng đăng nhập để đặt vé máy bay.", "error");
-      handleOpenAuth("login");
-      return;
-    }
-
-    setShowFlightBookingModal(false);
-    const items = [
-      {
-        itemType: "FLIGHT",
-        itemId: flightOrder.outbound?.id || `flt_${Date.now()}`,
-        itemName: `Vé máy bay ${flightOrder.outbound?.airline || "BambooTravel"} (${flightOrder.outbound?.departureAirport} - ${flightOrder.outbound?.arrivalAirport})`,
-        unitPrice: flightOrder.totalAmount,
-        quantity: 1,
-        checkInDate:
-          flightSearchParams.departDate ||
-          new Date().toISOString().split("T")[0],
-      },
-    ];
-
     try {
-      const res = await fetch("/api/v1/bookings/checkout", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          orderId: flightOrder.id,
-          customerName: flightOrder.customerName || currentUser.fullName,
-          customerPhone: flightOrder.customerPhone || currentUser.phone,
-          customerEmail: flightOrder.customerEmail || currentUser.email,
-          totalAmount: flightOrder.totalAmount,
-          items,
-        }),
-      });
-      const json = await res.json();
-      if (res.status === 401) {
-        showToast("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.", "error");
-        handleOpenAuth("login");
-        return;
-      }
-      if (!res.ok || !json.success || !json.data) {
-        showToast(json.message || "Đặt vé không thành công.", "error");
-        return;
-      }
-
-      fetchBookingCount();
-      navigateToPayment(json.data);
-    } catch {
-      showToast("Không thể kết nối máy chủ đặt vé lúc này.", "error");
-    }
+      sessionStorage.setItem(
+        "bambootravel_pending_flight_booking",
+        JSON.stringify(bookingInfo),
+      );
+    } catch {}
+    navigate(
+      buildSearchPath("/flights/booking", {
+        tripType: bookingInfo.tripType,
+        outboundId: bookingInfo.outbound.id,
+        inboundId: bookingInfo.inbound?.id,
+        departDate: bookingInfo.departDate,
+        returnDate: bookingInfo.returnDate,
+        adults: bookingInfo.passengers?.adults ?? 1,
+        children: bookingInfo.passengers?.children ?? 0,
+        infants: bookingInfo.passengers?.infants ?? 0,
+      }),
+      { state: { bookingData: bookingInfo } },
+    );
   };
 
   // Lấy số lượng đơn hàng đang chờ thanh toán trên icon giỏ hàng (CSDL PostgreSQL booking_db)
@@ -543,9 +495,7 @@ export default function App() {
       localStorage.setItem("bambootravel_user", JSON.stringify(user));
       if (token) localStorage.setItem("bambootravel_token", token);
     } catch {}
-    showToast(
-      `Xin chào ${user.fullName} (${user.role === "ADMIN" ? "Quản trị viên" : "Khách hàng"})!`,
-    );
+    showToast(`Xin chào ${user.fullName}`);
     setShowAuthModal(false);
 
     if (user.role === "ADMIN") {
@@ -593,7 +543,10 @@ export default function App() {
       bookingCount={bookingCount}
       onOpenBookings={() => {
         if (!hasAuthenticatedSession()) {
-          showToast("Vui lòng đăng nhập để xem giỏ hàng và đơn đặt chỗ.", "info");
+          showToast(
+            "Vui lòng đăng nhập để xem giỏ hàng và đơn đặt chỗ.",
+            "info",
+          );
           handleOpenAuth("login");
           return;
         }
@@ -787,6 +740,22 @@ export default function App() {
             </>
           }
         />
+        <Route
+          path="/flights/booking"
+          element={
+            <>
+              {renderCustomerHeader()}
+              <main className="flex-1 bg-brand-lightBg">
+                <FlightBookingPage
+                  currentUser={currentUser}
+                  onBookingCreated={handleBookingCreated}
+                  onRequireAuth={() => handleOpenAuth("login")}
+                />
+              </main>
+              <MainFooter onNavigateAdmin={handleNavigateAdmin} />
+            </>
+          }
+        />
 
         {/* 3. TRANG KHÁCH SẠN & RESORT (/hotels, /hotels/search, /hotels/:id) */}
         <Route
@@ -900,6 +869,22 @@ export default function App() {
           }
         />
         <Route
+          path="/booking/flight/:id"
+          element={
+            <>
+              {renderCustomerHeader()}
+              <main className="flex-1 bg-brand-lightBg">
+                <FlightBookingPage
+                  currentUser={currentUser}
+                  onBookingCreated={handleBookingCreated}
+                  onRequireAuth={() => handleOpenAuth("login")}
+                />
+              </main>
+              <MainFooter onNavigateAdmin={handleNavigateAdmin} />
+            </>
+          }
+        />
+        <Route
           path="/booking/:type/:id"
           element={
             <>
@@ -999,17 +984,6 @@ export default function App() {
             setIntroTour(null);
             navigateToBooking(tour, "tour");
           }}
-        />
-      )}
-
-      {/* Modal Đặt Vé Máy Bay */}
-      {showFlightBookingModal && flightBookingData && (
-        <FlightBookingModal
-          isOpen={showFlightBookingModal}
-          bookingData={flightBookingData}
-          currentUser={currentUser}
-          onClose={() => setShowFlightBookingModal(false)}
-          onProceedPayment={handleFlightProceedPayment}
         />
       )}
 

@@ -1,5 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
+  AlertTriangle,
   ArrowRight,
   Check,
   CloudMoon,
@@ -7,6 +8,7 @@ import {
   Luggage,
   Moon,
   Plane,
+  RefreshCw,
   Search,
   SlidersHorizontal,
   Sun,
@@ -15,166 +17,28 @@ import {
 } from 'lucide-react';
 import FlightSearchWidget from './FlightSearchWidget';
 
-// Danh sách dữ liệu chuyến bay mẫu phong phú (Mock Data)
-const MOCK_FLIGHTS = [
-  {
-    id: 'fl_vj_1140',
-    airline: 'VIETJET AIR',
-    airlineCode: 'VJ',
-    flightNumber: 'VJ1140',
-    cabinClass: 'Phổ thông',
-    departureTime: '23:55',
-    departureAirport: 'SGN',
-    departureCity: 'TP HCM',
-    arrivalTime: '02:05',
-    arrivalAirport: 'HAN',
-    arrivalCity: 'Hà Nội',
-    isNextDay: true,
-    duration: '2h 10m',
-    isDirect: true,
-    price: 1695881,
-    baggage: '7kg',
-    aircraft: 'Airbus A321-200',
-    isLowestPrice: true,
-    isBestChoice: true,
-    timeSlot: 'night', // 18:00 - 24:00
-    color: '#ed1b24',
-    logoText: 'VIETJET'
-  },
-  {
-    id: 'fl_vu_102',
-    airline: 'VIETRAVEL AIRLINES',
-    airlineCode: 'VU',
-    flightNumber: 'VU102',
-    cabinClass: 'Phổ thông',
-    departureTime: '05:40',
-    departureAirport: 'SGN',
-    departureCity: 'TP HCM',
-    arrivalTime: '07:50',
-    arrivalAirport: 'HAN',
-    arrivalCity: 'Hà Nội',
-    isNextDay: false,
-    duration: '2h 10m',
-    isDirect: true,
-    price: 1952921,
-    baggage: '7kg',
-    aircraft: 'Airbus A321ceo',
-    isLowestPrice: false,
-    isBestChoice: false,
-    timeSlot: 'early_morning', // 00:00 - 06:00
-    color: '#00438b',
-    logoText: 'VIETRAVEL'
-  },
-  {
-    id: 'fl_vn_206',
-    airline: 'VIETNAM AIRLINES',
-    airlineCode: 'VN',
-    flightNumber: 'VN206',
-    cabinClass: 'Phổ thông linh hoạt',
-    departureTime: '06:00',
-    departureAirport: 'SGN',
-    departureCity: 'TP HCM',
-    arrivalTime: '08:10',
-    arrivalAirport: 'HAN',
-    arrivalCity: 'Hà Nội',
-    isNextDay: false,
-    duration: '2h 10m',
-    isDirect: true,
-    price: 2473681,
-    baggage: '12kg + 23kg',
-    aircraft: 'Boeing 787-9 Dreamliner',
-    isLowestPrice: false,
-    isBestChoice: false,
-    timeSlot: 'morning', // 06:00 - 12:00
-    color: '#005baa',
-    logoText: 'VIETNAM AIRLINES'
-  },
-  {
-    id: 'fl_spa_302',
-    airline: 'Sun PhuQuoc Airways',
-    airlineCode: 'SPA',
-    flightNumber: 'SPA302',
-    cabinClass: 'Phổ thông',
-    departureTime: '08:30',
-    departureAirport: 'SGN',
-    departureCity: 'TP HCM',
-    arrivalTime: '10:45',
-    arrivalAirport: 'HAN',
-    arrivalCity: 'Hà Nội',
-    isNextDay: false,
-    duration: '2h 15m',
-    isDirect: true,
-    price: 2150000,
-    baggage: '7kg',
-    aircraft: 'Airbus A320neo',
-    isLowestPrice: false,
-    isBestChoice: false,
-    timeSlot: 'morning', // 06:00 - 12:00
-    color: '#f58220',
-    logoText: 'SUN PHUQUOC'
-  },
-  {
-    id: 'fl_vj_1152',
-    airline: 'VIETJET AIR',
-    airlineCode: 'VJ',
-    flightNumber: 'VJ1152',
-    cabinClass: 'Phổ thông',
-    departureTime: '14:20',
-    departureAirport: 'SGN',
-    departureCity: 'TP HCM',
-    arrivalTime: '16:30',
-    arrivalAirport: 'HAN',
-    arrivalCity: 'Hà Nội',
-    isNextDay: false,
-    duration: '2h 10m',
-    isDirect: true,
-    price: 1820000,
-    baggage: '7kg',
-    aircraft: 'Airbus A321neo',
-    isLowestPrice: false,
-    isBestChoice: false,
-    timeSlot: 'afternoon', // 12:00 - 18:00
-    color: '#ed1b24',
-    logoText: 'VIETJET'
-  },
-  {
-    id: 'fl_vn_218',
-    airline: 'VIETNAM AIRLINES',
-    airlineCode: 'VN',
-    flightNumber: 'VN218',
-    cabinClass: 'Thương gia (Business)',
-    departureTime: '19:00',
-    departureAirport: 'SGN',
-    departureCity: 'TP HCM',
-    arrivalTime: '21:05',
-    arrivalAirport: 'HAN',
-    arrivalCity: 'Hà Nội',
-    isNextDay: false,
-    duration: '2h 05m',
-    isDirect: true,
-    price: 4850000,
-    baggage: '18kg + 32kg + Phòng chờ Bông Sen',
-    aircraft: 'Airbus A350-900',
-    isLowestPrice: false,
-    isBestChoice: false,
-    timeSlot: 'night', // 18:00 - 24:00
-    color: '#005baa',
-    logoText: 'VIETNAM AIRLINES'
+function parseDurationMinutes(flight) {
+  if (Number.isFinite(Number(flight?.durationMinutes))) {
+    return Number(flight.durationMinutes);
   }
-];
+  const m = String(flight?.duration || '').match(/(\d+)\s*h\s*(\d+)?/i);
+  if (!m) return 999;
+  return Number(m[1]) * 60 + Number(m[2] || 0);
+}
 
 export default function FlightSearchResultsView({
   searchParams = {
     tripType: 'roundtrip',
     origin: 'TP HCM (SGN)',
     destination: 'Hà Nội (HAN)',
-    departDate: '2026-11-08',
-    returnDate: '2026-11-09',
+    departDate: '',
+    returnDate: '',
     passengers: { adults: 2, children: 0, infants: 0 }
   },
   onBackToHome,
   onBookFlight,
-  onReopenSearch
+  onReopenSearch,
+  onUpdateSearch,
 }) {
   // Current active step: 1 (Chiều đi) | 2 (Chiều về)
   const [activeStep, setActiveStep] = useState(1);
@@ -184,6 +48,18 @@ export default function FlightSearchResultsView({
   // Toggle edit search bar
   const [isEditingSearch, setIsEditingSearch] = useState(false);
   const [currentSearchParams, setCurrentSearchParams] = useState(searchParams);
+
+  useEffect(() => {
+    setCurrentSearchParams(searchParams);
+    setActiveStep(1);
+    setSelectedOutboundFlight(null);
+    setSelectedInboundFlight(null);
+  }, [searchParams]);
+
+  // Real data state from Catalog Service Backend
+  const [flights, setFlights] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   // Sorting: 'newest' | 'price_asc' | 'duration_asc' | 'depart_early'
   const [sortBy, setSortBy] = useState('newest');
@@ -199,6 +75,46 @@ export default function FlightSearchResultsView({
     flight: null,
     tab: 'price' // 'price' | 'schedule' | 'baggage'
   });
+
+  const adultsCount = Math.max(1, Number(currentSearchParams.passengers?.adults ?? 1));
+  const childrenCount = Math.max(0, Number(currentSearchParams.passengers?.children ?? 0));
+  const infantsCount = Math.max(0, Number(currentSearchParams.passengers?.infants ?? 0));
+  const totalPassengers = adultsCount + childrenCount + infantsCount;
+
+  const legOrigin = activeStep === 1 ? currentSearchParams.origin : currentSearchParams.destination;
+  const legDestination = activeStep === 1 ? currentSearchParams.destination : currentSearchParams.origin;
+  const legDate = activeStep === 1 ? currentSearchParams.departDate : currentSearchParams.returnDate;
+
+  // Fetch flights from Catalog Service API for current leg (outbound or inbound)
+  const fetchFlights = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const qs = new URLSearchParams();
+      if (legOrigin) qs.set('origin', legOrigin);
+      if (legDestination) qs.set('destination', legDestination);
+      if (legDate) qs.set('departDate', legDate);
+      qs.set('adults', String(adultsCount));
+      qs.set('children', String(childrenCount));
+      qs.set('infants', String(infantsCount));
+
+      const res = await fetch(`/api/v1/catalog/flights?${qs.toString()}`);
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        throw new Error(json?.message || 'Không thể tải danh sách chuyến bay từ máy chủ.');
+      }
+      setFlights(Array.isArray(json.data) ? json.data : []);
+    } catch (err) {
+      setError(err.message || 'Không thể kết nối máy chủ chuyến bay. Vui lòng thử lại.');
+      setFlights([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [legOrigin, legDestination, legDate, adultsCount, childrenCount, infantsCount]);
+
+  useEffect(() => {
+    fetchFlights();
+  }, [fetchFlights]);
 
   // Toggle Airline filter
   const toggleAirline = (airline) => {
@@ -223,7 +139,7 @@ export default function FlightSearchResultsView({
 
   // Filtered & Sorted Flights
   const filteredFlights = useMemo(() => {
-    let result = [...MOCK_FLIGHTS];
+    let result = [...flights];
 
     // Filter by Airline
     if (selectedAirlines.length > 0) {
@@ -239,31 +155,44 @@ export default function FlightSearchResultsView({
     if (sortBy === 'price_asc') {
       result.sort((a, b) => a.price - b.price);
     } else if (sortBy === 'duration_asc') {
-      result.sort((a, b) => a.duration.localeCompare(b.duration));
+      result.sort((a, b) => parseDurationMinutes(a) - parseDurationMinutes(b));
     } else if (sortBy === 'depart_early') {
-      result.sort((a, b) => a.departureTime.localeCompare(b.departureTime));
+      result.sort((a, b) => String(a.departureTime || '').localeCompare(String(b.departureTime || '')));
+    } else {
+      result.sort((a, b) => {
+        if (Boolean(b.isBestChoice) !== Boolean(a.isBestChoice)) {
+          return b.isBestChoice ? 1 : -1;
+        }
+        return a.price - b.price;
+      });
     }
 
     return result;
-  }, [selectedAirlines, selectedTimeSlots, sortBy]);
+  }, [flights, selectedAirlines, selectedTimeSlots, sortBy]);
 
-  // Find lowest price and shortest duration
+  // Find lowest price and shortest duration from real leg results
   const lowestPriceFlight = useMemo(() => {
-    return [...MOCK_FLIGHTS].sort((a, b) => a.price - b.price)[0];
-  }, []);
+    if (!flights.length) return null;
+    return [...flights].sort((a, b) => a.price - b.price)[0];
+  }, [flights]);
 
   const shortestDurationFlight = useMemo(() => {
-    return [...MOCK_FLIGHTS].sort((a, b) => a.duration.localeCompare(b.duration))[0];
-  }, []);
+    if (!flights.length) return null;
+    return [...flights].sort((a, b) => parseDurationMinutes(a) - parseDurationMinutes(b))[0];
+  }, [flights]);
 
   // Format price VND
   const formatPrice = (val) => {
-    return new Intl.NumberFormat('vi-VN').format(val) + 'đ';
+    return new Intl.NumberFormat('vi-VN').format(Math.round(Number(val) || 0)) + 'đ';
   };
 
-  // Format date display
+  // Format date display without UTC timezone shift
   const formatDateVN = (isoStr) => {
     if (!isoStr) return '';
+    const m = String(isoStr).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) {
+      return `${Number(m[3])} thg ${Number(m[2])}, ${m[1]}`;
+    }
     try {
       const d = new Date(isoStr);
       return `${d.getDate()} thg ${d.getMonth() + 1}, ${d.getFullYear()}`;
@@ -272,18 +201,13 @@ export default function FlightSearchResultsView({
     }
   };
 
-  // Total passengers count
-  const totalPassengers =
-    (currentSearchParams.passengers?.adults || 2) +
-    (currentSearchParams.passengers?.children || 0) +
-    (currentSearchParams.passengers?.infants || 0);
-
   // Handle Select Flight
   const handleSelectFlight = (flight) => {
+    const legTotal = Number(flight.estimatedGroupTotal ?? flight.price * totalPassengers);
     if (activeStep === 1) {
       setSelectedOutboundFlight(flight);
       if (currentSearchParams.tripType === 'roundtrip') {
-        // Chuyển sang bước 2 (chiều về)
+        // Chuyển sang bước 2 (tải chuyến chiều về từ backend)
         setActiveStep(2);
         window.scrollTo({ top: 120, behavior: 'smooth' });
       } else {
@@ -291,22 +215,32 @@ export default function FlightSearchResultsView({
         if (onBookFlight) {
           onBookFlight({
             tripType: 'oneway',
+            departDate: currentSearchParams.departDate,
             outbound: flight,
             passengers: currentSearchParams.passengers,
-            totalPrice: flight.price * totalPassengers
+            outboundTotal: legTotal,
+            totalPrice: legTotal,
           });
         }
       }
     } else {
       // Đã chọn chiều về
       setSelectedInboundFlight(flight);
+      const outboundTotal = Number(
+        selectedOutboundFlight?.estimatedGroupTotal ??
+          (selectedOutboundFlight?.price || 0) * totalPassengers,
+      );
       if (onBookFlight) {
         onBookFlight({
           tripType: 'roundtrip',
+          departDate: currentSearchParams.departDate,
+          returnDate: currentSearchParams.returnDate,
           outbound: selectedOutboundFlight,
           inbound: flight,
           passengers: currentSearchParams.passengers,
-          totalPrice: (selectedOutboundFlight.price + flight.price) * totalPassengers
+          outboundTotal,
+          inboundTotal: legTotal,
+          totalPrice: outboundTotal + legTotal,
         });
       }
     }
@@ -323,7 +257,6 @@ export default function FlightSearchResultsView({
   const isRoundtrip = currentSearchParams.tripType === 'roundtrip';
   const legFrom = activeStep === 1 ? originCity : destCity;
   const legTo = activeStep === 1 ? destCity : originCity;
-  const legDate = activeStep === 1 ? currentSearchParams.departDate : currentSearchParams.returnDate;
 
   const cheapest = filteredFlights.length
     ? filteredFlights.reduce((min, f) => (f.price < min.price ? f : min), filteredFlights[0])
@@ -354,8 +287,8 @@ export default function FlightSearchResultsView({
   const closeModal = () => setDetailModal({ isOpen: false, flight: null, tab: 'price' });
 
   const renderFlightRow = (flight, highlight = false) => {
-    const from = activeStep === 1 ? flight.departureAirport : flight.arrivalAirport;
-    const to = activeStep === 1 ? flight.arrivalAirport : flight.departureAirport;
+    const from = flight.departureAirport;
+    const to = flight.arrivalAirport;
     return (
       <article
         key={`${highlight ? 'best-' : ''}${flight.id}`}
@@ -563,6 +496,7 @@ export default function FlightSearchResultsView({
                   setActiveStep(1);
                   setSelectedOutboundFlight(null);
                   setSelectedInboundFlight(null);
+                  if (onUpdateSearch) onUpdateSearch(newParams);
                 }}
               />
             </div>
@@ -698,38 +632,40 @@ export default function FlightSearchResultsView({
           {/* 4. Danh sách chuyến bay */}
           <div className="min-w-0 space-y-8 lg:col-span-8 xl:col-span-9">
             {/* So sánh nhanh */}
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setSortBy('price_asc')}
-                aria-pressed={sortBy === 'price_asc'}
-                className={`rounded-2xl border p-4 text-left transition-colors ${
-                  sortBy === 'price_asc' ? 'border-bamboo-800 bg-white ring-1 ring-bamboo-800' : 'border-slate-200 bg-white hover:border-bamboo-700'
-                }`}
-              >
-                <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Rẻ nhất</span>
-                <span className="mt-1 block font-display text-xl text-slate-900">{formatPrice(lowestPriceFlight.price)}</span>
-                <span className="text-xs text-slate-500">
-                  {lowestPriceFlight.airline} · {lowestPriceFlight.duration}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setSortBy('duration_asc')}
-                aria-pressed={sortBy === 'duration_asc'}
-                className={`rounded-2xl border p-4 text-left transition-colors ${
-                  sortBy === 'duration_asc' ? 'border-bamboo-800 bg-white ring-1 ring-bamboo-800' : 'border-slate-200 bg-white hover:border-bamboo-700'
-                }`}
-              >
-                <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Nhanh nhất</span>
-                <span className="mt-1 block font-display text-xl text-slate-900">{shortestDurationFlight.duration}</span>
-                <span className="text-xs text-slate-500">
-                  {shortestDurationFlight.airline} · {formatPrice(shortestDurationFlight.price)}
-                </span>
-              </button>
-            </div>
+            {!loading && !error && lowestPriceFlight && shortestDurationFlight && (
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setSortBy('price_asc')}
+                  aria-pressed={sortBy === 'price_asc'}
+                  className={`rounded-2xl border p-4 text-left transition-colors ${
+                    sortBy === 'price_asc' ? 'border-bamboo-800 bg-white ring-1 ring-bamboo-800' : 'border-slate-200 bg-white hover:border-bamboo-700'
+                  }`}
+                >
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Rẻ nhất</span>
+                  <span className="mt-1 block font-display text-xl text-slate-900">{formatPrice(lowestPriceFlight.price)}</span>
+                  <span className="text-xs text-slate-500">
+                    {lowestPriceFlight.airline} · {lowestPriceFlight.duration}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSortBy('duration_asc')}
+                  aria-pressed={sortBy === 'duration_asc'}
+                  className={`rounded-2xl border p-4 text-left transition-colors ${
+                    sortBy === 'duration_asc' ? 'border-bamboo-800 bg-white ring-1 ring-bamboo-800' : 'border-slate-200 bg-white hover:border-bamboo-700'
+                  }`}
+                >
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Nhanh nhất</span>
+                  <span className="mt-1 block font-display text-xl text-slate-900">{shortestDurationFlight.duration}</span>
+                  <span className="text-xs text-slate-500">
+                    {shortestDurationFlight.airline} · {formatPrice(shortestDurationFlight.price)}
+                  </span>
+                </button>
+              </div>
+            )}
 
-            {cheapest && sortBy !== 'price_asc' && (
+            {!loading && !error && cheapest && sortBy !== 'price_asc' && (
               <section>
                 <h2 className="mb-4 font-display text-2xl text-slate-900">Gợi ý cho bạn</h2>
                 {renderFlightRow(cheapest, true)}
@@ -740,19 +676,45 @@ export default function FlightSearchResultsView({
               <h2 className="mb-4 font-display text-2xl text-slate-900">
                 {activeStep === 1 ? 'Chọn chuyến chiều đi' : 'Chọn chuyến chiều về'}
                 <span className="ml-2 font-sans text-sm text-slate-500">
-                  {codeOf(activeStep === 1 ? currentSearchParams.origin : currentSearchParams.destination, '')}
+                  {codeOf(legOrigin, '')}
                   {' → '}
-                  {codeOf(activeStep === 1 ? currentSearchParams.destination : currentSearchParams.origin, '')}
+                  {codeOf(legDestination, '')}
                 </span>
               </h2>
-              {filteredFlights.length === 0 ? (
+              {loading ? (
+                <div className="space-y-4">
+                  {[1, 2, 3].map((n) => (
+                    <div key={n} className="h-36 animate-pulse rounded-3xl border border-slate-200 bg-white p-6" />
+                  ))}
+                </div>
+              ) : error ? (
+                <div className="rounded-3xl border border-terracotta-200 bg-white px-6 py-14 text-center">
+                  <AlertTriangle className="mx-auto mb-3 h-9 w-9 text-terracotta-600" />
+                  <p className="font-display text-2xl text-slate-900">Không tải được chuyến bay</p>
+                  <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">{error}</p>
+                  <button
+                    type="button"
+                    onClick={fetchFlights}
+                    className="btn-primary mt-6 inline-flex items-center gap-2"
+                  >
+                    <RefreshCw className="h-4 w-4" />
+                    Thử lại
+                  </button>
+                </div>
+              ) : filteredFlights.length === 0 ? (
                 <div className="rounded-3xl border border-dashed border-slate-300 bg-white/60 px-6 py-16 text-center">
                   <Plane className="mx-auto mb-4 h-10 w-10 text-slate-300" />
                   <p className="font-display text-2xl text-slate-900">Không có chuyến bay phù hợp</p>
-                  <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">Hãy bỏ bớt bộ lọc hãng bay hoặc giờ bay.</p>
-                  <button type="button" onClick={handleResetFilters} className="btn-primary mt-6">
-                    Đặt lại bộ lọc
-                  </button>
+                  <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
+                    {flights.length === 0
+                      ? 'Chặng bay này hiện chưa có lịch khai thác phù hợp. Hãy thử đổi điểm đi/đến hoặc ngày bay khác.'
+                      : 'Hãy bỏ bớt bộ lọc hãng bay hoặc giờ bay.'}
+                  </p>
+                  {flights.length > 0 && (
+                    <button type="button" onClick={handleResetFilters} className="btn-primary mt-6">
+                      Đặt lại bộ lọc
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-4">{filteredFlights.map((flight) => renderFlightRow(flight))}</div>
@@ -773,8 +735,8 @@ export default function FlightSearchResultsView({
           aria-modal="true"
           aria-label={`Chi tiết chuyến ${detailModal.flight.flightNumber}`}
         >
-          <div className="rise-in w-full max-w-lg overflow-hidden rounded-3xl bg-cream shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
+          <div className="rise-in flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl bg-cream shadow-2xl">
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
               <div className="flex items-center gap-3">
                 <span
                   className="flex h-9 w-9 items-center justify-center rounded-xl text-[11px] font-bold text-white"
@@ -797,7 +759,7 @@ export default function FlightSearchResultsView({
               </button>
             </div>
 
-            <div className="flex gap-6 border-b border-slate-200 bg-white px-6 text-sm" role="tablist">
+            <div className="flex shrink-0 gap-6 border-b border-slate-200 bg-white px-6 text-sm" role="tablist">
               {[
                 { id: 'price', label: 'Giá vé' },
                 { id: 'schedule', label: 'Lịch trình' },
@@ -820,24 +782,93 @@ export default function FlightSearchResultsView({
               ))}
             </div>
 
-            <div className="p-6 text-sm">
+            <div className="flex-1 overflow-y-auto p-6 text-sm">
               {detailModal.tab === 'price' && (
                 <dl className="space-y-2.5">
-                  {[
-                    ['Giá vé cơ bản (1 người lớn)', 0.75],
-                    ['Thuế VAT (8%)', 0.08],
-                    ['Phí an ninh & dịch vụ sân bay', 0.12],
-                    ['Phụ thu nhiên liệu', 0.05],
-                  ].map(([label, ratio]) => (
-                    <div key={label} className="flex justify-between text-slate-600">
-                      <dt>{label}</dt>
-                      <dd className="tabular-nums text-slate-900">{formatPrice(detailModal.flight.price * ratio)}</dd>
-                    </div>
-                  ))}
+                  {detailModal.flight.pricingBreakdown ? (
+                    <>
+                      <div className="flex justify-between text-slate-600">
+                        <dt>Giá gốc theo chặng</dt>
+                        <dd className="tabular-nums text-slate-900">
+                          {formatPrice(detailModal.flight.pricingBreakdown.baseRoutePrice)}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between text-slate-600">
+                        <dt>Hệ số hãng bay ({detailModal.flight.airlineCode})</dt>
+                        <dd className="tabular-nums text-slate-900">
+                          ×{detailModal.flight.pricingBreakdown.airlineFactor}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between text-slate-600">
+                        <dt>Khung giờ ({detailModal.flight.pricingBreakdown.timeSlotLabel})</dt>
+                        <dd className="tabular-nums text-slate-900">
+                          ×{detailModal.flight.pricingBreakdown.timeSlotFactor}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between text-slate-600">
+                        <dt>Thời điểm đặt ({detailModal.flight.pricingBreakdown.advanceLabel})</dt>
+                        <dd className="tabular-nums text-slate-900">
+                          ×{detailModal.flight.pricingBreakdown.advanceFactor}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between text-slate-600">
+                        <dt>Hạng vé ({detailModal.flight.cabinClass})</dt>
+                        <dd className="tabular-nums text-slate-900">
+                          ×{detailModal.flight.pricingBreakdown.cabinFactor}
+                        </dd>
+                      </div>
+                    </>
+                  ) : (
+                    [
+                      ['Giá vé cơ bản (1 người lớn)', 0.75],
+                      ['Thuế VAT (8%)', 0.08],
+                      ['Phí an ninh & dịch vụ sân bay', 0.12],
+                      ['Phụ thu nhiên liệu', 0.05],
+                    ].map(([label, ratio]) => (
+                      <div key={label} className="flex justify-between text-slate-600">
+                        <dt>{label}</dt>
+                        <dd className="tabular-nums text-slate-900">{formatPrice(detailModal.flight.price * ratio)}</dd>
+                      </div>
+                    ))
+                  )}
                   <div className="flex items-baseline justify-between border-t border-slate-200 pt-3">
-                    <dt className="font-medium text-slate-900">Tổng mỗi khách</dt>
+                    <dt className="font-medium text-slate-900">Đơn giá 1 người lớn</dt>
                     <dd className="font-display text-2xl text-slate-900">{formatPrice(detailModal.flight.price)}</dd>
                   </div>
+                  {(totalPassengers > 1 || childrenCount > 0 || infantsCount > 0) && (
+                    <>
+                      {adultsCount > 1 && (
+                        <div className="flex justify-between text-slate-600">
+                          <dt>Người lớn ({adultsCount} khách)</dt>
+                          <dd className="tabular-nums text-slate-900">
+                            {formatPrice(detailModal.flight.price * adultsCount)}
+                          </dd>
+                        </div>
+                      )}
+                      {childrenCount > 0 && (
+                        <div className="flex justify-between text-slate-600">
+                          <dt>Trẻ em ({childrenCount} × 75%)</dt>
+                          <dd className="tabular-nums text-slate-900">
+                            {formatPrice((detailModal.flight.childUnitPrice ?? Math.round(detailModal.flight.price * 0.75)) * childrenCount)}
+                          </dd>
+                        </div>
+                      )}
+                      {infantsCount > 0 && (
+                        <div className="flex justify-between text-slate-600">
+                          <dt>Em bé ({infantsCount} × 10%)</dt>
+                          <dd className="tabular-nums text-slate-900">
+                            {formatPrice((detailModal.flight.infantUnitPrice ?? Math.round(detailModal.flight.price * 0.1)) * infantsCount)}
+                          </dd>
+                        </div>
+                      )}
+                      <div className="flex items-baseline justify-between border-t border-dashed border-slate-200 pt-2.5">
+                        <dt className="font-medium text-bamboo-800">Tổng dự kiến ({totalPassengers} khách)</dt>
+                        <dd className="font-display text-xl text-bamboo-800">
+                          {formatPrice(detailModal.flight.estimatedGroupTotal ?? detailModal.flight.price * totalPassengers)}
+                        </dd>
+                      </div>
+                    </>
+                  )}
                 </dl>
               )}
 

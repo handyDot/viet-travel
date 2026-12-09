@@ -258,6 +258,8 @@ services:
       dockerfile: ./services/api-gateway/Dockerfile
     container_name: dulich_api_gateway
     restart: unless-stopped
+    env_file:
+      - .env
     ports:
       - "5000:5000"
     environment:

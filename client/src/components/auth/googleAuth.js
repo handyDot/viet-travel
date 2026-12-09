@@ -1,9 +1,7 @@
 /**
  * Tiện ích đăng nhập nhanh bằng Google (Google Identity Services)
  */
-export const GOOGLE_CLIENT_ID =
-  import.meta.env.VITE_GOOGLE_CLIENT_ID ||
-  "785724872857-0t5k9hccjk4esksk4t4jugt5i2gqn7aa.apps.googleusercontent.com";
+export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
 let scriptPromise = null;
 
@@ -79,6 +77,11 @@ async function sendAuthTokenToBackend(payload, onSuccess, onError) {
  * Kích hoạt popup đăng nhập Google mượt mà & bảo mật
  */
 export const triggerGoogleLogin = ({ onSuccess, onError, onStart }) => {
+  if (!GOOGLE_CLIENT_ID) {
+    onError?.("Chưa cấu hình VITE_GOOGLE_CLIENT_ID trong file .env.");
+    return;
+  }
+
   onStart?.();
 
   loadGoogleScript()

@@ -628,7 +628,9 @@ export default function AccountPage({
                                 <Users className="h-4 w-4" />
                                 {firstItem?.itemType === "HOTEL"
                                   ? `${firstItem?.quantity || 1} phòng${firstItem?.metadata?.nights ? ` · ${firstItem.metadata.nights} đêm` : ""}`
-                                  : `${firstItem?.quantity || 1} khách`}
+                                  : firstItem?.itemType === "FLIGHT"
+                                    ? `${firstItem?.metadata?.totalPassengers || firstItem?.quantity || 1} hành khách${firstItem?.metadata?.flightNumber ? ` · ${firstItem.metadata.flightNumber}` : ""}`
+                                    : `${firstItem?.quantity || 1} khách`}
                               </span>
                             </div>
                           </div>

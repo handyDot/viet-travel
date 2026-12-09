@@ -94,6 +94,9 @@ export function FlightSearchResultsPage({
   const [urlParams] = useSearchParams();
   const navigate = useNavigate();
 
+  const defaultDepart = new Date(Date.now() + 7 * 86400000).toISOString().split("T")[0];
+  const defaultReturn = new Date(Date.now() + 9 * 86400000).toISOString().split("T")[0];
+
   const searchParams = useMemo(
     () => ({
       tripType:
@@ -105,9 +108,9 @@ export function FlightSearchResultsPage({
         fallbackParams.destination ||
         "Hà Nội (HAN)",
       departDate:
-        urlParams.get("departDate") || fallbackParams.departDate || "2026-11-08",
+        urlParams.get("departDate") || fallbackParams.departDate || defaultDepart,
       returnDate:
-        urlParams.get("returnDate") || fallbackParams.returnDate || "2026-11-09",
+        urlParams.get("returnDate") || fallbackParams.returnDate || defaultReturn,
       passengers: {
         adults:
           Number(urlParams.get("adults")) ||
@@ -121,8 +124,21 @@ export function FlightSearchResultsPage({
           : fallbackParams.passengers?.infants || 0,
       },
     }),
-    [urlParams, fallbackParams],
+    [urlParams, fallbackParams, defaultDepart, defaultReturn],
   );
+
+  const handleUpdateSearch = (nextParams) => {
+    const q = new URLSearchParams();
+    if (nextParams.tripType) q.set("tripType", nextParams.tripType);
+    if (nextParams.origin) q.set("origin", nextParams.origin);
+    if (nextParams.destination) q.set("destination", nextParams.destination);
+    if (nextParams.departDate) q.set("departDate", nextParams.departDate);
+    if (nextParams.returnDate) q.set("returnDate", nextParams.returnDate);
+    q.set("adults", String(nextParams.passengers?.adults ?? 2));
+    q.set("children", String(nextParams.passengers?.children ?? 0));
+    q.set("infants", String(nextParams.passengers?.infants ?? 0));
+    navigate(`/flights/search?${q.toString()}`);
+  };
 
   return (
     <FlightSearchResultsView
@@ -130,6 +146,7 @@ export function FlightSearchResultsPage({
       searchParams={searchParams}
       onBackToHome={onBackToHome}
       onBookFlight={onBookFlight}
+      onUpdateSearch={handleUpdateSearch}
       onReopenSearch={() => navigate("/flights")}
     />
   );

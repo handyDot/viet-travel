@@ -32,13 +32,16 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
+const CLIENT_ORIGINS = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
 
 // ==========================================
 // 1. GLOBAL MIDDLEWARE
 // ==========================================
 app.use(cors({
-  origin: [CLIENT_ORIGIN, 'http://localhost:3000', 'http://127.0.0.1:5173', 'http://localhost:80', 'http://127.0.0.1:80'],
+  origin: [...CLIENT_ORIGINS, 'http://localhost:3000', 'http://127.0.0.1:5173', 'http://localhost:80', 'http://127.0.0.1:80'],
   credentials: true
 }));
 app.use(express.json({ limit: '10mb' }));

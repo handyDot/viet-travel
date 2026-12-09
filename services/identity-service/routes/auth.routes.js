@@ -15,8 +15,9 @@ const googleClient = new OAuth2Client(process.env.CLIENT_ID);
 
 const GOOGLE_AUDIENCES = [
   process.env.CLIENT_ID,
-  '109756441272-sode7mn1t5rhl6oona6b9apl3beoit6o.apps.googleusercontent.com',
-  '785724872857-0t5k9hccjk4esksk4t4jugt5i2gqn7aa.apps.googleusercontent.com',
+  ...(process.env.GOOGLE_LOGIN_CLIENT_IDS
+    ? process.env.GOOGLE_LOGIN_CLIENT_IDS.split(',').map((id) => id.trim())
+    : []),
 ].filter(Boolean);
 
 // 1. Đăng nhập Email / SĐT + Mật khẩu
@@ -74,7 +75,7 @@ export const loginHandler = async (req, res) => {
     });
   } catch (err) {
     console.warn(
-      '⚠️ [Identity Service Login] Tra cứu PostgreSQL thất bại, fallback in-memory:',
+      '[Identity Service Login] Tra cứu PostgreSQL thất bại, fallback in-memory:',
       err.message,
     );
   }
@@ -134,7 +135,7 @@ export const googleLoginHandler = async (req, res) => {
         payload = ticket.getPayload();
       } catch (verifyErr) {
         console.error(
-          '❌ [Identity Service Google Login] Xác thực Google ID Token thất bại:',
+          '[Identity Service Google Login] Xác thực Google ID Token thất bại:',
           verifyErr.message,
         );
         return res.status(401).json({
@@ -174,7 +175,7 @@ export const googleLoginHandler = async (req, res) => {
         }
       } catch (fetchErr) {
         console.error(
-          '❌ [Identity Service Google Login] Xác thực Google Access Token thất bại:',
+          '[Identity Service Google Login] Xác thực Google Access Token thất bại:',
           fetchErr.message,
         );
         return res.status(401).json({
@@ -260,13 +261,13 @@ export const googleLoginHandler = async (req, res) => {
           isActive: true,
         };
         console.log(
-          `🎉 [Identity Service Google Login] Đã tự động tạo tài khoản mới cho "${cleanEmail}" (ID: ${newUserId})!`,
+          `[Identity Service Google Login] Đã tự động tạo tài khoản mới cho "${cleanEmail}" (ID: ${newUserId})!`,
         );
       }
       dbHandled = true;
     } catch (dbErr) {
       console.warn(
-        '⚠️ [Identity Service Google Login] DB query thất bại, fallback in-memory:',
+        '[Identity Service Google Login] DB query thất bại, fallback in-memory:',
         dbErr.message,
       );
       if (!dbHandled) {
@@ -293,7 +294,7 @@ export const googleLoginHandler = async (req, res) => {
     const userPayload = sanitizeUserPayload(userRecord, avatarUrl);
     const token = generateToken(userPayload);
     console.log(
-      `✅ [Identity Service Google Login] Đăng nhập Google thành công cho "${cleanEmail}" (${userPayload.role})!`,
+      `[Identity Service Google Login] Đăng nhập Google thành công cho "${cleanEmail}" (${userPayload.role})!`,
     );
 
     return res.json({
@@ -303,7 +304,7 @@ export const googleLoginHandler = async (req, res) => {
       user: userPayload,
     });
   } catch (err) {
-    console.error('❌ [Identity Service Google Login Error]:', err);
+    console.error('[Identity Service Google Login Error]:', err);
     return res.status(500).json({
       success: false,
       message: 'Lỗi máy chủ khi xử lý đăng nhập Google: ' + err.message,
@@ -382,7 +383,7 @@ export const registerHandler = async (req, res) => {
     await assignUserRole(newUserId, normalizedRole);
 
     console.log(
-      `✅ [Identity Service] Đã lưu User mới "${cleanEmail}" (ID: ${newUserId}, Role: ${normalizedRole}) với mật khẩu Bcrypt vào PostgreSQL identity_db!`,
+      `[Identity Service] Đã lưu User mới "${cleanEmail}" (ID: ${newUserId}, Role: ${normalizedRole}) với mật khẩu Bcrypt vào PostgreSQL identity_db!`,
     );
 
     const newUser = {
@@ -415,7 +416,7 @@ export const registerHandler = async (req, res) => {
           'Email này đã được đăng ký. Vui lòng đăng nhập hoặc dùng email khác.',
       });
     }
-    console.error('❌ [Identity Service Register Error]:', err.message);
+    console.error('[Identity Service Register Error]:', err.message);
 
     if (process.env.NODE_ENV === 'test' || !pool) {
       if (users.some((u) => u.email.toLowerCase() === cleanEmail)) {

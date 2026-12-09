@@ -11,11 +11,102 @@ import {
   X,
 } from "lucide-react";
 
+const DEFAULT_AIRPORTS = [
+  {
+    code: "SGN",
+    city: "TP HCM",
+    name: "Sân bay Tân Sơn Nhất",
+    display: "TP HCM (SGN)",
+  },
+  {
+    code: "HAN",
+    city: "Hà Nội",
+    name: "Sân bay Nội Bài",
+    display: "Hà Nội (HAN)",
+  },
+  {
+    code: "DAD",
+    city: "Đà Nẵng",
+    name: "Sân bay Đà Nẵng",
+    display: "Đà Nẵng (DAD)",
+  },
+  {
+    code: "CXR",
+    city: "Nha Trang",
+    name: "Sân bay Cam Ranh",
+    display: "Nha Trang (CXR)",
+  },
+  {
+    code: "PQC",
+    city: "Phú Quốc",
+    name: "Sân bay Phú Quốc",
+    display: "Phú Quốc (PQC)",
+  },
+  {
+    code: "HPH",
+    city: "Hải Phòng",
+    name: "Sân bay Cát Bi",
+    display: "Hải Phòng (HPH)",
+  },
+  {
+    code: "VCA",
+    city: "Cần Thơ",
+    name: "Sân bay Cần Thơ",
+    display: "Cần Thơ (VCA)",
+  },
+  {
+    code: "UIH",
+    city: "Quy Nhơn",
+    name: "Sân bay Phù Cát",
+    display: "Quy Nhơn (UIH)",
+  },
+  {
+    code: "DLI",
+    city: "Đà Lạt",
+    name: "Sân bay Liên Khương",
+    display: "Đà Lạt (DLI)",
+  },
+];
+
+function getOffsetIsoDate(daysAhead = 0) {
+  const d = new Date(Date.now() + daysAhead * 86400000);
+  return d.toISOString().split("T")[0];
+}
+
+function normalizeText(str = "") {
+  return String(str)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase()
+    .trim();
+}
+
+function filterAirports(list, query) {
+  const q = normalizeText(query);
+  if (!q) return list;
+  const exactMatch = list.some(
+    (ap) =>
+      normalizeText(ap.display) === q ||
+      normalizeText(ap.code) === q,
+  );
+  if (exactMatch) return list;
+  const matched = list.filter(
+    (ap) =>
+      normalizeText(ap.city).includes(q) ||
+      normalizeText(ap.code).includes(q) ||
+      normalizeText(ap.name).includes(q),
+  );
+  return matched.length > 0 ? matched : list;
+}
+
 export default function FlightSearchWidget({
   onSearch,
   initialValues = {},
   standaloneHero = false,
 }) {
+  const todayIso = getOffsetIsoDate(0);
   const [tripType, setTripType] = useState(
     initialValues.tripType || "roundtrip",
   ); // 'roundtrip' | 'oneway'
@@ -28,10 +119,10 @@ export default function FlightSearchWidget({
 
   // Dates
   const [departDate, setDepartDate] = useState(
-    initialValues.departDate || "2026-11-08",
+    initialValues.departDate || getOffsetIsoDate(7),
   );
   const [returnDate, setReturnDate] = useState(
-    initialValues.returnDate || "2026-11-09",
+    initialValues.returnDate || getOffsetIsoDate(9),
   );
 
   // Passengers
@@ -45,68 +136,33 @@ export default function FlightSearchWidget({
   const [showPassengerPicker, setShowPassengerPicker] = useState(false);
   const passengerPickerRef = useRef(null);
 
-  // Airport suggestions list
+  // Airport suggestions list (tải từ Catalog Service Backend)
+  const [airports, setAirports] = useState(DEFAULT_AIRPORTS);
   const [showOriginSuggestions, setShowOriginSuggestions] = useState(false);
   const [showDestSuggestions, setShowDestSuggestions] = useState(false);
+  const [searchError, setSearchError] = useState("");
   const originPickerRef = useRef(null);
   const destPickerRef = useRef(null);
 
-  const airports = [
-    {
-      code: "SGN",
-      city: "TP HCM",
-      name: "Sân bay Tân Sơn Nhất",
-      display: "TP HCM (SGN)",
-    },
-    {
-      code: "HAN",
-      city: "Hà Nội",
-      name: "Sân bay Nội Bài",
-      display: "Hà Nội (HAN)",
-    },
-    {
-      code: "DAD",
-      city: "Đà Nẵng",
-      name: "Sân bay Đà Nẵng",
-      display: "Đà Nẵng (DAD)",
-    },
-    {
-      code: "CXR",
-      city: "Nha Trang",
-      name: "Sân bay Cam Ranh",
-      display: "Nha Trang (CXR)",
-    },
-    {
-      code: "PQC",
-      city: "Phú Quốc",
-      name: "Sân bay Phú Quốc",
-      display: "Phú Quốc (PQC)",
-    },
-    {
-      code: "HPH",
-      city: "Hải Phòng",
-      name: "Sân bay Cát Bi",
-      display: "Hải Phòng (HPH)",
-    },
-    {
-      code: "VCA",
-      city: "Cần Thơ",
-      name: "Sân bay Cần Thơ",
-      display: "Cần Thơ (VCA)",
-    },
-    {
-      code: "UIH",
-      city: "Quy Nhơn",
-      name: "Sân bay Phù Cát",
-      display: "Quy Nhơn (UIH)",
-    },
-    {
-      code: "DLI",
-      city: "Đà Lạt",
-      name: "Sân bay Liên Khương",
-      display: "Đà Lạt (DLI)",
-    },
-  ];
+  useEffect(() => {
+    let active = true;
+    fetch("/api/v1/catalog/flights/airports")
+      .then((res) => res.json())
+      .then((json) => {
+        if (active && json?.success && Array.isArray(json.airports) && json.airports.length > 0) {
+          setAirports(
+            json.airports.map((ap) => ({
+              ...ap,
+              display: ap.display || `${ap.city} (${ap.code})`,
+            })),
+          );
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Close dropdowns on outside click
   useEffect(() => {
@@ -139,21 +195,21 @@ export default function FlightSearchWidget({
     const temp = origin;
     setOrigin(destination);
     setDestination(temp);
-  };
-
-  // Format date display (DD/MM/YYYY)
-  const formatDateDisplay = (isoStr) => {
-    if (!isoStr) return "";
-    const parts = isoStr.split("-");
-    if (parts.length === 3) {
-      return `${parts[2]}/${parts[1]}/${parts[0]}`;
-    }
-    return isoStr;
+    setSearchError("");
   };
 
   // Submit search
   const handleSearchSubmit = (e) => {
     if (e) e.preventDefault();
+    if (!origin.trim() || !destination.trim()) {
+      setSearchError("Vui lòng chọn đầy đủ điểm đi và điểm đến.");
+      return;
+    }
+    if (normalizeText(origin) === normalizeText(destination)) {
+      setSearchError("Điểm đi và điểm đến không được trùng nhau.");
+      return;
+    }
+    setSearchError("");
     if (onSearch) {
       onSearch({
         tripType,
@@ -165,6 +221,9 @@ export default function FlightSearchWidget({
       });
     }
   };
+
+  const originSuggestions = filterAirports(airports, origin);
+  const destSuggestions = filterAirports(airports, destination);
 
   const updatePassenger = (type, delta) => {
     setPassengers((prev) => {
@@ -348,7 +407,11 @@ export default function FlightSearchWidget({
                 <input
                   type="text"
                   value={origin}
-                  onChange={(e) => setOrigin(e.target.value)}
+                  onChange={(e) => {
+                    setOrigin(e.target.value);
+                    setShowOriginSuggestions(true);
+                    setSearchError("");
+                  }}
                   onFocus={() => setShowOriginSuggestions(true)}
                   className="w-full bg-transparent p-0 text-sm font-bold text-brand-primary border-none focus:ring-0 truncate"
                   placeholder="Chọn điểm đi"
@@ -372,7 +435,7 @@ export default function FlightSearchWidget({
                     <span>Sân bay phổ biến</span>
                     <span className="text-[10px] text-slate-400 font-normal">Chọn điểm đi</span>
                   </div>
-                  {airports.map((ap) => (
+                  {originSuggestions.map((ap) => (
                     <button
                       key={ap.code}
                       type="button"
@@ -418,7 +481,11 @@ export default function FlightSearchWidget({
                 <input
                   type="text"
                   value={destination}
-                  onChange={(e) => setDestination(e.target.value)}
+                  onChange={(e) => {
+                    setDestination(e.target.value);
+                    setShowDestSuggestions(true);
+                    setSearchError("");
+                  }}
                   onFocus={() => setShowDestSuggestions(true)}
                   className="w-full bg-transparent p-0 text-sm font-bold text-brand-primary border-none focus:ring-0 truncate"
                   placeholder="Chọn điểm đến"
@@ -442,7 +509,7 @@ export default function FlightSearchWidget({
                     <span>Sân bay phổ biến</span>
                     <span className="text-[10px] text-slate-400 font-normal">Chọn điểm đến</span>
                   </div>
-                  {airports.map((ap) => (
+                  {destSuggestions.map((ap) => (
                     <button
                       key={ap.code}
                       type="button"
@@ -483,8 +550,15 @@ export default function FlightSearchWidget({
               </span>
               <input
                 type="date"
+                min={todayIso}
                 value={departDate}
-                onChange={(e) => setDepartDate(e.target.value)}
+                onChange={(e) => {
+                  const nextDepart = e.target.value;
+                  setDepartDate(nextDepart);
+                  if (nextDepart && returnDate && nextDepart > returnDate) {
+                    setReturnDate(nextDepart);
+                  }
+                }}
                 className="w-full bg-transparent p-0 text-sm font-bold text-brand-primary border-none focus:ring-0 cursor-pointer"
               />
             </div>
@@ -501,6 +575,7 @@ export default function FlightSearchWidget({
               </span>
               <input
                 type="date"
+                min={departDate || todayIso}
                 value={returnDate}
                 onChange={(e) => setReturnDate(e.target.value)}
                 disabled={tripType === "oneway"}
@@ -521,6 +596,11 @@ export default function FlightSearchWidget({
             </button>
           </div>
         </div>
+        {searchError && (
+          <p className="mt-2.5 px-2 text-xs font-medium text-terracotta-700" role="alert">
+            {searchError}
+          </p>
+        )}
       </div>
     </div>
   );
