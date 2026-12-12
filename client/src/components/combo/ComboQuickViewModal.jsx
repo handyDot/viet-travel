@@ -2,7 +2,6 @@ import React from "react";
 import {
   AlertCircle,
   Award,
-  Bus,
   Check,
   CheckCircle2,
   Hotel,
@@ -71,11 +70,7 @@ export default function ComboQuickViewModal({ combo, isOpen, onClose, onBookNow 
             <div>
               <div className="text-xs text-slate-400 font-medium">Phương tiện</div>
               <div className="font-bold text-slate-800 flex items-center gap-1.5">
-                {combo.vehicle === "Máy bay" ? (
-                  <PlaneTakeoff className="w-3.5 h-3.5 text-blue-600" />
-                ) : (
-                  <Bus className="w-3.5 h-3.5 text-blue-600" />
-                )}
+                <PlaneTakeoff className="w-3.5 h-3.5 text-blue-600" />
                 <span>{combo.vehicle || "Máy bay"}</span>
               </div>
             </div>
@@ -95,6 +90,35 @@ export default function ComboQuickViewModal({ combo, isOpen, onClose, onBookNow 
           </div>
 
           {/* Dịch vụ & Quyền lợi bao gồm */}
+          {combo.pricingBreakdown?.pricingMode === "DYNAMIC_DB" && (
+            <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 text-xs space-y-1.5">
+              <div className="font-bold text-slate-800">
+                Chi tiết liên kết trong gói ({combo.pricingBreakdown.nights} đêm · {combo.pricingBreakdown.guestsPerRoom} khách/phòng)
+              </div>
+              <div className="flex flex-wrap justify-between gap-2 text-slate-600">
+                <span>• Khách sạn: {combo.hotel} ({combo.roomType})</span>
+                <span className="font-semibold text-slate-800">
+                  {formatPrice(combo.pricingBreakdown.hotelPricePerGuest)}/khách
+                </span>
+              </div>
+              <div className="flex flex-wrap justify-between gap-2 text-slate-600">
+                <span>
+                  • Vé máy bay:{" "}
+                  {combo.flightDetails?.outboundFlight
+                    ? `${combo.flightDetails.outboundFlight.flightNumber}${
+                        combo.flightDetails.returnFlight
+                          ? ` & ${combo.flightDetails.returnFlight.flightNumber}`
+                          : ""
+                      } khứ hồi`
+                    : "Khứ hồi"}
+                </span>
+                <span className="font-semibold text-slate-800">
+                  {formatPrice(combo.pricingBreakdown.transportPricePerGuest)}/khách
+                </span>
+              </div>
+            </div>
+          )}
+
           <div>
             <h4 className="font-bold text-slate-900 mb-2.5 flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
@@ -115,7 +139,7 @@ export default function ComboQuickViewModal({ combo, isOpen, onClose, onBookNow 
                 <>
                   <div className="flex items-start gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100 text-xs text-slate-700">
                     <Check className="w-3.5 h-3.5 text-emerald-500 mt-0.5 shrink-0" />
-                    <span>Vé máy bay hoặc xe đưa đón khứ hồi trọn gói</span>
+                    <span>Vé máy bay khứ hồi trọn gói</span>
                   </div>
                   <div className="flex items-start gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100 text-xs text-slate-700">
                     <Check className="w-3.5 h-3.5 text-emerald-500 mt-0.5 shrink-0" />

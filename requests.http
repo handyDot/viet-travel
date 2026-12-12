@@ -75,10 +75,7 @@ Content-Type: application/json
   "amenities": ["Hồ bơi vô cực", "View Cầu Rồng", "Buffet sáng"]
 }
 
-### 2.4 Tra cứu danh sách Nhà hàng Ẩm thực
-GET {{baseUrl}}/catalog/restaurants?city=Đà Nẵng
-
-### 2.5 Tra cứu Điểm đến du lịch
+### 2.4 Tra cứu Điểm đến du lịch
 GET {{baseUrl}}/catalog/destinations
 
 ### =========================================================================

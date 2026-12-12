@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { useLocation, useParams } from "react-router-dom";
-import { ArrowRight, BedDouble, Bus, Check, Clock, Hotel, MapPin, Plane, Star } from "lucide-react";
+import { useLocation, useParams, useSearchParams } from "react-router-dom";
+import { ArrowRight, BedDouble, Check, Clock, Hotel, MapPin, Plane, Star } from "lucide-react";
 import {
   BookingAside,
   DetailFact,
@@ -13,7 +13,7 @@ import {
 } from "../components/layout";
 
 const DEFAULT_INCLUSIONS = [
-  "Vé máy bay hoặc xe đưa đón khứ hồi trọn gói",
+  "Vé máy bay khứ hồi trọn gói",
   "Đêm nghỉ dưỡng tại khách sạn / resort tiêu chuẩn cao",
   "Buffet sáng mỗi ngày cho toàn bộ khách",
   "Hỗ trợ thay đổi lịch trình linh hoạt",
@@ -28,8 +28,13 @@ const CONDITIONS = [
 export default function ComboDetailPage({ onBookCombo }) {
   const { id } = useParams();
   const location = useLocation();
+  const [urlParams] = useSearchParams();
+  const departDate = urlParams.get("departDate") || "";
+  const detailEndpoint = departDate
+    ? `/api/v1/catalog/combos/${encodeURIComponent(id)}?departDate=${encodeURIComponent(departDate)}`
+    : `/api/v1/catalog/combos/${encodeURIComponent(id)}`;
   const { item: combo, loading, error } = useCatalogDetail(
-    `/api/v1/catalog/combos/${encodeURIComponent(id)}`,
+    detailEndpoint,
     location.state?.previewData || null,
   );
 
@@ -52,7 +57,6 @@ export default function ComboDetailPage({ onBookCombo }) {
   const discountPct = hasDiscount
     ? Math.round((savings / Number(combo.originalPrice)) * 100)
     : Number(combo?.discountPercent) || 0;
-  const isFlight = combo?.vehicle !== "Xe";
   const destination = combo?.destination || combo?.location;
   const inclusions =
     Array.isArray(combo?.inclusions) && combo.inclusions.length > 0 ? combo.inclusions : DEFAULT_INCLUSIONS;
@@ -64,11 +68,22 @@ export default function ComboDetailPage({ onBookCombo }) {
       title: combo.title,
       location: destination,
       duration: combo.duration,
+      nights: combo.nights,
       price: combo.price,
+      originalPrice: combo.originalPrice,
       rating: combo.hotelStars || 5,
       availableSeats: combo.availableSeats || 16,
       image: selectedImage || combo.image,
       transport: combo.vehicle,
+      selectedDepartureDate: departDate || combo.departDate || "",
+      returnDate: combo.returnDate || "",
+      hotelId: combo.hotelId || null,
+      roomId: combo.roomId || null,
+      hotel: combo.hotel || "",
+      roomType: combo.roomType || "",
+      outboundFlightId: combo.outboundFlightId || null,
+      returnFlightId: combo.returnFlightId || null,
+      pricingBreakdown: combo.pricingBreakdown || null,
     });
 
   return (
@@ -133,7 +148,7 @@ export default function ComboDetailPage({ onBookCombo }) {
                 <DetailFact Icon={Clock} label="Thời lượng" value={combo.duration || "Liên hệ"} />
                 <DetailFact Icon={MapPin} label="Điểm đến" value={destination || "Việt Nam"} />
                 <DetailFact
-                  Icon={isFlight ? Plane : Bus}
+                  Icon={Plane}
                   label="Phương tiện"
                   value={`${combo.vehicle || "Máy bay"}${combo.airline ? ` · ${combo.airline}` : ""}`}
                 />
@@ -154,6 +169,61 @@ export default function ComboDetailPage({ onBookCombo }) {
                       ))}
                       <span className="ml-1">{combo.roomType || "Phòng Deluxe"}</span>
                     </p>
+                  </div>
+                </section>
+              )}
+
+              {combo.pricingBreakdown?.pricingMode === "DYNAMIC_DB" && (
+                <section className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8">
+                  <p className="eyebrow mb-2">Chi tiết dịch vụ liên kết</p>
+                  <h2 className="font-display text-2xl text-slate-900">Cấu phần phòng &amp; vận chuyển trong gói</h2>
+                  <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                    <div className="rounded-2xl border border-slate-200 bg-cream p-4">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                        Lưu trú khách sạn ({combo.pricingBreakdown.nights} đêm)
+                      </p>
+                      <p className="mt-1 font-medium text-slate-900">{combo.hotel}</p>
+                      <p className="mt-0.5 text-xs text-slate-600">{combo.roomType}</p>
+                      {combo.pricingBreakdown.hotelPricePerGuest > 0 && (
+                        <p className="mt-2 text-xs text-bamboo-800">
+                          Giá lẻ: {formatPriceVND(combo.pricingBreakdown.roomPricePerNight)}/đêm →{" "}
+                          <span className="font-semibold">
+                            {formatPriceVND(combo.pricingBreakdown.hotelPricePerGuest)}/khách
+                          </span>
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="rounded-2xl border border-slate-200 bg-cream p-4">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                        Vé máy bay khứ hồi
+                      </p>
+                      {combo.flightDetails?.outboundFlight ? (
+                        <div className="mt-1 space-y-1 text-xs text-slate-700">
+                          <p className="font-medium text-slate-900">
+                            Đi: {combo.flightDetails.outboundFlight.flightNumber} ({combo.flightDetails.outboundFlight.departureAirport} → {combo.flightDetails.outboundFlight.arrivalAirport}) · {combo.flightDetails.outboundFlight.departureTime}
+                          </p>
+                          {combo.flightDetails.returnFlight && (
+                            <p className="font-medium text-slate-900">
+                              Về: {combo.flightDetails.returnFlight.flightNumber} ({combo.flightDetails.returnFlight.departureAirport} → {combo.flightDetails.returnFlight.arrivalAirport}) · {combo.flightDetails.returnFlight.departureTime}
+                            </p>
+                          )}
+                          <p className="pt-1 text-bamboo-800">
+                            Giá vé lẻ khứ hồi:{" "}
+                            <span className="font-semibold">
+                              {formatPriceVND(combo.pricingBreakdown.transportPricePerGuest)}/khách
+                            </span>
+                          </p>
+                        </div>
+                      ) : (
+                        <p className="mt-1 text-xs text-slate-700">
+                          {combo.departure || "TP.HCM"} ↔ {destination} · Giá vé lẻ{" "}
+                          <span className="font-semibold text-bamboo-800">
+                            {formatPriceVND(combo.pricingBreakdown.transportPricePerGuest)}/khách
+                          </span>
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </section>
               )}
@@ -194,11 +264,13 @@ export default function ComboDetailPage({ onBookCombo }) {
               rows={[
                 { label: "Mã combo", value: combo.code || `CB-${combo.id}`, mono: true },
                 { label: "Hành trình", value: `${combo.departure || "TP.HCM"} → ${destination || ""}` },
+                ...((departDate || combo.departDate)
+                  ? [{ label: "Ngày dự kiến", value: departDate || combo.departDate }]
+                  : []),
                 { label: "Hiệu lực", value: combo.validDates || "Khởi hành hằng ngày" },
               ]}
               ctaLabel="Đặt combo ngay"
               onCta={handleBook}
-              note="Giữ chỗ vé và phòng đồng bộ, thanh toán trực tuyến an toàn."
             />
           </div>
 

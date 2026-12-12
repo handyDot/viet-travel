@@ -1,69 +1,113 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import {
-  Bus,
   CalendarDays,
   Check,
-  Flame,
-  Hotel,
-  Layers,
+  ChevronDown,
   MapPin,
-  PlaneTakeoff,
   Search,
-  X,
+  XCircle,
 } from "lucide-react";
-import { DynamicIcon } from "../layout";
+import {
+  fetchComboOptionsWithFallback,
+  getOffsetIsoDate,
+  normalizeSearchText,
+} from "../../utils/catalogSearchUtils";
 
-// Danh sách các điểm khởi hành
-const POPULAR_DEPARTURES = [
-  { id: "all", name: "Tất cả", desc: "Mọi điểm xuất phát" },
-  { id: "sgn", name: "TP. Hồ Chí Minh", desc: "Sân bay Tân Sơn Nhất / Bến xe Miền Đông" },
-  { id: "han", name: "Hà Nội", desc: "Sân bay Nội Bài / Trung tâm Thủ đô" },
-  { id: "dad", name: "Đà Nẵng", desc: "Sân bay Quốc tế Đà Nẵng" },
-  { id: "vca", name: "Cần Thơ", desc: "Sân bay Trà Nóc / Tây Đô" },
-  { id: "hph", name: "Hải Phòng", desc: "Sân bay Cát Bi" }
-];
+const ALL_COMBO_DEPARTURE = {
+  id: "all",
+  name: "Tất cả",
+};
 
-// Danh sách điểm đến combo nghỉ dưỡng nổi tiếng Việt Nam
-const POPULAR_DESTINATIONS = [
-  { name: "Đà Nẵng", desc: "Biển Mỹ Khê & Furama, Marriott 5 sao", icon: "fa-city" },
-  { name: "Phú Quốc", desc: "Bãi Dài, Vinpearl Resort & Safari", icon: "fa-umbrella-beach" },
-  { name: "Vũng Tàu", desc: "The Imperial Hotel 5 sao & Bãi Sau", icon: "fa-sun" },
-  { name: "Nha Trang", desc: "Vịnh Nha Trang & Amiana Resort", icon: "fa-water" },
-  { name: "Quy Nhơn", desc: "FLC Luxury Resort & Biển Kỳ Co", icon: "fa-compass" },
-  { name: "Đà Lạt", desc: "Hồ Tuyền Lâm & Edensee Resort", icon: "fa-mountain-sun" },
-  { name: "Sa Pa", desc: "Silk Path Grand & Đỉnh Fansipan", icon: "fa-cloud-sun" },
-  { name: "Hạ Long", desc: "Du thuyền 5 sao vịnh Di Sản", icon: "fa-ship" }
-];
+const DEFAULT_DEST_THUMB =
+  "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=400&q=80";
 
 export default function ComboSearchWidget({
   initialValues = {},
   onSearch,
   standaloneHero = false,
 }) {
-  // Loại hình combo: 'all' | 'flight_hotel' | 'car_hotel'
-  const [comboType, setComboType] = useState(initialValues.comboType || "all");
+  const todayIso = getOffsetIsoDate(0);
 
-  // Điểm khởi hành (Mặc định: "Tất cả")
-  const [departure, setDeparture] = useState(initialValues.departure || "Tất cả");
+  // Điểm khởi hành (mặc định "Tất cả" - hiển thị dạng placeholder cho tới khi chọn)
+  const [departure, setDeparture] = useState(
+    initialValues.departure || "Tất cả",
+  );
   const [showDepDropdown, setShowDepDropdown] = useState(false);
 
-  // Điểm đến (Mặc định: "" hoặc theo initialValues)
-  const [destination, setDestination] = useState(
-    initialValues.destination === "Tất cả" ? "" : (initialValues.destination || "")
-  );
+  // Điểm đến lấy động từ Catalog Service (gõ trực tiếp ngay tại ô Điểm đến hoặc chọn gợi ý)
+  const initialDest =
+    initialValues.destination === "Tất cả"
+      ? ""
+      : initialValues.destination || "";
+  const [destination, setDestination] = useState(initialDest);
   const [showDestDropdown, setShowDestDropdown] = useState(false);
-  const [destSearchInput, setDestSearchInput] = useState(destination);
+  const [isDestFiltering, setIsDestFiltering] = useState(false);
+  const [dbDepartures, setDbDepartures] = useState([ALL_COMBO_DEPARTURE]);
+  const [dbDestinations, setDbDestinations] = useState([]);
 
-  // Ngày đi (Mặc định: 08/11/2026)
+  // Ngày đi (cho phép để trống hoặc chọn ngày cụ thể)
   const [departDate, setDepartDate] = useState(
-    initialValues.departDate || "2026-11-08"
+    initialValues.departDate && initialValues.departDate >= todayIso
+      ? initialValues.departDate
+      : "",
   );
-
-  // Thời gian lưu trú
-  const [duration, setDuration] = useState(initialValues.duration || "3 ngày 2 đêm");
 
   const depRef = useRef(null);
   const destRef = useRef(null);
+  const destInputRef = useRef(null);
+  const dateInputRef = useRef(null);
+
+  // Đồng bộ state khi initialValues thay đổi từ URL / trang kết quả
+  useEffect(() => {
+    const nextDest =
+      initialValues.destination === "Tất cả"
+        ? ""
+        : initialValues.destination || "";
+    setDeparture(initialValues.departure || "Tất cả");
+    setDestination(nextDest);
+    setIsDestFiltering(false);
+    setDepartDate(
+      initialValues.departDate && initialValues.departDate >= todayIso
+        ? initialValues.departDate
+        : "",
+    );
+  }, [
+    initialValues.departure,
+    initialValues.destination,
+    initialValues.departDate,
+    todayIso,
+  ]);
+
+  useEffect(() => {
+    let isMounted = true;
+    fetchComboOptionsWithFallback().then((json) => {
+      if (!isMounted || !json?.success) return;
+      if (Array.isArray(json.departures)) {
+        setDbDepartures([
+          ALL_COMBO_DEPARTURE,
+          ...json.departures
+            .filter((d) => d?.name && d.name !== "Tất cả")
+            .map((d) => ({
+              id: d.id || normalizeSearchText(d.name),
+              name: d.name,
+            })),
+        ]);
+      }
+      if (Array.isArray(json.destinations)) {
+        setDbDestinations(
+          json.destinations.map((d) => ({
+            key: d.id || normalizeSearchText(d.name),
+            name: d.name,
+            desc: d.desc || "",
+            image: d.image || DEFAULT_DEST_THUMB,
+          })),
+        );
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Click outside listener
   useEffect(() => {
@@ -80,7 +124,7 @@ export default function ComboSearchWidget({
   }, []);
 
   const formatDisplayDate = (isoStr) => {
-    if (!isoStr) return "08/11/2026";
+    if (!isoStr) return "Chọn ngày đi...";
     const parts = isoStr.split("-");
     if (parts.length === 3) {
       return `${parts[2]}/${parts[1]}/${parts[0]}`;
@@ -90,80 +134,57 @@ export default function ComboSearchWidget({
 
   const handleSearchSubmit = (e) => {
     e?.preventDefault();
+    const typedDest = (destination || "").trim();
     onSearch &&
       onSearch({
-        comboType,
+        comboType: initialValues.comboType || "all",
         departure: departure || "Tất cả",
-        destination: destination.trim() || "Tất cả",
-        departDate,
-        duration,
+        destination: typedDest || "Tất cả",
+        departDate: departDate || "",
       });
   };
 
-  const filteredDestinations = POPULAR_DESTINATIONS.filter((d) =>
-    destSearchInput
-      ? d.name.toLowerCase().includes(destSearchInput.toLowerCase()) ||
-        d.desc.toLowerCase().includes(destSearchInput.toLowerCase())
-      : true
-  );
+  const handleClearDeparture = (e) => {
+    e.stopPropagation();
+    setDeparture("Tất cả");
+  };
+
+  const normalizedDestQuery = isDestFiltering
+    ? normalizeSearchText(destination)
+    : "";
+  const visibleDestinations = useMemo(() => {
+    if (!normalizedDestQuery) {
+      return dbDestinations.slice(0, 4);
+    }
+    return dbDestinations
+      .filter(
+        (d) =>
+          normalizeSearchText(d.name).includes(normalizedDestQuery) ||
+          normalizeSearchText(d.desc).includes(normalizedDestQuery),
+      )
+      .slice(0, 4);
+  }, [dbDestinations, normalizedDestQuery]);
+
+  const hasSpecificDeparture = Boolean(departure && departure !== "Tất cả");
 
   const widgetContent = (
-    <div className="w-full max-w-6xl mx-auto space-y-3">
-      {/* 1. Bộ chọn loại gói combo nhanh phía trên thanh tìm kiếm */}
-      <div className="flex items-center justify-center sm:justify-start gap-2 px-2">
-        <button
-          type="button"
-          onClick={() => setComboType("all")}
-          className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 ${
-            comboType === "all"
-              ? "bg-blue-600 text-white ring-2 ring-blue-300"
-              : "bg-white/90 hover:bg-white text-slate-700 border border-slate-200/80"
-          }`}
-        >
-          <Layers className="w-3.5 h-3.5" />
-          <span>Tất cả Combo</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setComboType("flight_hotel")}
-          className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 ${
-            comboType === "flight_hotel"
-              ? "bg-blue-600 text-white ring-2 ring-blue-300"
-              : "bg-white/90 hover:bg-white text-slate-700 border border-slate-200/80"
-          }`}
-        >
-          <PlaneTakeoff className="w-3.5 h-3.5" />
-          <span>Vé máy bay + Khách sạn</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setComboType("car_hotel")}
-          className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 ${
-            comboType === "car_hotel"
-              ? "bg-blue-600 text-white ring-2 ring-blue-300"
-              : "bg-white/90 hover:bg-white text-slate-700 border border-slate-200/80"
-          }`}
-        >
-          <Bus className="w-3.5 h-3.5" />
-          <span>Xe Limousine + Khách sạn</span>
-        </button>
-      </div>
-
-      {/* 2. Thanh tìm kiếm Capsule bo tròn phong cách đồng bộ */}
-      <div className="bg-white/95 backdrop-blur-md rounded-full p-2.5 sm:p-3 shadow-2xl border border-white/60 flex flex-col lg:flex-row items-center gap-2 sm:gap-3">
-        {/* Nhãn Tiết Kiệm Nổi Bật */}
-        <div className="flex items-center gap-2 px-3 sm:px-4 py-1.5 border-b lg:border-b-0 lg:border-r border-slate-200 flex-shrink-0">
-          <span className="w-8 h-8 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center text-sm shadow-xs font-black">
-            %
-          </span>
-          <div className="text-left">
-            <div className="text-[10px] uppercase font-bold text-rose-600 leading-tight">
-              Combo Giảm Sốc
-            </div>
-            <div className="text-xs font-black text-slate-800">
-              Tiết kiệm tới 35%
-            </div>
-          </div>
+    <div className="w-full max-w-6xl mx-auto">
+      {/* Thanh tìm kiếm Capsule bo tròn đồng bộ giao diện Tour */}
+      <div
+        className={`backdrop-blur-md rounded-full p-2.5 sm:p-3 flex flex-col lg:flex-row items-center gap-2 sm:gap-3 text-left ${
+          standaloneHero
+            ? "bg-white/95 shadow-2xl border border-white/60"
+            : "bg-white shadow-sm border border-slate-200/80"
+        }`}
+      >
+        {/* Nhãn Vé bay + Phòng */}
+        <div className="flex items-center gap-2 px-3 sm:px-4 py-2 border-b lg:border-b-0 lg:border-r border-slate-200 flex-shrink-0">
+          <label className="flex items-center gap-2 text-sm font-bold text-slate-800 cursor-default select-none">
+            <span className="w-4 h-4 rounded-full border-2 border-blue-600 flex items-center justify-center">
+              <span className="w-2 h-2 rounded-full bg-blue-600"></span>
+            </span>
+            <span>Vé bay + Phòng</span>
+          </label>
         </div>
 
         {/* 3 Ô LỰA CHỌN CAPSULE */}
@@ -175,213 +196,258 @@ export default function ComboSearchWidget({
                 setShowDepDropdown(!showDepDropdown);
                 setShowDestDropdown(false);
               }}
-              className="group bg-slate-50 hover:bg-slate-100/90 rounded-full px-4 py-2.5 cursor-pointer flex items-center gap-3 transition-colors border border-transparent hover:border-slate-200"
+              className={`group rounded-full px-4 py-2.5 cursor-pointer flex items-center gap-3 transition-all border ${
+                showDepDropdown
+                  ? "bg-white border-slate-300 shadow-sm"
+                  : "bg-white border-slate-200/90 hover:border-slate-300"
+              }`}
             >
-              <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-slate-500 shadow-sm flex-shrink-0 group-hover:text-blue-600 transition-colors">
+              <div className="w-8 h-8 rounded-full border border-slate-200/80 bg-white flex items-center justify-center text-slate-600 flex-shrink-0 group-hover:text-blue-600 transition-colors">
                 <MapPin className="w-4 h-4" />
               </div>
-              <div className="flex-1 min-w-0">
+              <div className="flex-1 min-w-0 text-left">
                 <div className="text-[11px] font-medium text-slate-500 leading-tight">
                   Điểm khởi hành
                 </div>
-                <div className="text-sm font-bold text-blue-600 truncate">
-                  {departure}
+                <div
+                  className={`text-sm truncate ${
+                    hasSpecificDeparture
+                      ? "font-bold text-blue-600"
+                      : "font-normal text-slate-400"
+                  }`}
+                >
+                  {hasSpecificDeparture ? departure : "Địa điểm bất kỳ..."}
                 </div>
               </div>
-              {departure !== "Tất cả" && (
+              {hasSpecificDeparture ? (
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setDeparture("Tất cả");
-                  }}
-                  className="w-5 h-5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-500 flex items-center justify-center text-xs flex-shrink-0 transition-colors"
+                  onClick={handleClearDeparture}
+                  className="w-5 h-5 rounded-full text-slate-400 hover:text-slate-600 flex items-center justify-center text-xs flex-shrink-0 transition-colors focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                  title="Xóa điểm khởi hành"
                 >
-                  <X className="w-3 h-3" />
+                  <XCircle className="w-4 h-4" />
                 </button>
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-600 transition-colors flex-shrink-0" />
               )}
             </div>
 
             {/* Dropdown điểm khởi hành */}
-            {showDepDropdown && (
-              <div className="absolute top-full left-0 mt-2 w-72 bg-white rounded-2xl shadow-2xl border border-slate-100 py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
-                <div className="px-3 py-1.5 text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                  Nơi bạn khởi hành
-                </div>
-                <div className="max-h-60 overflow-y-auto divide-y divide-slate-50">
-                  {POPULAR_DEPARTURES.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        setDeparture(item.name);
-                        setShowDepDropdown(false);
-                      }}
-                      className={`w-full text-left px-3 py-2.5 hover:bg-blue-50/70 flex items-center justify-between transition-colors ${
-                        departure === item.name
-                          ? "bg-blue-50/90 text-blue-700 font-bold"
-                          : "text-slate-700 font-medium"
-                      }`}
-                    >
-                      <div>
-                        <div className="text-sm">{item.name}</div>
-                        <div className="text-[11px] text-slate-400 font-normal">
-                          {item.desc}
-                        </div>
-                      </div>
-                      {departure === item.name && (
-                        <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                      )}
-                    </button>
-                  ))}
+            {showDepDropdown && dbDepartures.length > 0 && (
+              <div className="absolute top-full left-0 mt-2 w-full bg-white rounded-3xl shadow-[0_20px_50px_-15px_rgba(0,0,0,0.18)] border border-slate-100 px-3 py-1.5 z-[60] text-left animate-in fade-in zoom-in-95 duration-150">
+                <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                  {dbDepartures.map((item) => {
+                    const isSelected = departure === item.name;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setDeparture(item.name);
+                          setShowDepDropdown(false);
+                        }}
+                        className={`w-full text-left px-2 py-3 text-sm flex items-center justify-between gap-2.5 transition-colors focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 ${
+                          isSelected
+                            ? "text-slate-900 font-semibold"
+                            : "text-slate-600 hover:text-slate-900 font-normal"
+                        }`}
+                      >
+                        <span className="flex items-center gap-3 min-w-0">
+                          <MapPin
+                            className={`w-4 h-4 shrink-0 ${
+                              isSelected ? "text-slate-800" : "text-slate-400"
+                            }`}
+                          />
+                          <span className="truncate">{item.name}</span>
+                        </span>
+                        {isSelected && (
+                          <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
           </div>
 
-          {/* Ô 2: Điểm đến nghỉ dưỡng */}
+          {/* Ô 2: Điểm đến (gõ trực tiếp ngay tại ô, dropdown ảnh tròn) */}
           <div ref={destRef} className="relative">
             <div
               onClick={() => {
-                setShowDestDropdown(!showDestDropdown);
+                setIsDestFiltering(false);
+                setShowDestDropdown(true);
                 setShowDepDropdown(false);
+                destInputRef.current?.focus();
               }}
-              className="group bg-slate-50 hover:bg-slate-100/90 rounded-full px-4 py-2.5 cursor-pointer flex items-center gap-3 transition-colors border border-transparent hover:border-slate-200"
+              className={`group rounded-full px-4 py-2.5 cursor-text flex items-center gap-3 transition-all border ${
+                showDestDropdown
+                  ? "bg-white border-slate-300 shadow-sm"
+                  : "bg-white border-slate-200/90 hover:border-slate-300"
+              }`}
             >
-              <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-slate-500 shadow-sm flex-shrink-0 group-hover:text-blue-600 transition-colors">
-                <Hotel className="w-4 h-4" />
+              <div className="w-8 h-8 rounded-full border border-slate-200/80 bg-white flex items-center justify-center text-slate-600 flex-shrink-0 group-hover:text-blue-600 transition-colors">
+                <MapPin className="w-4 h-4" />
               </div>
-              <div className="flex-1 min-w-0">
+              <div className="flex-1 min-w-0 text-left">
                 <div className="text-[11px] font-medium text-slate-500 leading-tight">
-                  Điểm đến nghỉ dưỡng
+                  Điểm đến
                 </div>
-                <div className="text-sm font-semibold truncate">
-                  {destination ? (
-                    <span className="text-blue-600 font-bold">{destination}</span>
-                  ) : (
-                    <span className="text-slate-400 font-normal">
-                      Địa điểm bất kỳ...
-                    </span>
-                  )}
-                </div>
+                <input
+                  ref={destInputRef}
+                  type="text"
+                  value={destination}
+                  onFocus={() => {
+                    setIsDestFiltering(false);
+                    setShowDestDropdown(true);
+                    setShowDepDropdown(false);
+                  }}
+                  onChange={(e) => {
+                    setDestination(e.target.value);
+                    setIsDestFiltering(true);
+                    setShowDestDropdown(true);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      setShowDestDropdown(false);
+                      handleSearchSubmit(e);
+                    } else if (e.key === "Escape") {
+                      setShowDestDropdown(false);
+                    }
+                  }}
+                  placeholder="Địa điểm bất kỳ..."
+                  aria-label="Điểm đến"
+                  className={`w-full border-0 bg-transparent p-0 text-sm leading-tight truncate placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 ${
+                    destination
+                      ? "font-bold text-blue-600"
+                      : "font-normal text-slate-700"
+                  }`}
+                />
               </div>
-              {destination && (
+              {destination ? (
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     setDestination("");
-                    setDestSearchInput("");
+                    setIsDestFiltering(false);
+                    destInputRef.current?.focus();
                   }}
-                  className="w-5 h-5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-500 flex items-center justify-center text-xs flex-shrink-0 transition-colors"
+                  className="w-5 h-5 rounded-full text-slate-400 hover:text-slate-600 flex items-center justify-center text-xs flex-shrink-0 transition-colors focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                  title="Xóa điểm đến"
                 >
-                  <X className="w-3 h-3" />
+                  <XCircle className="w-4 h-4" />
                 </button>
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-600 transition-colors flex-shrink-0" />
               )}
             </div>
 
-            {/* Dropdown điểm đến */}
-            {showDestDropdown && (
-              <div className="absolute top-full left-0 mt-2 w-80 bg-white rounded-2xl shadow-2xl border border-slate-100 p-3 z-50 animate-in fade-in zoom-in-95 duration-150">
-                <div className="relative mb-2">
-                  <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
-                  <input
-                    type="text"
-                    value={destSearchInput}
-                    onChange={(e) => setDestSearchInput(e.target.value)}
-                    placeholder="Tìm điểm đến (Đà Nẵng, Phú Quốc...)"
-                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 font-medium"
-                    autoFocus
-                  />
-                </div>
-                <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1 px-1">
-                  Điểm đến Combo Hot
-                </div>
-                <div className="max-h-60 overflow-y-auto space-y-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDestination("");
-                      setDestSearchInput("");
-                      setShowDestDropdown(false);
-                    }}
-                    className={`w-full text-left px-3 py-2 rounded-xl text-xs flex items-center justify-between ${
-                      !destination
-                        ? "bg-blue-50 text-blue-700 font-bold"
-                        : "hover:bg-slate-50 text-slate-700"
-                    }`}
-                  >
-                    <span>Tất cả điểm đến</span>
-                    {!destination && <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />}
-                  </button>
-                  {filteredDestinations.map((dest, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => {
-                        setDestination(dest.name);
-                        setDestSearchInput(dest.name);
-                        setShowDestDropdown(false);
-                      }}
-                      className={`w-full text-left px-3 py-2 rounded-xl flex items-center justify-between transition-colors ${
-                        destination === dest.name
-                          ? "bg-blue-50 text-blue-700 font-bold"
-                          : "hover:bg-slate-50 text-slate-700"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <DynamicIcon name={dest.icon} className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <div>
-                          <div className="text-xs font-semibold">{dest.name}</div>
-                          <div className="text-[10px] text-slate-400">
-                            {dest.desc}
-                          </div>
+            {/* Dropdown gợi ý Điểm đến (w-full khớp ô trên, tối đa 4 điểm đến ảnh tròn) */}
+            {showDestDropdown && visibleDestinations.length > 0 && (
+              <div className="absolute top-full left-0 mt-2 w-full bg-white rounded-3xl shadow-[0_20px_50px_-15px_rgba(0,0,0,0.18)] border border-slate-100 p-2.5 z-[60] text-left animate-in fade-in zoom-in-95 duration-150">
+                <div className="space-y-1">
+                  {visibleDestinations.map((dest) => {
+                    const isSelected =
+                      normalizeSearchText(destination) ===
+                      normalizeSearchText(dest.name);
+                    return (
+                      <button
+                        key={dest.key}
+                        type="button"
+                        onClick={() => {
+                          setDestination(dest.name);
+                          setIsDestFiltering(false);
+                          setShowDestDropdown(false);
+                        }}
+                        className={`w-full text-left px-2.5 py-2 rounded-2xl flex items-center justify-between transition-colors focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 ${
+                          isSelected
+                            ? "bg-blue-50/80 text-blue-700 font-semibold"
+                            : "hover:bg-slate-50 text-slate-800 font-normal"
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <img
+                            src={dest.image || DEFAULT_DEST_THUMB}
+                            alt={dest.name}
+                            className="w-10 h-10 rounded-full object-cover shrink-0 bg-slate-100"
+                          />
+                          <span className="text-sm truncate">{dest.name}</span>
                         </div>
-                      </div>
-                      {destination === dest.name && (
-                        <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                      )}
-                    </button>
-                  ))}
+                        {isSelected && (
+                          <Check className="w-4 h-4 text-blue-600 shrink-0" />
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
           </div>
 
-          {/* Ô 3: Ngày đi & Thời gian */}
+          {/* Ô 3: Ngày đi */}
           <div className="relative">
-            <div className="group bg-slate-50 hover:bg-slate-100/90 rounded-full px-4 py-2.5 flex items-center gap-3 transition-colors border border-transparent hover:border-slate-200">
-              <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-slate-500 shadow-sm flex-shrink-0 group-hover:text-blue-600 transition-colors">
+            <div className="group bg-white border border-slate-200/90 hover:border-slate-300 rounded-full px-4 py-2.5 flex items-center gap-3 transition-colors relative cursor-pointer">
+              <div className="w-8 h-8 rounded-full border border-slate-200/80 bg-white flex items-center justify-center text-slate-600 flex-shrink-0 group-hover:text-blue-600 transition-colors">
                 <CalendarDays className="w-4 h-4" />
               </div>
-              <div className="flex-1 min-w-0">
+              <div className="flex-1 min-w-0 text-left">
                 <div className="text-[11px] font-medium text-slate-500 leading-tight">
-                  Ngày khởi hành
+                  Ngày đi
                 </div>
-                <div className="text-sm font-bold text-blue-600 truncate">
+                <div
+                  className={`text-sm truncate ${
+                    departDate
+                      ? "font-bold text-blue-600"
+                      : "font-normal text-slate-400"
+                  }`}
+                >
                   {formatDisplayDate(departDate)}
                 </div>
               </div>
-              {/* Badge thời gian lưu trú */}
-              <span className="text-[10px] font-bold bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full flex-shrink-0">
-                {duration}
-              </span>
               <input
+                ref={dateInputRef}
                 type="date"
+                min={todayIso}
                 value={departDate}
                 onChange={(e) => setDepartDate(e.target.value)}
-                className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                title="Chọn ngày khởi hành"
+                onClick={(e) => {
+                  setShowDepDropdown(false);
+                  setShowDestDropdown(false);
+                  try {
+                    e.currentTarget.showPicker?.();
+                  } catch {
+                    // fallback to native browser date click
+                  }
+                }}
+                aria-label="Chọn ngày đi"
+                className="absolute inset-0 z-10 opacity-0 cursor-pointer w-full h-full"
               />
+              {departDate ? (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setDepartDate("");
+                  }}
+                  className="relative z-20 w-5 h-5 rounded-full text-slate-400 hover:text-slate-600 flex items-center justify-center text-xs flex-shrink-0 transition-colors focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                  title="Xóa ngày đã chọn"
+                >
+                  <XCircle className="w-4 h-4" />
+                </button>
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-600 transition-colors pointer-events-none" />
+              )}
             </div>
           </div>
         </div>
 
-        {/* Nút Tìm Kiếm Combo Bo Tròn Xanh Dương */}
+        {/* Nút "Tìm kiếm" bo tròn */}
         <button
           type="button"
           onClick={handleSearchSubmit}
-          className="w-full lg:w-auto bg-brand-primary hover:bg-blue-700 active:bg-blue-800 text-white font-bold px-7 py-3 rounded-full flex items-center justify-center gap-2 shadow-lg shadow-blue-500/25 transition-all hover:scale-[1.02] flex-shrink-0"
+          className="w-full lg:w-auto bg-brand-primary hover:bg-blue-700 active:bg-blue-800 text-white font-bold px-7 py-3 rounded-full flex items-center justify-center gap-2 shadow-lg shadow-blue-500/25 transition-all hover:shadow-xl hover:scale-[1.02] flex-shrink-0"
         >
           <Search className="w-4 h-4" />
           <span className="text-sm">Tìm kiếm</span>
@@ -390,35 +456,28 @@ export default function ComboSearchWidget({
     </div>
   );
 
-  // Hiển thị Hero độc lập khi vào thẳng /combos
+  // Hiển thị Hero độc lập tối giản khi truy cập /combos
   if (standaloneHero) {
     return (
       <section className="relative z-30 min-h-[460px] flex items-center justify-center px-4 py-16">
-        {/* Nền resort & du thuyền sang trọng */}
         <div className="absolute inset-0 z-0 overflow-hidden">
           <img
             src="https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1920&q=80"
             alt="Combo Tiết Kiệm Nghỉ Dưỡng"
             className="w-full h-full object-cover object-center"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-slate-900/65 via-slate-900/35 to-slate-900/75 backdrop-blur-[1px]"></div>
+          <div className="absolute inset-0 bg-gradient-to-b from-slate-900/60 via-slate-900/30 to-slate-900/70 backdrop-blur-[1px]"></div>
         </div>
 
         <div className="relative z-10 w-full max-w-6xl mx-auto text-center space-y-6">
-          <div className="inline-flex items-center gap-2 bg-rose-500/90 backdrop-blur-md px-4 py-1.5 rounded-full border border-rose-300/40 text-white text-xs font-bold tracking-wide uppercase shadow-lg">
-            <Flame className="w-3.5 h-3.5 text-yellow-300" />
-            Combo Vé Máy Bay & Khách Sạn 4-5 Sao Ưu Đãi Tới 35%
-          </div>
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight drop-shadow-md">
-            Combo Tiết Kiệm Du Lịch
+            Combo Vé &amp; Phòng Trọn Gói
           </h1>
           <p className="text-slate-200 text-sm sm:text-base max-w-2xl mx-auto drop-shadow">
-            Đặt trọn gói Vé máy bay / Xe đưa đón cùng Khách sạn, Resort cao cấp. Giá tốt hơn đặt lẻ đến 35%, tặng kèm bữa sáng buffet & xe đưa đón sân bay.
+            Đặt gọn vé máy bay khứ hồi cùng khách sạn 4–5 sao với mức giá ưu đãi đồng bộ theo ngày khởi hành.
           </p>
 
-          <div className="pt-2">
-            {widgetContent}
-          </div>
+          <div className="pt-2">{widgetContent}</div>
         </div>
       </section>
     );
@@ -426,4 +485,3 @@ export default function ComboSearchWidget({
 
   return widgetContent;
 }
-

@@ -2,11 +2,12 @@ import { eventBus, EVENT_TYPES } from '../../shared/index.js';
 import {
   transactions,
   createTransactionRecord,
+  findOrLoadTransaction,
   findTransactionInDb,
   persistTransactionToDb,
 } from '../db.js';
 
-/** Đăng ký lắng nghe sự kiện ORDER_CREATED từ Booking Service qua Redis Pub/Sub. */
+/** Đăng ký lắng nghe sự kiện ORDER_CREATED & ORDER_CANCELLED từ Booking Service qua Redis Pub/Sub. */
 export function registerPaymentSubscribers() {
   eventBus.subscribe(
     EVENT_TYPES.ORDER_CREATED,
@@ -36,6 +37,31 @@ export function registerPaymentSubscribers() {
       }
 
       await persistTransactionToDb(newTx);
+    },
+    'PaymentService',
+  );
+
+  // Đồng bộ hủy giao dịch INITIATED khi đơn bị hủy hoặc hết hạn thanh toán ở Booking Service
+  eventBus.subscribe(
+    EVENT_TYPES.ORDER_CANCELLED,
+    async (data) => {
+      const orderId = data?.orderId;
+      if (!orderId) return;
+
+      const tx = await findOrLoadTransaction({ orderId });
+      if (!tx || tx.status !== 'INITIATED') return;
+
+      tx.status = 'FAILED';
+      tx.completedAt = new Date().toISOString();
+      tx.gatewayResponse = {
+        ...(tx.gatewayResponse || {}),
+        orderCode: orderId,
+        cancelReason: data?.reason || 'Đơn hàng đã bị hủy hoặc quá hạn thanh toán',
+      };
+      await persistTransactionToDb(tx);
+      console.log(
+        `❌ [Payment Service] Đã đồng bộ Transaction ${tx.id} (Order ${orderId}) -> FAILED (${tx.gatewayResponse.cancelReason})`,
+      );
     },
     'PaymentService',
   );

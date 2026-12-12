@@ -122,7 +122,7 @@ Chu trình Đặt hàng và Thanh toán áp dụng mô hình **Saga Choreography
 | Tên Dịch Vụ | Hệ Quản Trị CSDL | Tên CSDL | Thực Thể / Collection Chính | Lý Do Lựa Chọn CSDL |
 |---|:---:|---|---|---|
 | **Identity Service** | PostgreSQL | `identity_db` | `users`, `roles`, `permissions`, `user_roles` | Tuân thủ ACID, mô hình phân quyền quan hệ chặt chẽ (RBAC) |
-| **Catalog Service** | MongoDB | `catalog_db` | `hotels`, `restaurants`, `destinations` | Dữ liệu phi cấu trúc, mảng hình ảnh nhiều kích cỡ, reviews không cố định schema |
+| **Catalog Service** | MongoDB | `catalog_db` | `tours`, `hotels`, `flights`, `combos`, `destinations`, `banners` | Dữ liệu phi cấu trúc, mảng hình ảnh nhiều kích cỡ, reviews không cố định schema |
 | **Itinerary Service** | MongoDB | `itinerary_db` | `itineraries` | Cấu trúc tài liệu lồng ghép phân cấp (Lịch trình -> Mảng Ngày -> Mảng Hoạt động) |
 | **Booking Service** | PostgreSQL | `booking_db` | `orders`, `order_items` | Đòi hỏi tính toàn vẹn giao dịch tài chính, trạng thái đơn hàng nghiêm ngặt |
 | **Payment Service** | PostgreSQL | `payment_db` | `transactions` | Lưu vết đối soát tài chính, không cho phép sai lệch số dư hay mất dữ liệu giao dịch |

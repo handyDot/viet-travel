@@ -13,6 +13,7 @@ export default function HomePage({
   onBookTour,
   onBookCombo,
   onViewMoreTours,
+  onViewMoreDeals,
   onViewMoreCombos,
 }) {
   return (
@@ -27,6 +28,7 @@ export default function HomePage({
         onSelectTour={onBookTour}
         serverTours={serverTours}
         onViewMoreTours={onViewMoreTours}
+        onViewMoreDeals={onViewMoreDeals || onViewMoreTours}
       />
       <CombosSection
         onSelectTour={onBookCombo}

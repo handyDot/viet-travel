@@ -70,7 +70,7 @@ async function runStructuredInteraction({
     } catch (err) {
       lastError = err;
       console.warn(
-        `⚠️ [Gemini Planner] Gọi model "${model}" thất bại:`,
+        `[Gemini Planner] Gọi model "${model}" thất bại:`,
         err.message,
       );
     }
@@ -85,7 +85,9 @@ function getCatalogBaseUrl() {
       ? process.env.CATALOG_SERVICE_URL.replace(/\/catalog$/, '')
       : process.env.CATALOG_SERVICE_URL.replace(/\/+$/, '');
   }
-  const gatewayPort = process.env.PORT || 5000;
+  const isStandaloneItinerary =
+    process.env.STANDALONE === 'true' || String(process.env.PORT) === '5003';
+  const gatewayPort = isStandaloneItinerary ? 5000 : process.env.PORT || 5000;
   return `http://127.0.0.1:${gatewayPort}/api/v1`;
 }
 
@@ -191,7 +193,7 @@ export async function generateAiItineraryPlan({
   const systemInstruction = [
     'Bạn là chuyên gia thiết kế lịch trình du lịch Việt Nam của BambooTravel.',
     'Hãy lập lịch trình thực tế, hợp lý về di chuyển và chi phí bằng tiếng Việt (VND).',
-    'Ưu tiên gợi ý đúng khách sạn/nhà hàng từ dữ liệu BambooTravel được cung cấp nếu phù hợp.',
+    'Ưu tiên gợi ý đúng khách sạn từ dữ liệu BambooTravel được cung cấp nếu phù hợp.',
     'activityType chỉ dùng một trong các giá trị: arrival, hotel, restaurant, tour, attraction, entertainment, departure.',
   ].join(' ');
 
@@ -205,7 +207,6 @@ export async function generateAiItineraryPlan({
     },
     availableCatalog: {
       hotel: catalogData.hotel || null,
-      restaurant: catalogData.restaurant || null,
       attractions: (catalogData.attractions || []).slice(0, 5),
     },
   });
@@ -234,17 +235,63 @@ export async function generateAiItineraryPlan({
   }
 }
 
+function normalizeViText(str = '') {
+  return String(str)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const STOP_WORDS = new Set([
+  'goi', 'y', 'tour', 'du', 'lich', 'ngay', 'dem', 'cho', 'di', 'den', 'o', 'tai',
+  'va', 'voi', 'cua', 'nam', 'tu', 'khach', 'san', 'combo', 've', 'may', 'bay',
+  'cuoi', 'tuan', 'cap', 'doi', 'tiet', 'kiem', 'noi', 'bat', 'gia', 're', 'muon',
+  'can', 'tim', 'xem', 'trinh', 'lich', '3n2d', '4n3d', '2n1d', '5n4d',
+]);
+
 /** Fallback cục bộ vẫn dùng Catalog thật khi offline hoặc hết quota Gemini. */
 function buildCatalogFallbackReply(message, catalog) {
-  const q = message.toLowerCase();
-  const findMatches = (list, fields) =>
-    list.filter((item) =>
-      fields.some((f) => String(item[f] || '').toLowerCase().includes(q) || q.includes(String(item[f] || '').toLowerCase())),
-    );
+  const normMsg = normalizeViText(message);
+  const meaningfulTokens = normMsg
+    .split(' ')
+    .filter((tok) => tok.length >= 2 && !STOP_WORDS.has(tok) && !/^\d+$/.test(tok));
 
-  const matchedTours = findMatches(catalog.tours || [], ['destination', 'title']);
-  const matchedHotels = findMatches(catalog.hotels || [], ['city', 'name']);
-  const matchedCombos = findMatches(catalog.combos || [], ['destination', 'title']);
+  const scoreItem = (item, fields) => {
+    const haystack = normalizeViText(fields.map((f) => item[f] || '').join(' '));
+    if (!haystack) return 0;
+    if (haystack.includes(normMsg) || normMsg.includes(haystack)) return 10;
+
+    let score = 0;
+    // Khớp cụm 2 từ liên tiếp (ví dụ: "da nang", "phu quoc", "da lat", "ha long", "vung tau")
+    for (let i = 0; i < meaningfulTokens.length - 1; i += 1) {
+      const bigram = `${meaningfulTokens[i]} ${meaningfulTokens[i + 1]}`;
+      if (haystack.includes(bigram)) score += 4;
+    }
+    for (const tok of meaningfulTokens) {
+      if (haystack.includes(tok)) score += 1;
+    }
+    return score;
+  };
+
+  const rankMatches = (list, fields) =>
+    (list || [])
+      .map((item) => ({ item, score: scoreItem(item, fields) }))
+      .filter((entry) => entry.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map((entry) => entry.item);
+
+  const matchedTours = rankMatches(catalog.tours, ['destination', 'title']);
+  const matchedHotels = rankMatches(catalog.hotels, ['city', 'name']);
+  const matchedCombos = rankMatches(catalog.combos, ['destination', 'title']);
+
+  const asksFlight = normMsg.includes('may bay') || normMsg.includes('chuyen bay');
+  const asksCombo = normMsg.includes('combo');
+  const asksHotel = normMsg.includes('khach san') || normMsg.includes('resort');
 
   const suggestedItems = [
     ...matchedTours.slice(0, 2).map((t) => ({
@@ -268,36 +315,61 @@ function buildCatalogFallbackReply(message, catalog) {
       price: c.price,
       path: `/combos/${c.id}`,
     })),
-  ];
+  ].slice(0, 3);
+
+  const defaultCta = asksFlight
+    ? { label: 'Tìm vé máy bay', path: '/flights/search' }
+    : asksCombo
+      ? { label: 'Xem thêm Combo', path: '/combos/search' }
+      : asksHotel
+        ? { label: 'Tìm Khách sạn', path: '/hotels/search' }
+        : { label: 'Khám phá thêm Tour', path: '/tours/search' };
 
   if (suggestedItems.length > 0) {
     const lines = suggestedItems
-      .map((item) => `• **${item.title}** (${item.price.toLocaleString('vi-VN')} ₫)`)
+      .map((item) => `• **${item.title}** (${Number(item.price || 0).toLocaleString('vi-VN')} ₫)`)
       .join('\n');
     return {
       reply: `Dựa trên yêu cầu "${message}", mình tìm thấy các lựa chọn phù hợp đang mở bán trên BambooTravel:\n\n${lines}\n\nBạn có thể bấm trực tiếp vào thẻ gợi ý bên dưới để xem chi tiết lịch trình và đặt chỗ nhé!`,
       detectedDestination: matchedTours[0]?.destination || matchedHotels[0]?.city || '',
       detectedDays: 3,
       suggestedItems,
-      ctaLabel: 'Khám phá thêm Tour',
-      ctaPath: '/tours/search',
+      ctaLabel: defaultCta.label,
+      ctaPath: defaultCta.path,
     };
   }
 
   return {
-    reply:
-      'Hiện trợ lý AI đang hoạt động ở chế độ dự phòng. Bạn hãy thử hỏi kèm tên điểm đến cụ thể (ví dụ: **Đà Nẵng**, **Phú Quốc**, **Đà Lạt**, **Hạ Long**) hoặc khám phá các gói tour & combo đang ưu đãi của BambooTravel nhé!',
+    reply: asksFlight
+      ? 'Bạn có thể tra cứu lịch bay nội địa & quốc tế theo ngày bay và hạng vé trực tiếp trên công cụ tìm vé máy bay của BambooTravel nhé!'
+      : 'Bạn hãy thử nhắn kèm tên điểm đến cụ thể (ví dụ: **Đà Nẵng**, **Phú Quốc**, **Đà Lạt**, **Hạ Long**, **Sa Pa**) hoặc tham khảo các gói nổi bật bên dưới của BambooTravel nhé!',
     detectedDestination: '',
     detectedDays: 3,
-    suggestedItems: (catalog.tours || []).slice(0, 2).map((t) => ({
-      type: 'tour',
-      id: t.id,
-      title: t.title,
-      price: t.price,
-      path: `/tours/${t.id}`,
-    })),
-    ctaLabel: 'Tìm Tour phù hợp',
-    ctaPath: '/tours/search',
+    suggestedItems: asksCombo
+      ? (catalog.combos || []).slice(0, 2).map((c) => ({
+          type: 'combo',
+          id: c.id,
+          title: c.title,
+          price: c.price,
+          path: `/combos/${c.id}`,
+        }))
+      : asksHotel
+        ? (catalog.hotels || []).slice(0, 2).map((h) => ({
+            type: 'hotel',
+            id: h.id,
+            title: h.name,
+            price: h.pricePerNight,
+            path: `/hotels/${h.id}`,
+          }))
+        : (catalog.tours || []).slice(0, 2).map((t) => ({
+            type: 'tour',
+            id: t.id,
+            title: t.title,
+            price: t.price,
+            path: `/tours/${t.id}`,
+          })),
+    ctaLabel: defaultCta.label,
+    ctaPath: defaultCta.path,
   };
 }
 
@@ -346,7 +418,7 @@ export async function chatWithTravelAssistant({ message, history = [] }) {
     'Quy tắc bắt buộc:',
     '1. Trả lời bằng tiếng Việt ngắn gọn, rõ ràng, thân thiện (tối đa ~250 từ), dùng **text** để in đậm ý chính.',
     '2. Chỉ đưa vào suggestedIds những id CÓ THẬT trong dữ liệu catalog được cung cấp (tối đa 3 mục liên quan nhất; type là tour, hotel, hoặc combo). Không tự bịa id.',
-    '3. ctaPath chỉ dùng một trong các đường dẫn: /tours/search, /hotels/search, /combos/search, hoặc /tours/<id>, /hotels/<id>, /combos/<id>.',
+    '3. ctaPath chỉ dùng một trong các đường dẫn: /tours/search, /hotels/search, /flights/search, /combos/search, hoặc /tours/<id>, /hotels/<id>, /combos/<id>.',
   ].join('\n');
 
   const recentHistory = Array.isArray(history)

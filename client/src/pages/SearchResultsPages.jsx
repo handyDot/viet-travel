@@ -23,6 +23,7 @@ export function TourSearchResultsPage({
         urlParams.has("departDate")
           ? urlParams.get("departDate") || ""
           : fallbackParams.departDate || "",
+      isFlashSale: urlParams.get("isFlashSale") === "true",
     }),
     [urlParams, fallbackParams],
   );
@@ -32,6 +33,7 @@ export function TourSearchResultsPage({
     if (nextParams.departure) q.set("departure", nextParams.departure);
     if (nextParams.destination) q.set("destination", nextParams.destination);
     if (nextParams.departDate) q.set("departDate", nextParams.departDate);
+    if (nextParams.isFlashSale) q.set("isFlashSale", "true");
     const qs = q.toString();
     navigate(qs ? `/tours/search?${qs}` : "/tours/search");
   };
@@ -58,10 +60,13 @@ export function HotelSearchResultsPage({
   const searchParams = useMemo(
     () => ({
       destination:
-        urlParams.get("destination") || fallbackParams.destination || "Vũng Tàu",
-      checkIn: urlParams.get("checkIn") || fallbackParams.checkIn || "2026-11-14",
-      checkOut:
-        urlParams.get("checkOut") || fallbackParams.checkOut || "2026-11-15",
+        urlParams.get("destination") ?? fallbackParams.destination ?? "",
+      checkIn: urlParams.has("checkIn")
+        ? urlParams.get("checkIn") || ""
+        : fallbackParams.checkIn || "",
+      checkOut: urlParams.has("checkOut")
+        ? urlParams.get("checkOut") || ""
+        : fallbackParams.checkOut || "",
       nights: Number(urlParams.get("nights")) || fallbackParams.nights || 1,
       rooms: Number(urlParams.get("rooms")) || fallbackParams.rooms || 1,
       guests: {
@@ -75,12 +80,27 @@ export function HotelSearchResultsPage({
     [urlParams, fallbackParams],
   );
 
+  const handleUpdateSearch = (nextParams) => {
+    const q = new URLSearchParams();
+    if (nextParams.destination) q.set("destination", nextParams.destination);
+    if (nextParams.checkIn) q.set("checkIn", nextParams.checkIn);
+    if (nextParams.checkOut) q.set("checkOut", nextParams.checkOut);
+    if (nextParams.checkIn && nextParams.checkOut) {
+      q.set("nights", String(nextParams.nights ?? 1));
+    }
+    q.set("rooms", String(nextParams.rooms ?? 1));
+    q.set("adults", String(nextParams.guests?.adults ?? 2));
+    q.set("children", String(nextParams.guests?.children ?? 0));
+    navigate(`/hotels/search?${q.toString()}`);
+  };
+
   return (
     <HotelSearchResultsView
       key={urlParams.toString()}
       searchParams={searchParams}
       onBackToHome={onBackToHome}
       onBookHotel={onBookHotel}
+      onUpdateSearch={handleUpdateSearch}
       onReopenSearch={() => navigate("/hotels")}
     />
   );
@@ -94,23 +114,22 @@ export function FlightSearchResultsPage({
   const [urlParams] = useSearchParams();
   const navigate = useNavigate();
 
-  const defaultDepart = new Date(Date.now() + 7 * 86400000).toISOString().split("T")[0];
-  const defaultReturn = new Date(Date.now() + 9 * 86400000).toISOString().split("T")[0];
-
   const searchParams = useMemo(
     () => ({
       tripType:
         urlParams.get("tripType") || fallbackParams.tripType || "roundtrip",
-      origin:
-        urlParams.get("origin") || fallbackParams.origin || "TP HCM (SGN)",
-      destination:
-        urlParams.get("destination") ||
-        fallbackParams.destination ||
-        "Hà Nội (HAN)",
-      departDate:
-        urlParams.get("departDate") || fallbackParams.departDate || defaultDepart,
-      returnDate:
-        urlParams.get("returnDate") || fallbackParams.returnDate || defaultReturn,
+      origin: urlParams.has("origin")
+        ? urlParams.get("origin") || ""
+        : fallbackParams.origin || "",
+      destination: urlParams.has("destination")
+        ? urlParams.get("destination") || ""
+        : fallbackParams.destination || "",
+      departDate: urlParams.has("departDate")
+        ? urlParams.get("departDate") || ""
+        : fallbackParams.departDate || "",
+      returnDate: urlParams.has("returnDate")
+        ? urlParams.get("returnDate") || ""
+        : fallbackParams.returnDate || "",
       passengers: {
         adults:
           Number(urlParams.get("adults")) ||
@@ -124,7 +143,7 @@ export function FlightSearchResultsPage({
           : fallbackParams.passengers?.infants || 0,
       },
     }),
-    [urlParams, fallbackParams, defaultDepart, defaultReturn],
+    [urlParams, fallbackParams],
   );
 
   const handleUpdateSearch = (nextParams) => {
@@ -166,20 +185,31 @@ export function ComboSearchResultsPage({
       departure: urlParams.get("departure") || fallbackParams.departure || "Tất cả",
       destination:
         urlParams.get("destination") || fallbackParams.destination || "Tất cả",
-      departDate:
-        urlParams.get("departDate") || fallbackParams.departDate || "2026-11-08",
-      duration:
-        urlParams.get("duration") || fallbackParams.duration || "3 ngày 2 đêm",
+      departDate: urlParams.has("departDate")
+        ? urlParams.get("departDate") || ""
+        : fallbackParams.departDate || "",
     }),
     [urlParams, fallbackParams],
   );
 
+  const handleUpdateSearch = (nextParams) => {
+    const q = new URLSearchParams();
+    if (nextParams.comboType && nextParams.comboType !== "all") {
+      q.set("comboType", nextParams.comboType);
+    }
+    if (nextParams.departure) q.set("departure", nextParams.departure);
+    if (nextParams.destination) q.set("destination", nextParams.destination);
+    if (nextParams.departDate) q.set("departDate", nextParams.departDate);
+    const qs = q.toString();
+    navigate(qs ? `/combos/search?${qs}` : "/combos/search");
+  };
+
   return (
     <ComboSearchResultsView
-      key={urlParams.toString()}
       searchParams={searchParams}
       onBackToHome={onBackToHome}
       onBookCombo={onBookCombo}
+      onUpdateSearch={handleUpdateSearch}
       onReopenSearch={() => navigate("/combos")}
     />
   );

@@ -10,6 +10,7 @@ import {
 } from '../db.js';
 import {
   isAdminIncludeAll,
+  normalizeVietnameseText,
   pickPrimaryAndGallery,
   sanitizeUpdateBody,
 } from '../utils.js';
@@ -89,12 +90,13 @@ function applyHotelFilters(records, queryParams) {
     : records.filter((h) => h.isActive !== false);
 
   if (targetLocation && targetLocation !== 'Tất cả' && targetLocation.trim() !== '') {
-    const loc = targetLocation.toLowerCase().trim();
+    const loc = normalizeVietnameseText(targetLocation);
     results = results.filter(
       (h) =>
-        (h.city && h.city.toLowerCase().includes(loc)) ||
-        (h.destination && h.destination.toLowerCase().includes(loc)) ||
-        (h.address && h.address.toLowerCase().includes(loc)),
+        (h.city && normalizeVietnameseText(h.city).includes(loc)) ||
+        (h.destination && normalizeVietnameseText(h.destination).includes(loc)) ||
+        (h.address && normalizeVietnameseText(h.address).includes(loc)) ||
+        (h.name && normalizeVietnameseText(h.name).includes(loc)),
     );
   }
 
@@ -212,6 +214,57 @@ router.get('/', async (req, res) => {
       amenities,
     },
     data: normalizedData,
+  });
+});
+
+// GET /api/v1/catalog/hotels/options - Điểm đến & tùy chọn lọc thực tế có khách sạn trong DB
+router.get('/options', async (_req, res) => {
+  const { records } = await fetchCollectionRecords('hotels', stores.hotels);
+  const activeHotels = records.filter((h) => h.isActive !== false);
+
+  const destMap = new Map();
+  const typeSet = new Set();
+  const amenitySet = new Set();
+
+  for (const h of activeHotels) {
+    const cityName = (h.city || h.destination || '').trim();
+    if (cityName) {
+      const key = normalizeVietnameseText(cityName);
+      const price = Number(h.pricePerNight) || 0;
+      const cur = destMap.get(key) || {
+        name: cityName,
+        province: h.shortAddress || h.destination || cityName,
+        count: 0,
+        minPrice: price > 0 ? price : Infinity,
+        image: h.image || (Array.isArray(h.images) && h.images[0]) || DEFAULT_HOTEL_IMG,
+      };
+      cur.count += 1;
+      if (price > 0 && price < cur.minPrice) cur.minPrice = price;
+      destMap.set(key, cur);
+    }
+    if (h.type) typeSet.add(String(h.type).toLowerCase());
+    if (Array.isArray(h.amenities)) {
+      h.amenities.forEach((a) => {
+        if (a) amenitySet.add(a);
+      });
+    }
+  }
+
+  const destinations = Array.from(destMap.values())
+    .map((d) => ({
+      ...d,
+      minPrice: Number.isFinite(d.minPrice) ? d.minPrice : 0,
+      tag: `${d.count} chỗ ở`,
+    }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'vi'));
+
+  res.json({
+    success: true,
+    totalActiveHotels: activeHotels.length,
+    defaultDestination: destinations[0]?.name || '',
+    destinations,
+    types: Array.from(typeSet),
+    amenities: Array.from(amenitySet),
   });
 });
 

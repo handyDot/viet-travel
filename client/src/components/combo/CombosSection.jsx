@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { Bus, Hotel, MapPin, Plane, Star } from "lucide-react";
+import { Hotel, MapPin, Plane, Star } from "lucide-react";
 import { HorizontalCarousel, CAROUSEL_CARD_CLASS, LayeredPromoCard, SectionHeading } from "../layout";
 
-const FILTERS = ["Tất cả", "Máy bay + Khách sạn", "Xe + Khách sạn"];
+const FILTERS = ["Tất cả", "Máy bay + Khách sạn", "Máy bay + Khách sạn + Vui chơi"];
 
 const formatPrice = (amount) =>
   new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(amount || 0);
@@ -40,7 +40,7 @@ export default function CombosSection({ onViewMoreCombos }) {
             Gói gọn chuyến đi, <em className="italic text-bamboo-700">nhẹ</em> cả chi phí
           </>
         }
-        description="Vé máy bay hoặc xe khứ hồi cùng khách sạn đã chọn sẵn, giá thương lượng trực tiếp với đối tác."
+        description="Vé máy bay khứ hồi cùng khách sạn đã chọn sẵn, giá thương lượng trực tiếp với đối tác."
         actionLabel="Xem tất cả combo"
         onAction={() => onViewMoreCombos && onViewMoreCombos()}
       />
@@ -98,12 +98,8 @@ export default function CombosSection({ onViewMoreCombos }) {
               }
               metaRight={
                 <>
-                  {combo.vehicle === "Máy bay" ? (
-                    <Plane className="h-3.5 w-3.5 shrink-0" />
-                  ) : (
-                    <Bus className="h-3.5 w-3.5 shrink-0" />
-                  )}
-                  <span>{combo.vehicle}</span>
+                  <Plane className="h-3.5 w-3.5 shrink-0" />
+                  <span>{combo.vehicle || "Máy bay"}</span>
                 </>
               }
               priceLabel="Combo từ"

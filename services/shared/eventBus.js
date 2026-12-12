@@ -22,7 +22,7 @@ class MicroserviceEventBus extends EventEmitter {
   async initRedis() {
     const redisHost = process.env.REDIS_HOST;
     if (!redisHost) {
-      console.log('ℹ️ [Event Bus] Chế độ In-Memory (chưa cấu hình REDIS_HOST)');
+      console.log('[Event Bus] Chế độ In-Memory (chưa cấu hình REDIS_HOST)');
       return;
     }
 
@@ -49,7 +49,7 @@ class MicroserviceEventBus extends EventEmitter {
       await this.redisPublisher.connect();
       await this.redisSubscriber.connect();
       this.isRedisConnected = true;
-      console.log(`✅ [Event Bus] Đã kết nối Redis Pub/Sub thành công tại: ${redisHost}:${redisPort}`);
+      console.log(`[Event Bus] Đã kết nối Redis Pub/Sub thành công tại: ${redisHost}:${redisPort}`);
 
       // Lắng nghe các sự kiện từ các microservices khác trong cụm
       await this.redisSubscriber.subscribe(this.channelName);
@@ -62,11 +62,11 @@ class MicroserviceEventBus extends EventEmitter {
             this.emit('*', payload);
           }
         } catch (e) {
-          console.warn('⚠️ [Event Bus] Lỗi giải mã message Redis:', e.message);
+          console.warn('[Event Bus] Lỗi giải mã message Redis:', e.message);
         }
       });
     } catch (err) {
-      console.warn(`⚠️ [Event Bus] Không thể kết nối Redis Pub/Sub (${redisHost}): ${err.message}. Sử dụng in-memory fallback.`);
+      console.warn(`[Event Bus] Không thể kết nối Redis Pub/Sub (${redisHost}): ${err.message}. Sử dụng in-memory fallback.`);
       this.isRedisConnected = false;
     }
   }
@@ -86,7 +86,7 @@ class MicroserviceEventBus extends EventEmitter {
       this.eventHistory.pop();
     }
 
-    console.log(`\n📢 [Redis Pub/Sub Bus] EVENT EMITTED: ${eventType}`);
+    console.log(`\n[Redis Pub/Sub Bus] EVENT EMITTED: ${eventType}`);
     console.log(`   Source: ${sourceService} | EventID: ${payload.eventId}`);
     console.log(`   Payload:`, JSON.stringify(data));
 
@@ -97,7 +97,7 @@ class MicroserviceEventBus extends EventEmitter {
     // Phát tán qua mạng Redis Pub/Sub nếu kết nối
     if (this.isRedisConnected && this.redisPublisher) {
       this.redisPublisher.publish(this.channelName, JSON.stringify({ eventType, payload, source: sourceService }))
-        .catch(err => console.warn('⚠️ [Event Bus] Lỗi publish qua Redis:', err.message));
+        .catch(err => console.warn('[Event Bus] Lỗi publish qua Redis:', err.message));
     }
 
     return payload;
@@ -108,13 +108,13 @@ class MicroserviceEventBus extends EventEmitter {
    * Tương thích với cơ chế Redis SUBSCRIBE channel
    */
   subscribe(eventType, handler, consumerName = 'AnonymousConsumer') {
-    console.log(`📡 [Redis Pub/Sub Bus] ${consumerName} SUBSCRIBED to topic: ${eventType}`);
+    console.log(`[Redis Pub/Sub Bus] ${consumerName} SUBSCRIBED to topic: ${eventType}`);
     this.on(eventType, (payload) => {
       try {
-        console.log(`📥 [Redis Pub/Sub Bus] ${consumerName} RECEIVED event: ${eventType} (${payload.eventId})`);
+        console.log(`[Redis Pub/Sub Bus] ${consumerName} RECEIVED event: ${eventType} (${payload.eventId})`);
         handler(payload.data, payload);
       } catch (err) {
-        console.error(`❌ [Redis Pub/Sub Bus] Error in consumer ${consumerName}:`, err.message);
+        console.error(`[Redis Pub/Sub Bus] Error in consumer ${consumerName}:`, err.message);
       }
     });
   }

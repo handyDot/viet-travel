@@ -16,10 +16,6 @@ export const seedData = {
       { name: 'Hạ Long Heritage Grand Cruise', city: 'Hạ Long', stars: 5, price: 3500000 },
       { name: 'Sapa Jade Hill Resort & Spa', city: 'Sa Pa', stars: 4, price: 1850000 }
     ],
-    restaurants: [
-      { name: 'Nhà Hàng Bếp Vy - Đặc Sản Xứ Quảng', city: 'Đà Nẵng', cuisine: 'Ẩm thực Miền Trung' },
-      { name: 'Hải Sản Biển Ngọc Hạ Long', city: 'Hạ Long', cuisine: 'Hải sản tươi sống' }
-    ],
     destinations: ['Đà Nẵng - Hội An', 'Vịnh Hạ Long', 'Sa Pa - Fansipan']
   },
   booking: {

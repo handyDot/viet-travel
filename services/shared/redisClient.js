@@ -37,9 +37,9 @@ class SharedRedisManager {
 
       await this.client.connect();
       this.isConnected = true;
-      console.log(`⚡ [Redis Manager] Đã kết nối Redis tập trung thành công tại ${redisHost}:${redisPort}`);
+      console.log(`[Redis Manager] Đã kết nối Redis tập trung thành công tại ${redisHost}:${redisPort}`);
     } catch (err) {
-      console.warn(`⚠️ [Redis Manager] Chưa thể kết nối Redis Server (${err.message}). Tự động kích hoạt In-Memory Caching & Lock Fallback.`);
+      console.warn(`[Redis Manager] Chưa thể kết nối Redis Server (${err.message}). Tự động kích hoạt In-Memory Caching & Lock Fallback.`);
       this.isConnected = false;
       this.client = null;
     }
@@ -59,7 +59,7 @@ class SharedRedisManager {
         if (!data) return null;
         return JSON.parse(data);
       } catch (err) {
-        console.warn(`⚠️ [Redis Cache] Lỗi đọc cache (${key}):`, err.message);
+        console.warn(`[Redis Cache] Lỗi đọc cache (${key}):`, err.message);
       }
     }
 
@@ -84,7 +84,7 @@ class SharedRedisManager {
         await this.client.set(key, serialized, 'EX', ttlSeconds);
         return true;
       } catch (err) {
-        console.warn(`⚠️ [Redis Cache] Lỗi ghi cache (${key}):`, err.message);
+        console.warn(`[Redis Cache] Lỗi ghi cache (${key}):`, err.message);
       }
     }
 
@@ -104,7 +104,7 @@ class SharedRedisManager {
       try {
         await this.client.del(key);
       } catch (err) {
-        console.warn(`⚠️ [Redis Cache] Lỗi xóa cache (${key}):`, err.message);
+        console.warn(`[Redis Cache] Lỗi xóa cache (${key}):`, err.message);
       }
     }
     this.inMemoryStore.delete(key);
@@ -130,28 +130,28 @@ class SharedRedisManager {
         // Atomic Lock: chỉ set nếu key chưa tồn tại (NX), kèm thời gian hết hạn (EX)
         const result = await this.client.set(lockKey, holderId, 'EX', ttlSeconds, 'NX');
         if (result === 'OK') {
-          console.log(`🔐 [Redis Distributed Lock] LOCK ACQUIRED: ${lockKey} -> Holder: ${holderId} (TTL: ${ttlSeconds}s)`);
+          console.log(`[Redis Distributed Lock] LOCK ACQUIRED: ${lockKey} -> Holder: ${holderId} (TTL: ${ttlSeconds}s)`);
           return { success: true, holderId, expiresAt };
         } else {
           // Lock đã bị chiếm bởi đơn khác
           const currentHolder = await this.client.get(lockKey);
-          console.warn(`🔒 [Redis Distributed Lock] LOCK REJECTED: ${lockKey} đang bị chiếm giữ bởi Holder: ${currentHolder}`);
+          console.warn(`[Redis Distributed Lock] LOCK REJECTED: ${lockKey} đang bị chiếm giữ bởi Holder: ${currentHolder}`);
           return { success: false, holderId: currentHolder, expiresAt: null };
         }
       } catch (err) {
-        console.warn(`⚠️ [Redis Lock] Lỗi Redis Lock (${lockKey}):`, err.message);
+        console.warn(`[Redis Lock] Lỗi Redis Lock (${lockKey}):`, err.message);
       }
     }
 
     // Fallback In-Memory Distributed Lock
     const existing = this.inMemoryLocks.get(lockKey);
     if (existing && Date.now() < existing.expiresAt) {
-      console.warn(`🔒 [In-Memory Lock] LOCK REJECTED: ${lockKey} đang bị giữ bởi: ${existing.holderId}`);
+      console.warn(`[In-Memory Lock] LOCK REJECTED: ${lockKey} đang bị giữ bởi: ${existing.holderId}`);
       return { success: false, holderId: existing.holderId, expiresAt: existing.expiresAt };
     }
 
     this.inMemoryLocks.set(lockKey, { holderId, expiresAt });
-    console.log(`🔐 [In-Memory Lock] LOCK ACQUIRED: ${lockKey} -> Holder: ${holderId} (TTL: ${ttlSeconds}s)`);
+    console.log(`[In-Memory Lock] LOCK ACQUIRED: ${lockKey} -> Holder: ${holderId} (TTL: ${ttlSeconds}s)`);
     return { success: true, holderId, expiresAt };
   }
 
@@ -176,9 +176,9 @@ class SharedRedisManager {
         } else {
           await this.client.del(lockKey);
         }
-        console.log(`🔓 [Redis Distributed Lock] LOCK RELEASED: ${lockKey}`);
+        console.log(`[Redis Distributed Lock] LOCK RELEASED: ${lockKey}`);
       } catch (err) {
-        console.warn(`⚠️ [Redis Lock] Lỗi giải phóng lock (${lockKey}):`, err.message);
+        console.warn(`[Redis Lock] Lỗi giải phóng lock (${lockKey}):`, err.message);
       }
     }
 
@@ -187,7 +187,7 @@ class SharedRedisManager {
     if (existing) {
       if (!holderId || existing.holderId === holderId) {
         this.inMemoryLocks.delete(lockKey);
-        console.log(`🔓 [In-Memory Lock] LOCK RELEASED: ${lockKey}`);
+        console.log(`[In-Memory Lock] LOCK RELEASED: ${lockKey}`);
       }
     }
   }
@@ -213,7 +213,7 @@ class SharedRedisManager {
         }
         return locks;
       } catch (err) {
-        console.warn('⚠️ [Redis Lock] Lỗi đọc active locks:', err.message);
+        console.warn('[Redis Lock] Lỗi đọc active locks:', err.message);
       }
     }
 

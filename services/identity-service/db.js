@@ -16,6 +16,10 @@ export const pool = new Pool({
   idleTimeoutMillis: 10000,
 });
 
+pool.on('error', (err) => {
+  console.warn('[Identity Service] PostgreSQL pool idle connection error:', err.message);
+});
+
 // Dữ liệu mô phỏng / In-Memory Fallback (PostgreSQL identity_db)
 export const roles = [
   { id: 1, code: 'ADMIN', name: 'Quản trị viên', description: 'Toàn quyền quản trị hệ thống' },

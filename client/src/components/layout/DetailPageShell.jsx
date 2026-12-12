@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, ChevronRight, AlertCircle, Home } from "lucide-react";
 
 export function formatPriceVND(val) {
@@ -62,9 +62,10 @@ export default function DetailPageShell({
   children,
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleBack = () => {
-    if (window.history.length > 1) {
+    if (location.key !== "default") {
       navigate(-1);
     } else {
       navigate(backFallback);

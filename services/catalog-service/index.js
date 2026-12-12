@@ -1,9 +1,9 @@
 import express from 'express';
 import { stores } from './data/index.js';
 import { initMongoDb, isDbConnected, getCollectionCount } from './db.js';
+import { registerCatalogSubscribers } from './events/subscribers.js';
 import hotelsRouter from './routes/hotels.js';
 import destinationsRouter from './routes/destinations.js';
-import restaurantsRouter from './routes/restaurants.js';
 import toursRouter from './routes/tours.js';
 import combosRouter from './routes/combos.js';
 import bannersRouter from './routes/banners.js';
@@ -13,13 +13,13 @@ const app = express();
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
 
-// Kích hoạt kết nối MongoDB bất đồng bộ kèm In-Memory Fallback
+// Kích hoạt kết nối MongoDB bất đồng bộ kèm In-Memory Fallback & Redis Event Subscribers
 initMongoDb();
+registerCatalogSubscribers();
 
 // Gắn các router tài nguyên Catalog
 app.use('/catalog/hotels', hotelsRouter);
 app.use('/catalog/destinations', destinationsRouter);
-app.use('/catalog/restaurants', restaurantsRouter);
 app.use(['/catalog/tours', '/tours'], toursRouter);
 app.use(['/catalog/combos', '/combos'], combosRouter);
 app.use(['/catalog/banners', '/banners'], bannersRouter);
@@ -45,7 +45,6 @@ app.get('/health', async (req, res) => {
     collections: {
       hotelsCount,
       destinationsCount,
-      restaurantsCount: stores.restaurants.length,
       toursCount,
       combosCount,
       bannersCount,

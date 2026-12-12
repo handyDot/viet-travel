@@ -13,6 +13,10 @@ export const pool = new Pool({
   idleTimeoutMillis: 10000,
 });
 
+pool.on('error', (err) => {
+  console.warn('[Payment Service] PostgreSQL pool idle connection error:', err.message);
+});
+
 let postgresConnected = false;
 export const isPostgresConnected = () => postgresConnected;
 

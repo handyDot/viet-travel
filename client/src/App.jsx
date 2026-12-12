@@ -45,6 +45,7 @@ import { TourSearchWidget, TourQuickViewModal } from "./components/tour";
 
 // 9. Combo Search Components
 import { ComboSearchWidget } from "./components/combo";
+import { getOffsetIsoDate } from "./utils/catalogSearchUtils";
 
 const AUTH_ROUTES = [
   "/login",
@@ -106,20 +107,20 @@ export default function App() {
   const [bookingCount, setBookingCount] = useState(0);
 
   // Flight Search States
-  const [flightSearchParams, setFlightSearchParams] = useState(() => ({
+  const [flightSearchParams, setFlightSearchParams] = useState({
     tripType: "roundtrip",
-    origin: "TP HCM (SGN)",
-    destination: "Hà Nội (HAN)",
-    departDate: new Date(Date.now() + 7 * 86400000).toISOString().split("T")[0],
-    returnDate: new Date(Date.now() + 9 * 86400000).toISOString().split("T")[0],
+    origin: "",
+    destination: "",
+    departDate: "",
+    returnDate: "",
     passengers: { adults: 2, children: 0, infants: 0 },
-  }));
+  });
 
   // Hotel Search & Booking States
   const [hotelSearchParams, setHotelSearchParams] = useState({
-    destination: "Vũng Tàu",
-    checkIn: "2026-11-14",
-    checkOut: "2026-11-15",
+    destination: "",
+    checkIn: "",
+    checkOut: "",
     nights: 1,
     rooms: 1,
     guests: { adults: 2, children: 0 },
@@ -138,8 +139,7 @@ export default function App() {
     comboType: "all",
     departure: "Tất cả",
     destination: "Tất cả",
-    departDate: "2026-11-08",
-    duration: "3 ngày 2 đêm",
+    departDate: "",
   });
 
   // Toast notification
@@ -176,6 +176,10 @@ export default function App() {
     navigate("/tours");
   };
 
+  const handleNavigateDeals = () => {
+    navigate("/tours/search?isFlashSale=true");
+  };
+
   const handleNavigateCombos = () => {
     navigate("/combos");
   };
@@ -209,11 +213,13 @@ export default function App() {
     setComboSearchParams(params);
     navigate(
       buildSearchPath("/combos/search", {
-        comboType: params.comboType,
+        comboType:
+          params.comboType && params.comboType !== "all"
+            ? params.comboType
+            : "",
         departure: params.departure,
         destination: params.destination,
         departDate: params.departDate,
-        duration: params.duration,
       }),
     );
   };
@@ -255,7 +261,7 @@ export default function App() {
         destination: params.destination,
         checkIn: params.checkIn,
         checkOut: params.checkOut,
-        nights: params.nights ?? 1,
+        nights: params.checkIn && params.checkOut ? (params.nights ?? 1) : "",
         rooms: params.rooms ?? 1,
         adults: params.guests?.adults ?? 2,
         children: params.guests?.children ?? 0,
@@ -281,9 +287,14 @@ export default function App() {
     }
     const itemType = item.bookingType || defaultType;
     const bookingItem = { ...item, bookingType: itemType };
-    const targetPath = item.id
+    const comboDate = item.selectedDepartureDate || item.departDate;
+    const basePath = item.id
       ? `/booking/${encodeURIComponent(itemType)}/${encodeURIComponent(item.id)}`
       : "/booking";
+    const targetPath =
+      itemType === "combo" && comboDate
+        ? `${basePath}?departDate=${encodeURIComponent(comboDate)}`
+        : basePath;
     navigate(targetPath, { state: { bookingItem } });
   };
 
@@ -528,7 +539,11 @@ export default function App() {
     const activePath = backgroundLocation?.pathname || location.pathname;
     if (activePath.startsWith("/flights")) return "FLIGHTS";
     if (activePath.startsWith("/hotels")) return "HOTELS";
-    if (activePath.startsWith("/tours")) return "TOURS";
+    if (activePath.startsWith("/tours")) {
+      return new URLSearchParams(location.search).get("isFlashSale") === "true"
+        ? "DEALS"
+        : "TOURS";
+    }
     if (activePath.startsWith("/combos")) return "COMBOS";
     if (activePath.startsWith("/account")) return "ACCOUNT";
     if (activePath.startsWith("/admin")) return "ADMIN";
@@ -634,6 +649,7 @@ export default function App() {
                   onBookTour={(t) => navigateToBooking(t, "tour")}
                   onBookCombo={(c) => navigateToBooking(c, "combo")}
                   onViewMoreTours={handleNavigateTours}
+                  onViewMoreDeals={handleNavigateDeals}
                   onViewMoreCombos={handleNavigateCombos}
                 />
               </main>

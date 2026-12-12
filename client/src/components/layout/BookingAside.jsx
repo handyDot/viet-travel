@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowRight, PhoneCall, ShieldCheck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 /**
  * Thẻ đặt chỗ dính bên phải trang chi tiết (tour, khách sạn, combo).
@@ -15,7 +15,6 @@ export default function BookingAside({
   ctaLabel,
   onCta,
   secondaryAction,
-  note = "Xác nhận giữ chỗ tức thì, thanh toán trực tuyến an toàn.",
 }) {
   return (
     <aside className="lg:sticky lg:top-32 lg:col-span-5 xl:col-span-4">
@@ -59,17 +58,6 @@ export default function BookingAside({
             </span>
           </button>
           {secondaryAction}
-        </div>
-
-        <div className="space-y-3 border-t border-slate-200 bg-cream/60 px-6 py-5 text-[13px] text-slate-600 sm:px-7">
-          <p className="flex items-start gap-2.5">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-bamboo-700" />
-            {note}
-          </p>
-          <a href="tel:1800646888" className="flex items-center gap-2.5 hover:text-slate-900">
-            <PhoneCall className="h-4 w-4 shrink-0 text-bamboo-700" />
-            Cần tư vấn? Gọi <strong className="font-semibold text-slate-900">1800 646 888</strong>
-          </a>
         </div>
       </div>
     </aside>

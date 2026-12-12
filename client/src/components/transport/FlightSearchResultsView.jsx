@@ -29,8 +29,8 @@ function parseDurationMinutes(flight) {
 export default function FlightSearchResultsView({
   searchParams = {
     tripType: 'roundtrip',
-    origin: 'TP HCM (SGN)',
-    destination: 'Hà Nội (HAN)',
+    origin: '',
+    destination: '',
     departDate: '',
     returnDate: '',
     passengers: { adults: 2, children: 0, infants: 0 }
@@ -81,8 +81,20 @@ export default function FlightSearchResultsView({
   const infantsCount = Math.max(0, Number(currentSearchParams.passengers?.infants ?? 0));
   const totalPassengers = adultsCount + childrenCount + infantsCount;
 
-  const legOrigin = activeStep === 1 ? currentSearchParams.origin : currentSearchParams.destination;
-  const legDestination = activeStep === 1 ? currentSearchParams.destination : currentSearchParams.origin;
+  const legOrigin =
+    activeStep === 1
+      ? currentSearchParams.origin
+      : currentSearchParams.destination ||
+        (selectedOutboundFlight
+          ? `${selectedOutboundFlight.arrivalCity} (${selectedOutboundFlight.arrivalAirport})`
+          : '');
+  const legDestination =
+    activeStep === 1
+      ? currentSearchParams.destination
+      : currentSearchParams.origin ||
+        (selectedOutboundFlight
+          ? `${selectedOutboundFlight.departureCity} (${selectedOutboundFlight.departureAirport})`
+          : '');
   const legDate = activeStep === 1 ? currentSearchParams.departDate : currentSearchParams.returnDate;
 
   // Fetch flights from Catalog Service API for current leg (outbound or inbound)
@@ -248,26 +260,42 @@ export default function FlightSearchResultsView({
 
   // ===== Hiển thị =====
   const cityOf = (label, fallback) => (label ? String(label).replace(/\s*\(.*\)\s*$/, '') : fallback);
-  const codeOf = (label, fallback) => {
+  const codeOf = (label, fallback = '') => {
     const m = String(label || '').match(/\(([A-Z]{3})\)/);
-    return m ? m[1] : fallback;
+    return m ? m[1] : (label || fallback);
   };
-  const originCity = cityOf(currentSearchParams.origin, 'TP HCM');
-  const destCity = cityOf(currentSearchParams.destination, 'Hà Nội');
+  const originCity = cityOf(currentSearchParams.origin, 'Mọi điểm đi');
+  const destCity = cityOf(currentSearchParams.destination, 'Mọi điểm đến');
   const isRoundtrip = currentSearchParams.tripType === 'roundtrip';
-  const legFrom = activeStep === 1 ? originCity : destCity;
-  const legTo = activeStep === 1 ? destCity : originCity;
+  const legFrom =
+    activeStep === 1
+      ? originCity
+      : currentSearchParams.destination
+        ? destCity
+        : selectedOutboundFlight?.arrivalCity || destCity;
+  const legTo =
+    activeStep === 1
+      ? destCity
+      : currentSearchParams.origin
+        ? originCity
+        : selectedOutboundFlight?.departureCity || originCity;
 
   const cheapest = filteredFlights.length
     ? filteredFlights.reduce((min, f) => (f.price < min.price ? f : min), filteredFlights[0])
     : null;
 
-  const AIRLINES = [
-    { name: 'VIETNAM AIRLINES', color: '#005baa' },
-    { name: 'VIETJET AIR', color: '#ed1b24' },
-    { name: 'VIETRAVEL AIRLINES', color: '#00438b' },
-    { name: 'Sun PhuQuoc Airways', color: '#f58220' },
-  ];
+  const AIRLINES = useMemo(() => {
+    const map = new Map();
+    flights.forEach((f) => {
+      if (f?.airline && !map.has(f.airline)) {
+        map.set(f.airline, { name: f.airline, color: f.color || '#2e5339' });
+      }
+    });
+    selectedAirlines.forEach((a) => {
+      if (!map.has(a)) map.set(a, { name: a, color: '#2e5339' });
+    });
+    return Array.from(map.values());
+  }, [flights, selectedAirlines]);
   const TIME_SLOTS = [
     { id: 'early_morning', label: 'Sáng sớm', range: '00–06h', Icon: Moon },
     { id: 'morning', label: 'Buổi sáng', range: '06–12h', Icon: Sun },
@@ -406,7 +434,7 @@ export default function FlightSearchResultsView({
               {legFrom} <em className="italic text-bamboo-700">đến</em> {legTo}
             </h1>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-600">
-              <span>{formatDateVN(legDate)}</span>
+              <span>{formatDateVN(legDate) || 'Mọi ngày bay'}</span>
               <span className="hidden h-1 w-1 rounded-full bg-slate-300 sm:block" />
               <span>{totalPassengers} hành khách</span>
               <button
@@ -468,7 +496,8 @@ export default function FlightSearchResultsView({
                       </span>
                       <span className="min-w-0">
                         <span className={`block text-xs ${active ? 'text-cream/70' : 'text-slate-500'}`}>
-                          {s.step === 1 ? 'Chiều đi' : 'Chiều về'} · {formatDateVN(s.date)}
+                          {s.step === 1 ? 'Chiều đi' : 'Chiều về'}
+                          {s.date ? ` · ${formatDateVN(s.date)}` : ''}
                         </span>
                         <span className="block truncate font-medium">{s.title}</span>
                         <span className={`block text-xs ${active ? 'text-cream/70' : 'text-slate-500'}`}>
@@ -563,7 +592,7 @@ export default function FlightSearchResultsView({
 
         <div className="grid items-start gap-10 lg:grid-cols-12">
           {/* 3. Sidebar bộ lọc */}
-          <aside className={`${showMobileFilters ? 'block' : 'hidden'} lg:block lg:sticky lg:top-32 lg:col-span-4 xl:col-span-3`}>
+          <aside className={`${showMobileFilters ? 'block' : 'hidden'} lg:block lg:sticky lg:top-32 lg:col-span-4 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto xl:col-span-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}>
             <div className="rounded-3xl border border-slate-200 bg-white p-6">
               <div className="mb-5 flex items-center justify-between">
                 <span className="flex items-center gap-2 font-display text-xl text-slate-900">
@@ -675,11 +704,13 @@ export default function FlightSearchResultsView({
             <section>
               <h2 className="mb-4 font-display text-2xl text-slate-900">
                 {activeStep === 1 ? 'Chọn chuyến chiều đi' : 'Chọn chuyến chiều về'}
-                <span className="ml-2 font-sans text-sm text-slate-500">
-                  {codeOf(legOrigin, '')}
-                  {' → '}
-                  {codeOf(legDestination, '')}
-                </span>
+                {(codeOf(legOrigin) || codeOf(legDestination)) && (
+                  <span className="ml-2 font-sans text-sm text-slate-500">
+                    {codeOf(legOrigin, 'Mọi điểm đi')}
+                    {' → '}
+                    {codeOf(legDestination, 'Mọi điểm đến')}
+                  </span>
+                )}
               </h2>
               {loading ? (
                 <div className="space-y-4">

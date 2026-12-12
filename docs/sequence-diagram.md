@@ -33,12 +33,12 @@ sequenceDiagram
     Cat-->>Itin: 200 OK: Danh sách Hotels JSON (từ MongoDB catalog_db)
     deactivate Cat
 
-    Itin->>Cat: HTTP GET /catalog/restaurants?city=Đà Nẵng
+    Itin->>Cat: HTTP GET /catalog/destinations
     activate Cat
-    Cat-->>Itin: 200 OK: Danh sách Restaurants JSON
+    Cat-->>Itin: 200 OK: Danh sách Destinations JSON (từ MongoDB catalog_db)
     deactivate Cat
 
-    Note over Itin: Thuật toán tổng hợp các điểm tham quan,<br/>khách sạn & nhà hàng theo từng ngày (Days & Activities)
+    Note over Itin: Thuật toán tổng hợp các điểm tham quan &<br/>khách sạn theo từng ngày (Days & Activities)
 
     Itin-->>Gateway: 200 OK: JSON Lịch trình hoàn chỉnh (Itinerary Document)
     deactivate Itin

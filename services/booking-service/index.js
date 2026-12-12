@@ -4,6 +4,7 @@ import {
   orders,
   isPostgresConnected,
   initBookingDb,
+  expireTimedOutOrders,
 } from './db.js';
 import { registerBookingSubscribers } from './events/subscribers.js';
 import bookingsRoutes from './routes/bookings.routes.js';
@@ -13,6 +14,15 @@ app.use(express.json());
 
 initBookingDb();
 registerBookingSubscribers();
+
+if (process.env.DISABLE_EXPIRY_SWEEPER !== 'true') {
+  const sweepIntervalMs = Number(process.env.BOOKING_SWEEPER_INTERVAL_MS || 60000);
+  setInterval(() => {
+    expireTimedOutOrders().catch((err) =>
+      console.warn('[Booking Sweeper] Lỗi quét đơn quá hạn:', err.message),
+    );
+  }, sweepIntervalMs).unref();
+}
 
 app.use('/bookings', bookingsRoutes);
 

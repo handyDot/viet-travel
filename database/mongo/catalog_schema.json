@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "CatalogService_DatabaseSchema",
-  "description": "MongoDB Document Schema cho Catalog DB gồm Hotels và Restaurants",
+  "description": "MongoDB Document Schema cho Catalog DB gồm Hotels, Tours, Flights, Combos, Destinations và Banners",
   "collections": {
     "hotels": {
       "type": "object",
@@ -38,37 +38,6 @@
           }
         },
         "createdAt": { "type": "string", "format": "date-time" }
-      }
-    },
-    "restaurants": {
-      "type": "object",
-      "required": ["name", "city", "address", "cuisineType"],
-      "properties": {
-        "_id": { "type": "string" },
-        "name": { "type": "string" },
-        "city": { "type": "string" },
-        "address": { "type": "string" },
-        "cuisineType": { "type": "string" },
-        "averageCostPerPerson": { "type": "number", "minimum": 0 },
-        "images": {
-          "type": "array",
-          "items": { "type": "string", "format": "uri" }
-        },
-        "specialties": {
-          "type": "array",
-          "items": { "type": "string" }
-        },
-        "reviews": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "userName": { "type": "string" },
-              "rating": { "type": "number" },
-              "comment": { "type": "string" }
-            }
-          }
-        }
       }
     }
   }

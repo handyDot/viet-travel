@@ -1,13 +1,9 @@
-import { createTransporter, isTestEmailAddress } from '../shared/mailer.js';
-
-function escapeHtml(value = '') {
-  return String(value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+import {
+  createTransporter,
+  isTestEmailAddress,
+  escapeHtml,
+  renderBambooEmailLayout,
+} from '../shared/mailer.js';
 
 function formatVND(amount) {
   return new Intl.NumberFormat('vi-VN', {
@@ -70,112 +66,77 @@ export async function sendETicketEmail({ toEmail, order }) {
     .map(
       (item) => `
       <tr>
-        <td style="padding: 12px 10px; border-bottom: 1px solid #e2e8f0; color: #0f172a; font-weight: 600;">
-          ${escapeHtml(item.name)}
+        <td style="padding:10px 0;border-bottom:1px solid #f3efe7;color:#221f1b;">
+          <div style="font-weight:600;">${escapeHtml(item.name)}</div>
           ${
             item.checkInDate
-              ? `<div style="font-size: 12px; font-weight: 400; color: #64748b; margin-top: 2px;">Ngày sử dụng / khởi hành: ${escapeHtml(item.checkInDate)}</div>`
+              ? `<div style="font-size:12px;color:#7e7566;margin-top:2px;">Ngày đi / nhận: ${escapeHtml(item.checkInDate)}</div>`
               : ''
           }
         </td>
-        <td style="padding: 12px 10px; border-bottom: 1px solid #e2e8f0; text-align: center; color: #334155;">
+        <td style="padding:10px 8px;border-bottom:1px solid #f3efe7;text-align:center;color:#5f574b;white-space:nowrap;">
           ${item.quantity}
         </td>
-        <td style="padding: 12px 10px; border-bottom: 1px solid #e2e8f0; text-align: right; color: #0f172a; font-weight: 700;">
+        <td style="padding:10px 0;border-bottom:1px solid #f3efe7;text-align:right;font-weight:700;color:#221f1b;white-space:nowrap;">
           ${escapeHtml(formatVND(item.subtotal))}
         </td>
       </tr>`,
     )
     .join('');
 
-  const htmlContent = `
-    <!DOCTYPE html>
-    <html lang="vi">
-    <head>
-      <meta charset="UTF-8">
-      <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <title>Vé điện tử xác nhận ${escapeHtml(orderId)}</title>
-    </head>
-    <body style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7fb; margin: 0; padding: 24px 12px; color: #1e293b;">
-      <div style="max-width: 620px; margin: 0 auto; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.06); border: 1px solid #e2e8f0;">
-        <div style="background: linear-gradient(135deg, #005baa 0%, #003c73 100%); padding: 32px 28px; text-align: center; color: #ffffff;">
-          <div style="display: inline-block; padding: 4px 12px; background: rgba(255,255,255,0.16); border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #fef08a; margin-bottom: 10px;">
-            Vé điện tử xác nhận
-          </div>
-          <h1 style="margin: 0; font-size: 24px; font-weight: 800;">BambooTravel</h1>
-          <p style="margin: 8px 0 0; font-size: 13px; color: #bae6fd;">
-            Xác nhận đặt chỗ và thanh toán thành công
-          </p>
-        </div>
+  const bodyHtml = `
+    <p style="margin:0 0 16px;color:#221f1b;">
+      Xin chào <strong>${escapeHtml(customerName)}</strong>, đơn đặt chỗ của bạn đã được xác nhận.
+    </p>
 
-        <div style="padding: 28px;">
-          <p style="margin: 0 0 12px; font-size: 15px; font-weight: 700; color: #0f172a;">
-            Xin chào ${escapeHtml(customerName)},
-          </p>
-          <p style="margin: 0 0 20px; font-size: 14px; line-height: 1.6; color: #334155;">
-            Cảm ơn bạn đã tin tưởng lựa chọn BambooTravel. Dưới đây là thông tin vé điện tử cho đơn đặt chỗ đã được xác nhận của bạn.
-          </p>
-
-          <div style="background-color: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; padding: 16px; margin-bottom: 20px;">
-            <table role="presentation" style="width: 100%; border-collapse: collapse; font-size: 13px;">
-              <tr>
-                <td style="padding: 4px 0; color: #475569;">Mã vé / Mã đơn:</td>
-                <td style="padding: 4px 0; text-align: right; font-weight: 800; color: #005baa; font-family: 'Courier New', monospace;">
-                  ${escapeHtml(orderId)}
-                </td>
-              </tr>
-              <tr>
-                <td style="padding: 4px 0; color: #475569;">Khách hàng:</td>
-                <td style="padding: 4px 0; text-align: right; font-weight: 700; color: #0f172a;">
-                  ${escapeHtml(customerName)}
-                </td>
-              </tr>
-              <tr>
-                <td style="padding: 4px 0; color: #475569;">Số điện thoại:</td>
-                <td style="padding: 4px 0; text-align: right; font-weight: 600; color: #0f172a;">
-                  ${escapeHtml(customerPhone)}
-                </td>
-              </tr>
-              <tr>
-                <td style="padding: 4px 0; color: #475569;">Trạng thái:</td>
-                <td style="padding: 4px 0; text-align: right; font-weight: 800; color: #047857;">
-                  Đã xác nhận
-                </td>
-              </tr>
-            </table>
-          </div>
-
-          <table role="presentation" style="width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 18px;">
-            <thead>
-              <tr style="background-color: #f8fafc;">
-                <th style="padding: 10px; text-align: left; color: #475569; border-bottom: 1px solid #cbd5e1;">Dịch vụ</th>
-                <th style="padding: 10px; text-align: center; color: #475569; border-bottom: 1px solid #cbd5e1;">SL</th>
-                <th style="padding: 10px; text-align: right; color: #475569; border-bottom: 1px solid #cbd5e1;">Thành tiền</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${itemRowsHtml}
-            </tbody>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;background-color:#faf8f4;border:1px solid #e7e0d4;border-radius:10px;margin-bottom:18px;">
+      <tr>
+        <td style="padding:12px 16px;font-size:13px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">
+            <tr>
+              <td style="padding:3px 0;color:#7e7566;">Mã vé</td>
+              <td style="padding:3px 0;text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:800;color:#25412e;">${escapeHtml(orderId)}</td>
+            </tr>
+            <tr>
+              <td style="padding:3px 0;color:#7e7566;">Khách hàng</td>
+              <td style="padding:3px 0;text-align:right;font-weight:600;color:#221f1b;">${escapeHtml(customerName)} · ${escapeHtml(customerPhone)}</td>
+            </tr>
           </table>
+        </td>
+      </tr>
+    </table>
 
-          <div style="display: flex; justify-content: space-between; align-items: center; background-color: #f8fafc; border-radius: 12px; padding: 14px 16px; border: 1px solid #e2e8f0; margin-bottom: 20px;">
-            <span style="font-size: 13px; font-weight: 700; color: #475569;">Tổng tiền đã thanh toán</span>
-            <span style="font-size: 17px; font-weight: 800; color: #005baa;">${escapeHtml(totalText)}</span>
-          </div>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font-size:13px;margin-bottom:16px;">
+      <thead>
+        <tr>
+          <th style="padding:0 0 8px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#7e7566;border-bottom:1px solid #e7e0d4;">Dịch vụ</th>
+          <th style="padding:0 8px 8px;text-align:center;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#7e7566;border-bottom:1px solid #e7e0d4;">SL</th>
+          <th style="padding:0 0 8px;text-align:right;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#7e7566;border-bottom:1px solid #e7e0d4;">Thành tiền</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${itemRowsHtml}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="2" style="padding:14px 0 0;font-weight:700;color:#4a433a;">Tổng đã thanh toán</td>
+          <td style="padding:14px 0 0;text-align:right;font-size:17px;font-weight:800;color:#25412e;white-space:nowrap;">${escapeHtml(totalText)}</td>
+        </tr>
+      </tfoot>
+    </table>
 
-          <p style="margin: 0; font-size: 12px; line-height: 1.6; color: #64748b;">
-            Vui lòng lưu lại mã vé <strong>${escapeHtml(orderId)}</strong> và xuất trình email này khi làm thủ tục nhận phòng hoặc khởi hành.
-          </p>
-        </div>
-
-        <div style="background-color: #f8fafc; padding: 20px 28px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0;">
-          <p style="margin: 0 0 4px;">BambooTravel - Đồng hành cùng mọi hành trình của bạn</p>
-          <p style="margin: 0;">Email được gửi tự động từ hệ thống, vui lòng không phản hồi trực tiếp.</p>
-        </div>
-      </div>
-    </body>
-    </html>
+    <p style="margin:0;font-size:12px;color:#7e7566;">
+      Xuất trình mã <strong style="color:#221f1b;">${escapeHtml(orderId)}</strong> khi nhận phòng hoặc làm thủ tục khởi hành.
+    </p>
   `;
+
+  const htmlContent = renderBambooEmailLayout({
+    title: `Vé điện tử ${orderId}`,
+    badge: 'Đã xác nhận',
+    heading: `Vé điện tử #${orderId}`,
+    bodyHtml,
+    footerNote: '© 2026 BambooTravel · Hotline 1800 646 888',
+  });
 
   const itemsText = items
     .map(
@@ -184,26 +145,14 @@ export async function sendETicketEmail({ toEmail, order }) {
     )
     .join('\n');
 
-  const textContent = `
-Xin chào ${customerName},
-
-Cảm ơn bạn đã đặt dịch vụ tại BambooTravel. Dưới đây là thông tin vé điện tử của bạn:
-
-Mã vé / Mã đơn: ${orderId}
-Khách hàng: ${customerName}
-Số điện thoại: ${customerPhone}
-Trạng thái: Đã xác nhận
-
-Chi tiết dịch vụ:
-${itemsText}
-
-Tổng tiền đã thanh toán: ${totalText}
-
-Vui lòng xuất trình mã vé ${orderId} khi làm thủ tục nhận phòng hoặc khởi hành.
-
-Trân trọng,
-BambooTravel
-  `.trim();
+  const textContent = [
+    `Xin chào ${customerName},`,
+    `Vé điện tử #${orderId} — Đã xác nhận`,
+    `Khách hàng: ${customerName} (${customerPhone})`,
+    `Chi tiết dịch vụ:\n${itemsText}`,
+    `Tổng đã thanh toán: ${totalText}`,
+    `Xuất trình mã ${orderId} khi làm thủ tục nhận phòng hoặc khởi hành.`,
+  ].join('\n\n');
 
   try {
     const transporter = await createTransporter();

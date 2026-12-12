@@ -1,12 +1,12 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "Hệ Thống Du Lịch Hướng Dịch Vụ - 5 Microservices API Contract",
-    "description": "Đặc tả chuẩn hoá RESTful API Contract cho 5 Microservices: Identity, Catalog, Itinerary, Booking và Payment Service theo kiến trúc SOA / Microservices.",
-    "version": "1.0.0",
+    "title": "BambooTravel — Hệ Thống Du Lịch Hướng Dịch Vụ (5 Microservices API Contract)",
+    "description": "Đặc tả chuẩn hoá RESTful API Contract cho API Gateway và 5 Microservices: Identity, Catalog, Itinerary, Booking và Payment Service theo kiến trúc SOA / Microservices.",
+    "version": "1.1.0",
     "contact": {
       "name": "Nhóm Phát Triển Phần Mềm Hướng Dịch Vụ",
-      "email": "soa-team@dulichvietnam.vn"
+      "email": "contact@bambootravel.vn"
     }
   },
   "servers": [
@@ -15,18 +15,28 @@
       "description": "API Gateway trung tâm"
     }
   ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
   "tags": [
-    { "name": "1. Identity Service", "description": "Xác thực, phân quyền RBAC và quản lý người dùng" },
-    { "name": "2. Catalog Service", "description": "Quản lý Khách sạn, Nhà hàng, Điểm đến du lịch" },
-    { "name": "3. Itinerary Service", "description": "Thuật toán sinh lịch trình du lịch thông minh tự động" },
-    { "name": "4. Booking Service", "description": "Xử lý giỏ hàng, đặt chỗ và vòng đời đơn hàng" },
-    { "name": "5. Payment Service", "description": "Giao dịch thanh toán PayOS và đối soát" }
+    { "name": "1. Identity Service", "description": "Xác thực JWT, Google OAuth, OTP Gmail, phân quyền RBAC và tài khoản" },
+    { "name": "2. Catalog Service", "description": "Tour du lịch, Khách sạn, Vé máy bay, Combo động, Banner & Điểm đến" },
+    { "name": "3. Itinerary Service", "description": "AI Trợ lý Du lịch Gemini, sinh lịch trình tự động & Circuit Breaker + Redis Cache" },
+    { "name": "4. Booking Service", "description": "Checkout đa dịch vụ, Redis Distributed Lock 15 phút & gửi vé điện tử" },
+    { "name": "5. Payment Service", "description": "PayOS VietQR, Webhook HMAC-SHA256 & đối soát giao dịch" },
+    { "name": "6. API Gateway & System", "description": "Giám sát topology microservices, nhật ký sự kiện Redis & routing" }
   ],
   "paths": {
     "/auth/login": {
       "post": {
         "tags": ["1. Identity Service"],
-        "summary": "Đăng nhập hệ thống & nhận JWT Token",
+        "summary": "Đăng nhập bằng Email/SĐT & nhận JWT Token",
         "requestBody": {
           "required": true,
           "content": {
@@ -43,60 +53,225 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "Đăng nhập thành công, trả về JWT",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": { "type": "boolean" },
-                    "token": { "type": "string" },
-                    "user": {
-                      "type": "object",
-                      "properties": {
-                        "id": { "type": "string" },
-                        "fullName": { "type": "string" },
-                        "role": { "type": "string", "example": "CONSUMER" }
-                      }
-                    }
-                  }
+          "200": { "description": "Đăng nhập thành công, trả về JWT và thông tin user" }
+        }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "tags": ["1. Identity Service"],
+        "summary": "Đăng ký tài khoản khách hàng mới (ép role CONSUMER)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["fullName", "email", "password"],
+                "properties": {
+                  "fullName": { "type": "string", "example": "Nguyễn Văn An" },
+                  "email": { "type": "string", "example": "an@example.com" },
+                  "phone": { "type": "string", "example": "0901234567" },
+                  "password": { "type": "string", "example": "MatKhau@123" },
+                  "address": { "type": "string" },
+                  "province": { "type": "string" },
+                  "ward": { "type": "string" }
                 }
               }
             }
           }
+        },
+        "responses": {
+          "201": { "description": "Đăng ký thành công" }
         }
+      }
+    },
+    "/auth/google": {
+      "post": {
+        "tags": ["1. Identity Service"],
+        "summary": "Đăng nhập một chạm qua Google OAuth (ID Token)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["credential"],
+                "properties": {
+                  "credential": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Xác thực Google thành công, trả về JWT hệ thống" }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": ["1. Identity Service"],
+        "summary": "Lấy hồ sơ người dùng đang đăng nhập",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Thông tin tài khoản hiện tại" },
+          "401": { "description": "Thiếu hoặc sai JWT Token" }
+        }
+      }
+    },
+    "/auth/profile": {
+      "put": {
+        "tags": ["1. Identity Service"],
+        "summary": "Cập nhật hồ sơ cá nhân của user đang đăng nhập",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Cập nhật hồ sơ thành công" }
+        }
+      }
+    },
+    "/auth/change-password": {
+      "put": {
+        "tags": ["1. Identity Service"],
+        "summary": "Đổi mật khẩu tài khoản hiện tại",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Đổi mật khẩu thành công" }
+        }
+      }
+    },
+    "/auth/forgot-password": {
+      "post": {
+        "tags": ["1. Identity Service"],
+        "summary": "Gửi mã OTP 6 số khôi phục mật khẩu về Gmail",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email"],
+                "properties": { "email": { "type": "string" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Đã tạo và gửi OTP nếu email tồn tại" }
+        }
+      }
+    },
+    "/auth/verify-reset-token": {
+      "post": {
+        "tags": ["1. Identity Service"],
+        "summary": "Xác thực mã OTP khôi phục mật khẩu (giới hạn 5 lần nhập sai)",
+        "responses": {
+          "200": { "description": "OTP hợp lệ" },
+          "400": { "description": "OTP sai hoặc đã hết hạn" }
+        }
+      }
+    },
+    "/auth/reset-password": {
+      "post": {
+        "tags": ["1. Identity Service"],
+        "summary": "Đặt lại mật khẩu mới sau khi xác thực OTP",
+        "responses": {
+          "200": { "description": "Đặt lại mật khẩu thành công" }
+        }
+      }
+    },
+    "/auth/users": {
+      "get": {
+        "tags": ["1. Identity Service"],
+        "summary": "Danh sách người dùng hệ thống (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Danh sách người dùng" },
+          "403": { "description": "Không đủ quyền Admin" }
+        }
+      }
+    },
+    "/catalog/tours/options": {
+      "get": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Tùy chọn điểm khởi hành, điểm đến kèm ảnh, phương tiện, ngày khởi hành & tóm tắt tour thực tế",
+        "responses": {
+          "200": { "description": "Trả về departures, destinations, tours, transports, tiers, departureDates" }
+        }
+      }
+    },
+    "/catalog/tours": {
+      "get": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Tìm kiếm & lọc Tour (khớp tên tour, điểm nổi bật, địa danh & 63 tỉnh thành Việt Nam)",
+        "parameters": [
+          { "name": "departure", "in": "query", "schema": { "type": "string" }, "example": "TP. Hồ Chí Minh" },
+          { "name": "destination", "in": "query", "schema": { "type": "string" }, "example": "Quảng Ninh" },
+          { "name": "departDate", "in": "query", "schema": { "type": "string" }, "example": "2026-11-14" },
+          { "name": "transport", "in": "query", "schema": { "type": "string" }, "example": "Xe" },
+          { "name": "isFlashSale", "in": "query", "schema": { "type": "string", "enum": ["true", "false"] } },
+          { "name": "sortBy", "in": "query", "schema": { "type": "string", "enum": ["date_asc", "price_asc", "price_desc", "rating_desc", "newest"] } },
+          { "name": "all", "in": "query", "schema": { "type": "string", "enum": ["true"] }, "description": "Yêu cầu quyền Admin để xem cả tour đang ẩn" }
+        ],
+        "responses": {
+          "200": { "description": "Danh sách tour từ MongoDB" }
+        }
+      },
+      "post": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Tạo Tour mới (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "201": { "description": "Tạo tour thành công" } }
+      }
+    },
+    "/catalog/tours/{id}": {
+      "get": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Chi tiết 1 Tour theo ID hoặc slug",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Thông tin chi tiết tour" }, "404": { "description": "Không tìm thấy tour" } }
+      },
+      "put": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Cập nhật Tour (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Cập nhật tour thành công" } }
+      },
+      "delete": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Xóa Tour (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Xóa tour thành công" } }
+      }
+    },
+    "/catalog/hotels/options": {
+      "get": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Danh sách điểm đến, loại hình và tiện ích thực tế có khách sạn đang mở bán",
+        "responses": { "200": { "description": "Trả về destinations, defaultDestination, types, amenities" } }
       }
     },
     "/catalog/hotels": {
       "get": {
         "tags": ["2. Catalog Service"],
-        "summary": "Truy vấn danh sách Khách sạn theo bộ lọc",
+        "summary": "Truy vấn danh sách Khách sạn theo thành phố, hạng sao, giá, tiện ích",
         "parameters": [
-          { "name": "city", "in": "query", "schema": { "type": "string" }, "example": "Đà Nẵng" },
-          { "name": "stars", "in": "query", "schema": { "type": "integer" }, "example": 4 }
+          { "name": "destination", "in": "query", "schema": { "type": "string" }, "example": "Đà Nẵng" },
+          { "name": "city", "in": "query", "schema": { "type": "string" }, "example": "Vũng Tàu" },
+          { "name": "minStars", "in": "query", "schema": { "type": "integer" }, "example": 4 },
+          { "name": "minPrice", "in": "query", "schema": { "type": "number" }, "example": 1000000 },
+          { "name": "maxPrice", "in": "query", "schema": { "type": "number" }, "example": 3000000 }
         ],
         "responses": {
-          "200": {
-            "description": "Danh sách khách sạn từ MongoDB",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": { "type": "boolean" },
-                    "count": { "type": "integer" },
-                    "data": { "type": "array", "items": { "type": "object" } }
-                  }
-                }
-              }
-            }
-          }
+          "200": { "description": "Danh sách khách sạn từ MongoDB" }
         }
       },
       "post": {
         "tags": ["2. Catalog Service"],
-        "summary": "Quản trị viên tạo cơ sở khách sạn mới (Admin)",
+        "summary": "Tạo cơ sở Khách sạn mới (Admin)",
+        "security": [{ "bearerAuth": [] }],
         "requestBody": {
           "required": true,
           "content": {
@@ -116,15 +291,205 @@
             }
           }
         },
-        "responses": {
-          "201": { "description": "Tạo khách sạn thành công" }
-        }
+        "responses": { "201": { "description": "Tạo khách sạn thành công" } }
+      }
+    },
+    "/catalog/hotels/{id}": {
+      "get": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Chi tiết Khách sạn & các hạng phòng",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Chi tiết khách sạn" } }
+      },
+      "put": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Cập nhật Khách sạn (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Cập nhật thành công" } }
+      },
+      "delete": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Xóa Khách sạn (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Xóa thành công" } }
+      }
+    },
+    "/catalog/flights/airports": {
+      "get": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Danh sách sân bay nội địa và hãng hàng không chuẩn hóa",
+        "responses": { "200": { "description": "Trả về airports và airlines" } }
+      }
+    },
+    "/catalog/flights": {
+      "get": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Tìm kiếm chuyến bay nội địa & tính giá vé động theo ngày bay, khung giờ, số hành khách",
+        "parameters": [
+          { "name": "origin", "in": "query", "schema": { "type": "string" }, "example": "SGN" },
+          { "name": "destination", "in": "query", "schema": { "type": "string" }, "example": "HAN" },
+          { "name": "departDate", "in": "query", "schema": { "type": "string" }, "example": "2026-12-20" },
+          { "name": "adults", "in": "query", "schema": { "type": "integer" }, "example": 2 },
+          { "name": "children", "in": "query", "schema": { "type": "integer" }, "example": 0 },
+          { "name": "infants", "in": "query", "schema": { "type": "integer" }, "example": 0 },
+          { "name": "airline", "in": "query", "schema": { "type": "string" } },
+          { "name": "sortBy", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "Danh sách chuyến bay kèm pricingBreakdown" } }
+      },
+      "post": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Thêm chuyến bay mới (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "201": { "description": "Tạo chuyến bay thành công" } }
+      }
+    },
+    "/catalog/flights/{id}": {
+      "get": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Chi tiết chuyến bay & định giá theo ngày/hành khách",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Chi tiết chuyến bay" } }
+      },
+      "put": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Cập nhật chuyến bay (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Cập nhật thành công" } }
+      },
+      "delete": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Xóa chuyến bay (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Xóa thành công" } }
+      }
+    },
+    "/catalog/combos/options": {
+      "get": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Dữ liệu liên kết Khách sạn, Sân bay, Hãng bay & bộ lọc điểm đi/điểm đến/loại combo thật từ DB",
+        "responses": { "200": { "description": "Trả về hotels, airports, airlines, departures, destinations, comboTypes, durations" } }
+      }
+    },
+    "/catalog/combos": {
+      "get": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Danh sách Combo Vé máy bay + Khách sạn tính giá động từ DB theo departDate",
+        "parameters": [
+          { "name": "departure", "in": "query", "schema": { "type": "string" } },
+          { "name": "destination", "in": "query", "schema": { "type": "string" } },
+          { "name": "departDate", "in": "query", "schema": { "type": "string" }, "example": "2026-12-20" },
+          { "name": "comboType", "in": "query", "schema": { "type": "string" } },
+          { "name": "sortBy", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "Danh sách combo kèm hotelDetails, flightDetails, pricingBreakdown" } }
+      },
+      "post": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Tạo Combo Vé máy bay + Khách sạn mới (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "201": { "description": "Tạo combo thành công" }, "400": { "description": "Dữ liệu không hợp lệ" } }
+      }
+    },
+    "/catalog/combos/{id}": {
+      "get": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Chi tiết Combo kèm bóc tách giá động theo ngày khởi hành",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "departDate", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "Chi tiết combo" } }
+      },
+      "put": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Cập nhật Combo (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Cập nhật thành công" } }
+      },
+      "delete": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Xóa Combo (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Xóa thành công" } }
+      }
+    },
+    "/catalog/banners": {
+      "get": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Danh sách Banner khuyến mãi trang chủ",
+        "responses": { "200": { "description": "Danh sách banners" } }
+      },
+      "post": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Tạo Banner mới (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "201": { "description": "Tạo banner thành công" } }
+      }
+    },
+    "/catalog/banners/{id}": {
+      "put": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Cập nhật Banner (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Cập nhật thành công" } }
+      },
+      "delete": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Xóa Banner (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Xóa thành công" } }
+      }
+    },
+    "/catalog/destinations": {
+      "get": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Danh sách địa danh du lịch tham khảo",
+        "responses": { "200": { "description": "Danh sách destinations" } }
+      }
+    },
+    "/catalog/destinations/{id}": {
+      "get": {
+        "tags": ["2. Catalog Service"],
+        "summary": "Chi tiết địa danh du lịch",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Chi tiết destination" } }
+      }
+    },
+    "/itineraries/chat": {
+      "post": {
+        "tags": ["3. Itinerary Service"],
+        "summary": "Trợ lý AI Du lịch Gemini tư vấn trực tiếp dựa trên dữ liệu Catalog & Redis Cache",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["message"],
+                "properties": {
+                  "message": { "type": "string", "example": "Gợi ý lịch trình Phú Quốc 3N2Đ" },
+                  "history": { "type": "array", "items": { "type": "object" } }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Phản hồi kèm gợi ý sản phẩm và đường dẫn CTA" } }
       }
     },
     "/itineraries/generate": {
       "post": {
         "tags": ["3. Itinerary Service"],
-        "summary": "Sinh lịch trình tự động (Đồng bộ gọi Catalog Service)",
+        "summary": "Sinh lịch trình tự động (Đồng bộ gọi Catalog Service qua Circuit Breaker + Redis Cache)",
         "requestBody": {
           "required": true,
           "content": {
@@ -141,36 +506,21 @@
             }
           }
         },
-        "responses": {
-          "200": {
-            "description": "Lịch trình hoàn chỉnh với các ngày và hoạt động chi tiết",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": { "type": "boolean" },
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "title": { "type": "string" },
-                        "destinationCity": { "type": "string" },
-                        "durationDays": { "type": "integer" },
-                        "days": { "type": "array", "items": { "type": "object" } }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
+        "responses": { "201": { "description": "Lịch trình hoàn chỉnh theo ngày" } }
+      }
+    },
+    "/itineraries/circuit-breaker/status": {
+      "get": {
+        "tags": ["3. Itinerary Service"],
+        "summary": "Kiểm tra trạng thái Circuit Breaker tới Catalog Service",
+        "responses": { "200": { "description": "Trạng thái CLOSED / OPEN / HALF_OPEN" } }
       }
     },
     "/bookings/checkout": {
       "post": {
         "tags": ["4. Booking Service"],
-        "summary": "Tạo đơn đặt chỗ mới & phát tán event ORDER_CREATED",
+        "summary": "Tạo đơn đặt chỗ mới (Tour / Khách sạn / Vé máy bay / Combo), giữ khóa Redis 15 phút & phát event ORDER_CREATED",
+        "security": [{ "bearerAuth": [] }],
         "requestBody": {
           "required": true,
           "content": {
@@ -188,12 +538,12 @@
                       "type": "object",
                       "required": ["itemType", "itemId", "itemName", "unitPrice", "quantity", "checkInDate"],
                       "properties": {
-                        "itemType": { "type": "string", "example": "HOTEL" },
-                        "itemId": { "type": "string", "example": "htl_danang_marriott_01" },
+                        "itemType": { "type": "string", "enum": ["TOUR", "HOTEL", "FLIGHT", "COMBO"], "example": "HOTEL" },
+                        "itemId": { "type": "string", "example": "htl_dn_01" },
                         "itemName": { "type": "string", "example": "Danang Marriott Resort" },
                         "unitPrice": { "type": "number", "example": 2850000 },
                         "quantity": { "type": "integer", "example": 1 },
-                        "checkInDate": { "type": "string", "example": "2026-11-20" }
+                        "checkInDate": { "type": "string", "example": "2026-12-20" }
                       }
                     }
                   }
@@ -203,49 +553,98 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Đơn hàng khởi tạo thành công với status PENDING_PAYMENT"
-          }
+          "201": { "description": "Đơn hàng khởi tạo thành công với status PENDING_PAYMENT" },
+          "409": { "description": "Chỗ/phòng đang được giữ bởi giao dịch khác" }
         }
+      }
+    },
+    "/bookings": {
+      "get": {
+        "tags": ["4. Booking Service"],
+        "summary": "Tra cứu đơn hàng theo user hoặc toàn hệ thống (scope=admin yêu cầu quyền Admin)",
+        "responses": { "200": { "description": "Danh sách đơn đặt chỗ" } }
+      }
+    },
+    "/bookings/{id}": {
+      "get": {
+        "tags": ["4. Booking Service"],
+        "summary": "Chi tiết đơn hàng theo mã đơn",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Chi tiết đơn hàng" }, "404": { "description": "Không tìm thấy đơn" } }
+      },
+      "delete": {
+        "tags": ["4. Booking Service"],
+        "summary": "Xóa đơn hàng (Admin hoặc chủ đơn)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Đã xóa đơn" } }
+      }
+    },
+    "/bookings/{id}/cancel": {
+      "post": {
+        "tags": ["4. Booking Service"],
+        "summary": "Hủy đơn hàng & giải phóng khóa phân tán Redis",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Hủy đơn thành công" } }
       }
     },
     "/bookings/{id}/send-ticket": {
       "post": {
         "tags": ["4. Booking Service"],
         "summary": "Gửi vé điện tử xác nhận đơn hàng đã thanh toán về email khách hàng",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": { "type": "string", "example": "ORD-202611-001" }
-          }
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "email": { "type": "string", "example": "khachhang@gmail.com" }
-                }
-              }
-            }
-          }
-        },
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "example": "ORD-202612-001" } }],
         "responses": {
-          "200": { "description": "Gửi vé điện tử về email thành công" },
-          "400": { "description": "Đơn hàng chưa xác nhận thanh toán hoặc thiếu email hợp lệ" },
+          "200": { "description": "Gửi vé điện tử thành công" },
+          "400": { "description": "Đơn hàng chưa xác nhận thanh toán hoặc thiếu email" },
           "403": { "description": "Không có quyền gửi vé cho đơn hàng này" },
           "404": { "description": "Không tìm thấy đơn đặt chỗ" }
         }
       }
     },
+    "/payments/payos/create-link": {
+      "post": {
+        "tags": ["5. Payment Service"],
+        "summary": "Tạo liên kết thanh toán & mã VietQR qua cổng PayOS",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["orderId", "amount"],
+                "properties": {
+                  "orderId": { "type": "string", "example": "ORD-202612-001" },
+                  "amount": { "type": "number", "example": 3500000 },
+                  "description": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Thông tin QR Code & link PayOS" } }
+      }
+    },
+    "/payments/payos/verify/{orderId}": {
+      "get": {
+        "tags": ["5. Payment Service"],
+        "summary": "Kiểm tra & đối soát trạng thái thanh toán PayOS theo mã đơn",
+        "parameters": [{ "name": "orderId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Trạng thái thanh toán của đơn" } }
+      }
+    },
+    "/payments/payos/webhook": {
+      "post": {
+        "tags": ["5. Payment Service"],
+        "summary": "Tiếp nhận Webhook PayOS (xác minh chữ ký HMAC-SHA256)",
+        "responses": { "200": { "description": "Xử lý webhook thành công" } }
+      }
+    },
     "/payments/process": {
       "post": {
         "tags": ["5. Payment Service"],
-        "summary": "Xử lý thanh toán & phát tán event PAYMENT_SUCCESS qua Redis Pub/Sub",
+        "summary": "Xử lý xác nhận thanh toán & phát event PAYMENT_SUCCESS qua Redis Pub/Sub",
         "requestBody": {
           "required": true,
           "content": {
@@ -254,21 +653,41 @@
                 "type": "object",
                 "required": ["orderId", "paymentMethod"],
                 "properties": {
-                  "orderId": { "type": "string", "example": "ORD-202611-001" },
+                  "orderId": { "type": "string", "example": "ORD-202612-001" },
                   "paymentMethod": { "type": "string", "enum": ["PAYOS"], "example": "PAYOS" },
-                  "transactionRef": { "type": "string", "example": "PAYOS_202611_001" }
+                  "transactionRef": { "type": "string", "example": "PAYOS_202612_001" }
                 }
               }
             }
           }
         },
         "responses": {
-          "200": {
-            "description": "Thanh toán thành công, event PAYMENT_SUCCESS đã được phát tán"
-          }
+          "200": { "description": "Thanh toán thành công, event PAYMENT_SUCCESS đã được phát tán" }
         }
+      }
+    },
+    "/payments/transactions": {
+      "get": {
+        "tags": ["5. Payment Service"],
+        "summary": "Danh sách giao dịch thanh toán toàn hệ thống (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Danh sách giao dịch" }, "403": { "description": "Chỉ Admin" } }
+      }
+    },
+    "/system/topology": {
+      "get": {
+        "tags": ["6. API Gateway & System"],
+        "summary": "Kiểm tra danh sách và trạng thái kết nối 5 Microservices",
+        "responses": { "200": { "description": "Thông tin topology hệ thống" } }
+      }
+    },
+    "/system/events": {
+      "get": {
+        "tags": ["6. API Gateway & System"],
+        "summary": "Nhật ký sự kiện Event Bus gần nhất (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Danh sách sự kiện Redis/EventBus" } }
       }
     }
   }
 }
-

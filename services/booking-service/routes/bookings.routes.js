@@ -7,9 +7,12 @@ import {
   isPostgresConnected,
   ORDER_WITH_ITEMS_SELECT,
   resolveUserUuid,
+  buildLockKeysFromItems,
   mapDbOrderToResponse,
+  findOrderById,
   updateOrderStatusInDb,
   releaseOrderLocks,
+  cancelOrderAndRelease,
 } from '../db.js';
 
 const router = express.Router();
@@ -64,11 +67,10 @@ async function checkoutHandler(req, res) {
     const acquiredLocks = [];
 
     // Bước 1: Chiếm khóa phân tán Redis 15 phút (900s)
-    for (const item of items) {
-      const checkDate =
-        item.checkInDate || new Date().toISOString().split('T')[0];
-      const itemType = (item.itemType || 'ROOM').toUpperCase();
-      const lockKey = `lock:${itemType.toLowerCase()}:${item.itemId || 'generic'}:${checkDate}`;
+    const itemLockKeys = buildLockKeysFromItems(items);
+    for (let idx = 0; idx < items.length; idx += 1) {
+      const item = items[idx];
+      const lockKey = itemLockKeys[idx];
 
       const lockResult = await sharedRedis.acquireLock(lockKey, newOrderId, 900);
       if (!lockResult.success) {
@@ -326,32 +328,6 @@ router.get('/locks/active', async (req, res) => {
   res.json({ success: true, count: activeLocks.length, data: activeLocks });
 });
 
-async function findOrderById(orderId) {
-  if (isPostgresConnected()) {
-    try {
-      const { rows } = await pool.query(
-        `${ORDER_WITH_ITEMS_SELECT} WHERE o.order_code = $1 OR o.id::text = $1 GROUP BY o.id`,
-        [orderId],
-      );
-      if (rows.length > 0) {
-        return {
-          source: 'PostgreSQL (booking_db)',
-          order: mapDbOrderToResponse(rows[0]),
-        };
-      }
-    } catch (err) {
-      console.warn(
-        '⚠️ Lỗi truy vấn chi tiết đơn hàng từ PostgreSQL:',
-        err.message,
-      );
-    }
-  }
-
-  const memOrder = orders.find((o) => o.id === orderId);
-  if (!memOrder) return null;
-  return { source: 'In-Memory Fallback', order: memOrder };
-}
-
 // GET /bookings/:id
 router.get('/:id', async (req, res) => {
   const result = await findOrderById(req.params.id);
@@ -449,19 +425,17 @@ router.post('/:id/cancel', async (req, res) => {
     });
   }
 
-  const order = orders.find((o) => o.id === orderId);
-  if (order) {
-    order.status = 'CANCELLED';
-    order.updatedAt = new Date().toISOString();
-  }
-
-  await updateOrderStatusInDb(orderId, 'CANCELLED');
-  await releaseOrderLocks(order || found.order);
+  const cancelledOrder = await cancelOrderAndRelease({
+    orderId,
+    reason: 'Khách hàng hủy đơn đặt chỗ',
+    emitEvent: true,
+    allowCancelConfirmed: true,
+  });
 
   res.json({
     success: true,
     message: 'Đã hủy đơn hàng và hoàn trả chỗ trống thành công.',
-    data: order || { ...found.order, status: 'CANCELLED' },
+    data: cancelledOrder || { ...found.order, status: 'CANCELLED' },
   });
 });
 
@@ -476,8 +450,17 @@ router.delete('/:id', async (req, res) => {
     });
   }
 
+  // Nếu đơn đang PENDING_PAYMENT trước khi xóa -> hoàn trả chỗ và giải phóng lock
+  if (found?.order?.status === 'PENDING_PAYMENT') {
+    await cancelOrderAndRelease({
+      orderId,
+      reason: 'Đơn đang chờ thanh toán bị xóa',
+      emitEvent: true,
+    });
+  }
+
   const idx = orders.findIndex((o) => o.id === orderId);
-  const order = idx >= 0 ? orders.splice(idx, 1)[0] : null;
+  const order = idx >= 0 ? orders.splice(idx, 1)[0] : found?.order || null;
 
   if (isPostgresConnected()) {
     try {
@@ -503,16 +486,29 @@ router.delete('/:id', async (req, res) => {
 router.patch('/:id/status', async (req, res) => {
   const orderId = req.params.id;
   const { status } = req.body;
-  const order = orders.find((o) => o.id === orderId);
+
+  if (status === 'CANCELLED') {
+    const cancelled = await cancelOrderAndRelease({
+      orderId,
+      reason: 'Quản trị viên / Hệ thống chuyển trạng thái hủy',
+      emitEvent: true,
+      allowCancelConfirmed: true,
+    });
+    return res.json({
+      success: true,
+      message: `Cập nhật trạng thái thành ${status}`,
+      data: cancelled || { id: orderId, status },
+    });
+  }
+
+  const found = await findOrderById(orderId);
+  const order = found?.order || orders.find((o) => o.id === orderId);
   if (order) {
     order.status = status;
     order.updatedAt = new Date().toISOString();
   }
 
   await updateOrderStatusInDb(orderId, status);
-  if (status === 'CANCELLED') {
-    await releaseOrderLocks(order);
-  }
 
   res.json({
     success: true,

@@ -1,6 +1,6 @@
 # ==========================================
 # Dockerfile: Catalog Service (Port 5002)
-# MongoDB catalog_db - Hotels, Restaurants, Destinations
+# MongoDB catalog_db - Tours, Hotels, Flights, Combos, Destinations, Banners
 # ==========================================
 FROM node:20-alpine
 
@@ -23,7 +23,7 @@ ENV PORT=5002
 EXPOSE 5002
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://localhost:5002/health || exit 1
+  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:5002/health || exit 1
 
 CMD ["node", "index.js"]
 

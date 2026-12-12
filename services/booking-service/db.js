@@ -1,6 +1,10 @@
 import pg from 'pg';
 import crypto from 'crypto';
-import { sharedRedis } from '../shared/index.js';
+import { eventBus, EVENT_TYPES, sharedRedis } from '../shared/index.js';
+
+export const DEFAULT_PAYMENT_TIMEOUT_MS = Number(
+  process.env.PAYMENT_TIMEOUT_MS || 15 * 60 * 1000,
+);
 
 const { Pool } = pg;
 
@@ -12,6 +16,10 @@ export const pool = new Pool({
   database: process.env.POSTGRES_DB || 'booking_db',
   connectionTimeoutMillis: 3000,
   idleTimeoutMillis: 10000,
+});
+
+pool.on('error', (err) => {
+  console.warn('[Booking Service] PostgreSQL pool idle connection error:', err.message);
 });
 
 let postgresConnected = false;
@@ -105,6 +113,19 @@ export const resolveUserUuid = (userId, customerEmail) => {
   return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-a${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
 };
 
+/** Tạo danh sách khóa phân tán Redis chuẩn hóa từ danh sách item trong đơn hàng. */
+export function buildLockKeysFromItems(items = []) {
+  if (!Array.isArray(items)) return [];
+  const todayIso = new Date().toISOString().split('T')[0];
+  return items.map((item) => {
+    const checkDate = item?.checkInDate
+      ? String(item.checkInDate).split('T')[0]
+      : todayIso;
+    const itemType = String(item?.itemType || 'ROOM').toUpperCase();
+    return `lock:${itemType.toLowerCase()}:${item?.itemId || 'generic'}:${checkDate}`;
+  });
+}
+
 /** Helper ánh xạ bản ghi PostgreSQL sang cấu trúc thống nhất cho Client. */
 export const mapDbOrderToResponse = (row) => {
   const items = Array.isArray(row.items) ? row.items : [];
@@ -127,6 +148,7 @@ export const mapDbOrderToResponse = (row) => {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     items,
+    lockKeys: buildLockKeysFromItems(items),
     tourTitle: firstItem.itemName || row.notes || 'Dịch vụ du lịch BambooTravel',
     bookingDate: firstItem.checkInDate
       ? String(firstItem.checkInDate).split('T')[0]
@@ -150,13 +172,213 @@ export async function updateOrderStatusInDb(orderId, status) {
 }
 
 export async function releaseOrderLocks(order, reasonLog = '') {
-  if (!order?.lockKeys?.length) return;
-  for (const key of order.lockKeys) {
+  const lockKeys =
+    order?.lockKeys?.length > 0
+      ? order.lockKeys
+      : buildLockKeysFromItems(order?.items || []);
+  if (!lockKeys.length) return;
+  for (const key of lockKeys) {
     await sharedRedis.releaseLock(key, order.id);
     if (reasonLog) {
       console.log(`[Redis Lock Release] Đã giải phóng (${key}) - ${reasonLog}`);
     }
   }
+}
+
+export async function findOrderById(orderId) {
+  if (!orderId) return null;
+
+  if (postgresConnected) {
+    try {
+      const { rows } = await pool.query(
+        `${ORDER_WITH_ITEMS_SELECT} WHERE o.order_code = $1 OR o.id::text = $1 GROUP BY o.id`,
+        [orderId],
+      );
+      if (rows.length > 0) {
+        const mapped = mapDbOrderToResponse(rows[0]);
+        const idx = orders.findIndex((o) => o.id === mapped.id);
+        if (idx >= 0) {
+          const memOrder = orders[idx];
+          const preserveMemStatus =
+            mapped.status === 'PENDING_PAYMENT' &&
+            memOrder.status &&
+            memOrder.status !== 'PENDING_PAYMENT';
+          orders[idx] = {
+            ...memOrder,
+            ...mapped,
+            status: preserveMemStatus ? memOrder.status : mapped.status,
+          };
+        } else {
+          orders.unshift(mapped);
+        }
+        return {
+          source: 'PostgreSQL (booking_db)',
+          order: idx >= 0 ? orders[idx] : mapped,
+        };
+      }
+    } catch (err) {
+      console.warn(
+        '⚠️ Lỗi truy vấn chi tiết đơn hàng từ PostgreSQL:',
+        err.message,
+      );
+    }
+  }
+
+  const memOrder = orders.find((o) => o.id === orderId);
+  if (!memOrder) return null;
+  return { source: 'In-Memory Fallback', order: memOrder };
+}
+
+/**
+ * Hủy đơn, giải phóng Redis Distributed Lock và phát sự kiện ORDER_CANCELLED (idempotent)
+ * để Catalog Service hoàn lại availableSeats / availableRooms.
+ */
+export async function cancelOrderAndRelease({
+  orderId,
+  reason = 'Đơn hàng đã bị hủy',
+  emitEvent = true,
+  allowCancelConfirmed = false,
+} = {}) {
+  if (!orderId) return null;
+
+  const found = await findOrderById(orderId);
+  const order = found?.order || orders.find((o) => o.id === orderId) || null;
+
+  if (!order) {
+    await updateOrderStatusInDb(orderId, 'CANCELLED');
+    if (emitEvent) {
+      eventBus.publish(
+        EVENT_TYPES.ORDER_CANCELLED,
+        { orderId, reason, items: [] },
+        'BookingService',
+      );
+    }
+    return null;
+  }
+
+  const normalizedStatus = String(order.status || '').toUpperCase();
+  if (normalizedStatus === 'CANCELLED') {
+    await releaseOrderLocks(order, reason);
+    return order;
+  }
+  if (
+    !allowCancelConfirmed &&
+    (normalizedStatus === 'CONFIRMED' || normalizedStatus === 'SUCCESS')
+  ) {
+    return order;
+  }
+
+  order.status = 'CANCELLED';
+  order.updatedAt = new Date().toISOString();
+  await updateOrderStatusInDb(order.id, 'CANCELLED');
+  await releaseOrderLocks(order, reason);
+
+  if (emitEvent) {
+    eventBus.publish(
+      EVENT_TYPES.ORDER_CANCELLED,
+      {
+        orderId: order.id,
+        reason,
+        items: order.items || [],
+      },
+      'BookingService',
+    );
+  }
+
+  return order;
+}
+
+/** Quét và tự động hủy các đơn PENDING_PAYMENT quá hạn (mặc định 15 phút) khi user bỏ dở QR PayOS. */
+export async function expireTimedOutOrders(
+  timeoutMs = DEFAULT_PAYMENT_TIMEOUT_MS,
+  targetOrderIds = null,
+) {
+  const cutoffIso = new Date(Date.now() - timeoutMs).toISOString();
+  const expiredCandidates = new Map();
+  const targetSet =
+    Array.isArray(targetOrderIds) && targetOrderIds.length > 0
+      ? new Set(targetOrderIds)
+      : null;
+
+  if (postgresConnected) {
+    try {
+      const { rows } = await pool.query(
+        `SELECT order_code FROM orders WHERE status = 'PENDING_PAYMENT' AND created_at <= $1 LIMIT 50`,
+        [cutoffIso],
+      );
+      for (const r of rows) {
+        if (r.order_code && (!targetSet || targetSet.has(r.order_code))) {
+          expiredCandidates.set(r.order_code, true);
+        }
+      }
+    } catch (err) {
+      console.warn('[Booking Sweeper] Lỗi quét đơn quá hạn PostgreSQL:', err.message);
+    }
+  }
+
+  for (const ord of orders) {
+    if (ord.status !== 'PENDING_PAYMENT') continue;
+    if (targetSet && !targetSet.has(ord.id)) continue;
+    const expiresAtMs = ord.lockExpiresAt
+      ? Date.parse(ord.lockExpiresAt)
+      : Date.parse(ord.createdAt || 0) + timeoutMs;
+    if (Number.isFinite(expiresAtMs) && Date.now() >= expiresAtMs) {
+      expiredCandidates.set(ord.id, true);
+    }
+  }
+
+  if (expiredCandidates.size === 0) return [];
+
+  const paymentUrl = (process.env.PAYMENT_SERVICE_URL || '').replace(/\/+$/, '');
+  const processed = [];
+
+  for (const orderId of expiredCandidates.keys()) {
+    try {
+      if (paymentUrl) {
+        try {
+          const res = await fetch(
+            `${paymentUrl}/payments/payos/verify/${encodeURIComponent(orderId)}`,
+            { signal: AbortSignal.timeout(3000) },
+          );
+          if (res.ok) {
+            const json = await res.json();
+            if (json?.paid) {
+              const found = await findOrderById(orderId);
+              if (found?.order) {
+                found.order.status = 'CONFIRMED';
+                found.order.updatedAt = new Date().toISOString();
+              }
+              await updateOrderStatusInDb(orderId, 'CONFIRMED');
+              eventBus.publish(
+                EVENT_TYPES.ORDER_CONFIRMED,
+                {
+                  orderId,
+                  customerEmail: found?.order?.customerEmail || null,
+                  totalAmount: found?.order?.totalAmount ?? 0,
+                },
+                'BookingService',
+              );
+              processed.push({ orderId, action: 'CONFIRMED' });
+              continue;
+            }
+          }
+        } catch {
+          // Tiếp tục hủy đơn quá hạn nếu Payment Service tạm không phản hồi
+        }
+      }
+
+      await cancelOrderAndRelease({
+        orderId,
+        reason: 'Quá hạn thanh toán (15 phút)',
+        emitEvent: true,
+      });
+      processed.push({ orderId, action: 'CANCELLED_EXPIRED' });
+    } catch (err) {
+      console.warn(`[Booking Sweeper] Lỗi xử lý đơn quá hạn ${orderId}:`, err.message);
+    }
+  }
+
+  return processed;
 }
 
 export const initBookingDb = async () => {

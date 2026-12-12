@@ -6,7 +6,12 @@ import { TourQuickViewModal, DepartureDateStrip } from "../tour";
 const formatPrice = (amount) =>
   new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(amount || 0);
 
-export default function FlashSaleSection({ onSelectTour, serverTours = [], onViewMoreTours }) {
+export default function FlashSaleSection({
+  onSelectTour,
+  serverTours = [],
+  onViewMoreTours,
+  onViewMoreDeals,
+}) {
   const [quickViewTour, setQuickViewTour] = useState(null);
 
   const flashDeals = useMemo(() => {
@@ -57,7 +62,11 @@ export default function FlashSaleSection({ onSelectTour, serverTours = [], onVie
           }
           description="Số chỗ có hạn cho các chuyến sắp khởi hành. Giá đã gồm vận chuyển, lưu trú và hướng dẫn viên."
           actionLabel="Xem thêm ưu đãi"
-          onAction={() => onViewMoreTours && onViewMoreTours()}
+          onAction={() =>
+            onViewMoreDeals
+              ? onViewMoreDeals()
+              : onViewMoreTours && onViewMoreTours()
+          }
         />
 
         <div className="[&_article_h3]:text-cream [&_article_.border-t]:border-cream/15 [&_article_.text-slate-500]:text-cream/60 [&_article_.text-slate-400]:text-cream/40 [&_article_.text-slate-700]:text-cream/85 [&_article_.border-slate-300]:border-cream/30 [&_article_.text-slate-800]:text-cream [&_article_a.rounded-full:hover]:bg-cream">

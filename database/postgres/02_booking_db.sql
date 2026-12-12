@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS orders (
 CREATE TABLE IF NOT EXISTS order_items (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     order_id UUID NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
-    item_type VARCHAR(50) NOT NULL,             -- 'HOTEL', 'RESTAURANT', 'TOUR', 'ITINERARY'
+    item_type VARCHAR(50) NOT NULL,             -- 'HOTEL', 'TOUR', 'FLIGHT', 'COMBO', 'ITINERARY'
     item_id VARCHAR(100) NOT NULL,              -- Mã ID dịch vụ bên Catalog/Itinerary Service
     item_name VARCHAR(255) NOT NULL,
     unit_price NUMERIC(15, 2) NOT NULL,

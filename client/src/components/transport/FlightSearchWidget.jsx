@@ -9,6 +9,7 @@ import {
   User,
   Users,
   X,
+  XCircle,
 } from "lucide-react";
 
 const DEFAULT_AIRPORTS = [
@@ -111,18 +112,22 @@ export default function FlightSearchWidget({
     initialValues.tripType || "roundtrip",
   ); // 'roundtrip' | 'oneway'
 
-  // Locations
-  const [origin, setOrigin] = useState(initialValues.origin || "TP HCM (SGN)");
+  // Locations (không tự điền sẵn - hiển thị placeholder tới khi người dùng chọn)
+  const [origin, setOrigin] = useState(initialValues.origin || "");
   const [destination, setDestination] = useState(
-    initialValues.destination || "Hà Nội (HAN)",
+    initialValues.destination || "",
   );
 
-  // Dates
+  // Dates (không tự điền sẵn)
   const [departDate, setDepartDate] = useState(
-    initialValues.departDate || getOffsetIsoDate(7),
+    initialValues.departDate && initialValues.departDate >= todayIso
+      ? initialValues.departDate
+      : "",
   );
   const [returnDate, setReturnDate] = useState(
-    initialValues.returnDate || getOffsetIsoDate(9),
+    initialValues.returnDate && initialValues.returnDate >= todayIso
+      ? initialValues.returnDate
+      : "",
   );
 
   // Passengers
@@ -135,6 +140,42 @@ export default function FlightSearchWidget({
   );
   const [showPassengerPicker, setShowPassengerPicker] = useState(false);
   const passengerPickerRef = useRef(null);
+
+  const initAdults = initialValues.passengers?.adults;
+  const initChildren = initialValues.passengers?.children;
+  const initInfants = initialValues.passengers?.infants;
+
+  // Đồng bộ khi initialValues thay đổi từ URL
+  useEffect(() => {
+    setTripType(initialValues.tripType || "roundtrip");
+    setOrigin(initialValues.origin || "");
+    setDestination(initialValues.destination || "");
+    setDepartDate(
+      initialValues.departDate && initialValues.departDate >= todayIso
+        ? initialValues.departDate
+        : "",
+    );
+    setReturnDate(
+      initialValues.returnDate && initialValues.returnDate >= todayIso
+        ? initialValues.returnDate
+        : "",
+    );
+    setPassengers({
+      adults: initAdults ?? 2,
+      children: initChildren ?? 0,
+      infants: initInfants ?? 0,
+    });
+  }, [
+    initialValues.tripType,
+    initialValues.origin,
+    initialValues.destination,
+    initialValues.departDate,
+    initialValues.returnDate,
+    initAdults,
+    initChildren,
+    initInfants,
+    todayIso,
+  ]);
 
   // Airport suggestions list (tải từ Catalog Service Backend)
   const [airports, setAirports] = useState(DEFAULT_AIRPORTS);
@@ -198,14 +239,23 @@ export default function FlightSearchWidget({
     setSearchError("");
   };
 
+  const formatShortDate = (isoStr, fallbackText = "Chọn ngày...") => {
+    if (!isoStr) return fallbackText;
+    const parts = isoStr.split("-");
+    if (parts.length === 3) {
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+    return isoStr;
+  };
+
   // Submit search
   const handleSearchSubmit = (e) => {
     if (e) e.preventDefault();
-    if (!origin.trim() || !destination.trim()) {
-      setSearchError("Vui lòng chọn đầy đủ điểm đi và điểm đến.");
-      return;
-    }
-    if (normalizeText(origin) === normalizeText(destination)) {
+    if (
+      origin.trim() &&
+      destination.trim() &&
+      normalizeText(origin) === normalizeText(destination)
+    ) {
       setSearchError("Điểm đi và điểm đến không được trùng nhau.");
       return;
     }
@@ -213,10 +263,10 @@ export default function FlightSearchWidget({
     if (onSearch) {
       onSearch({
         tripType,
-        origin,
-        destination,
+        origin: origin.trim(),
+        destination: destination.trim(),
         departDate,
-        returnDate,
+        returnDate: tripType === "roundtrip" ? returnDate : "",
         passengers,
       });
     }
@@ -413,15 +463,23 @@ export default function FlightSearchWidget({
                     setSearchError("");
                   }}
                   onFocus={() => setShowOriginSuggestions(true)}
-                  className="w-full bg-transparent p-0 text-sm font-bold text-brand-primary border-none focus:ring-0 truncate"
-                  placeholder="Chọn điểm đi"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      setShowOriginSuggestions(false);
+                      handleSearchSubmit(e);
+                    } else if (e.key === "Escape") {
+                      setShowOriginSuggestions(false);
+                    }
+                  }}
+                  className="w-full bg-transparent p-0 text-sm font-bold text-brand-primary border-none outline-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 truncate placeholder:font-normal placeholder:text-slate-400"
+                  placeholder="Chọn điểm đi..."
                 />
               </div>
               {origin && (
                 <button
                   type="button"
                   onClick={() => setOrigin("")}
-                  className="w-4 h-4 rounded-full border border-slate-300 text-slate-400 hover:text-slate-600 flex items-center justify-center"
+                  className="w-4 h-4 rounded-full border border-slate-300 text-slate-400 hover:text-slate-600 flex items-center justify-center focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
                   aria-label="Xóa điểm đi"
                 >
                   <X className="w-2.5 h-2.5" />
@@ -487,15 +545,23 @@ export default function FlightSearchWidget({
                     setSearchError("");
                   }}
                   onFocus={() => setShowDestSuggestions(true)}
-                  className="w-full bg-transparent p-0 text-sm font-bold text-brand-primary border-none focus:ring-0 truncate"
-                  placeholder="Chọn điểm đến"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      setShowDestSuggestions(false);
+                      handleSearchSubmit(e);
+                    } else if (e.key === "Escape") {
+                      setShowDestSuggestions(false);
+                    }
+                  }}
+                  className="w-full bg-transparent p-0 text-sm font-bold text-brand-primary border-none outline-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 truncate placeholder:font-normal placeholder:text-slate-400"
+                  placeholder="Chọn điểm đến..."
                 />
               </div>
               {destination && (
                 <button
                   type="button"
                   onClick={() => setDestination("")}
-                  className="w-4 h-4 rounded-full border border-slate-300 text-slate-400 hover:text-slate-600 flex items-center justify-center"
+                  className="w-4 h-4 rounded-full border border-slate-300 text-slate-400 hover:text-slate-600 flex items-center justify-center focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
                   aria-label="Xóa điểm đến"
                 >
                   <X className="w-2.5 h-2.5" />
@@ -544,10 +610,21 @@ export default function FlightSearchWidget({
             </div>
 
             {/* Ngày đi */}
-            <div className="flex-1">
-              <span className="block text-[11px] text-slate-500 font-medium">
-                Ngày đi
-              </span>
+            <div className="relative flex-1 flex items-center gap-1.5 min-w-0">
+              <div className="flex-1 min-w-0">
+                <span className="block text-[11px] text-slate-500 font-medium">
+                  Ngày đi
+                </span>
+                <span
+                  className={`block text-sm truncate ${
+                    departDate
+                      ? "font-bold text-brand-primary"
+                      : "font-normal text-slate-400"
+                  }`}
+                >
+                  {formatShortDate(departDate, "Chọn ngày đi...")}
+                </span>
+              </div>
               <input
                 type="date"
                 min={todayIso}
@@ -559,8 +636,30 @@ export default function FlightSearchWidget({
                     setReturnDate(nextDepart);
                   }
                 }}
-                className="w-full bg-transparent p-0 text-sm font-bold text-brand-primary border-none focus:ring-0 cursor-pointer"
+                onClick={(e) => {
+                  setShowOriginSuggestions(false);
+                  setShowDestSuggestions(false);
+                  setShowPassengerPicker(false);
+                  try {
+                    e.currentTarget.showPicker?.();
+                  } catch {}
+                }}
+                aria-label="Chọn ngày đi"
+                className="absolute inset-0 z-10 opacity-0 cursor-pointer w-full h-full"
               />
+              {departDate && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setDepartDate("");
+                  }}
+                  className="relative z-20 text-slate-400 hover:text-slate-600 focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 shrink-0"
+                  title="Xóa ngày đi"
+                >
+                  <XCircle className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
 
             {/* Vertical Separator */}
@@ -568,19 +667,53 @@ export default function FlightSearchWidget({
 
             {/* Ngày về */}
             <div
-              className={`flex-1 ${tripType === "oneway" ? "opacity-40 pointer-events-none" : ""}`}
+              className={`relative flex-1 flex items-center gap-1.5 min-w-0 ${tripType === "oneway" ? "opacity-40 pointer-events-none" : ""}`}
             >
-              <span className="block text-[11px] text-slate-500 font-medium">
-                Ngày về
-              </span>
+              <div className="flex-1 min-w-0">
+                <span className="block text-[11px] text-slate-500 font-medium">
+                  Ngày về
+                </span>
+                <span
+                  className={`block text-sm truncate ${
+                    returnDate
+                      ? "font-bold text-brand-primary"
+                      : "font-normal text-slate-400"
+                  }`}
+                >
+                  {formatShortDate(returnDate, "Chọn ngày về...")}
+                </span>
+              </div>
               <input
                 type="date"
                 min={departDate || todayIso}
                 value={returnDate}
                 onChange={(e) => setReturnDate(e.target.value)}
+                onClick={(e) => {
+                  if (tripType === "oneway") return;
+                  setShowOriginSuggestions(false);
+                  setShowDestSuggestions(false);
+                  setShowPassengerPicker(false);
+                  try {
+                    e.currentTarget.showPicker?.();
+                  } catch {}
+                }}
                 disabled={tripType === "oneway"}
-                className="w-full bg-transparent p-0 text-sm font-bold text-brand-primary border-none focus:ring-0 cursor-pointer"
+                aria-label="Chọn ngày về"
+                className="absolute inset-0 z-10 opacity-0 cursor-pointer w-full h-full"
               />
+              {returnDate && tripType !== "oneway" && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setReturnDate("");
+                  }}
+                  className="relative z-20 text-slate-400 hover:text-slate-600 focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 shrink-0"
+                  title="Xóa ngày về"
+                >
+                  <XCircle className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
 

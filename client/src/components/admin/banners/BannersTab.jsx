@@ -12,10 +12,19 @@ import {
 export default function BannersTab({
   banners,
   setBanners,
+  tours = [],
   askConfirm,
   hasConfirmOpen,
   showBannerToast,
 }) {
+  const findLinkedTour = (banner) => {
+    const tid = banner.tourId ?? banner.tour?.id;
+    return (
+      tours.find((t) => String(t.id) === String(tid)) ||
+      banner.tour ||
+      null
+    );
+  };
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingBannerId, setEditingBannerId] = useState(null);
   const [initialFormBanner, setInitialFormBanner] = useState(null);
@@ -225,36 +234,43 @@ export default function BannersTab({
               </div>
 
               {/* Tour Link Info */}
-              <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 text-xs text-slate-600">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <span className="text-xs text-slate-400 uppercase font-bold block mb-0.5">
-                      Trang Giới Thiệu Tour Liên Kết:
-                    </span>
-                    <p className="font-bold text-slate-900 line-clamp-1">
-                      {banner.tour?.title || banner.title}
-                    </p>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Mã:{" "}
-                      <strong className="font-mono text-blue-600">
-                        {banner.tour?.code || "NDSGN846"}
-                      </strong>{" "}
-                      • Thời lượng: {banner.tour?.duration || "4N3Đ"} • Khởi
-                      hành: {banner.tour?.departure || "Hà Nội"}
-                    </p>
-                  </div>
+              {(() => {
+                const linkedTour = findLinkedTour(banner);
+                return (
+                  <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 text-xs text-slate-600">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="text-xs text-slate-400 uppercase font-bold block mb-0.5">
+                          Tour Liên Kết Trong Catalog:
+                        </span>
+                        <p className="font-bold text-slate-900 line-clamp-1">
+                          {linkedTour?.title || banner.title}
+                        </p>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          Mã:{" "}
+                          <strong className="font-mono text-blue-600">
+                            {linkedTour?.code || `#${banner.tourId || banner.id}`}
+                          </strong>{" "}
+                          • Thời lượng: {linkedTour?.duration || "—"} • Khởi
+                          hành: {linkedTour?.departure || "—"}
+                        </p>
+                      </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setPreviewTour(banner.tour || banner)}
-                    className="p-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 transition cursor-pointer flex-shrink-0"
-                    title="Xem trang giới thiệu tour như khách hàng thấy"
-                    aria-label="Xem trước trang giới thiệu tour"
-                  >
-                    <Eye className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
+                      {linkedTour && (
+                        <button
+                          type="button"
+                          onClick={() => setPreviewTour(linkedTour)}
+                          className="p-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 transition cursor-pointer flex-shrink-0"
+                          title="Xem trang giới thiệu tour như khách hàng thấy"
+                          aria-label="Xem trước trang giới thiệu tour"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Action Buttons */}
               <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
@@ -318,6 +334,7 @@ export default function BannersTab({
         isOpen={isFormOpen}
         initialBanner={initialFormBanner}
         editingBannerId={editingBannerId}
+        tours={tours}
         hasBlockingOverlay={Boolean(hasConfirmOpen || previewTour)}
         askConfirm={askConfirm}
         onClose={() => setIsFormOpen(false)}

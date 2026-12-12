@@ -42,6 +42,56 @@ async function seedMongoCollections() {
       { isFlashSale: { $exists: false } },
       { $set: { isFlashSale: false } },
     );
+
+    // Loại bỏ hoàn toàn combo đường bộ (Xe) & đồng bộ 1 lần liên kết Hotel + Flight cho Combo vé máy bay
+    const combosColl = mongoDb.collection('combos');
+    await combosColl.deleteMany({
+      $or: [
+        { vehicle: 'Xe' },
+        { comboType: { $regex: /^xe\s*\+/i } },
+        { id: { $in: [403, 406, 407, 408] } },
+      ],
+    });
+    const unlinkedSeedComboCount = await combosColl.countDocuments({
+      id: { $in: stores.combos.map((c) => c.id) },
+      hotelId: { $exists: false },
+    });
+    if (unlinkedSeedComboCount > 0) {
+      const hotelsColl = mongoDb.collection('hotels');
+      const requiredHotelIds = new Set(
+        stores.combos.map((c) => c.hotelId).filter(Boolean),
+      );
+      for (const h of stores.hotels) {
+        if (requiredHotelIds.has(h.id)) {
+          await hotelsColl.updateOne(
+            { id: h.id },
+            { $setOnInsert: { ...h } },
+            { upsert: true },
+          );
+        }
+      }
+      for (const item of stores.combos) {
+        await combosColl.updateOne(
+          { id: item.id, hotelId: { $exists: false } },
+          {
+            $set: {
+              hotelId: item.hotelId || null,
+              roomId: item.roomId || null,
+              hotel: item.hotel,
+              roomType: item.roomType,
+              nights: item.nights,
+              guestsPerRoom: item.guestsPerRoom || 2,
+              originAirport: item.originAirport || null,
+              destinationAirport: item.destinationAirport || null,
+              airlineCode: item.airlineCode || null,
+              airline: item.airline || null,
+              comboDiscountPercent: item.comboDiscountPercent ?? item.discountPercent ?? 20,
+              extraAddonPrice: item.extraAddonPrice || 0,
+            },
+          },
+        );
+      }
+    }
     console.log(
       `[Catalog Service] Đã đồng bộ đầy đủ dữ liệu CSDL MongoDB (Hotels: ${stores.hotels.length}, Destinations: ${stores.destinations.length}, Tours: ${stores.tours.length}, Combos: ${stores.combos.length}, Banners: ${stores.banners.length}, Flights: ${stores.flights.length})!`,
     );

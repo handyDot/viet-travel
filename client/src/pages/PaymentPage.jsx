@@ -1,12 +1,15 @@
 import React, { useEffect, useState, useRef, useCallback } from "react";
-import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useLocation,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import QRCode from "qrcode";
 import {
   QrCode,
   CheckCircle2,
   AlertCircle,
-  Copy,
-  Check,
   ShieldCheck,
   XCircle,
   Calendar,
@@ -15,25 +18,11 @@ import {
   RefreshCw,
   Loader2,
 } from "lucide-react";
-import { CheckoutSteps, DetailPageShell, formatPriceVND } from "../components/layout";
-
-const BIN_TO_BANK_NAME = {
-  "970422": "Ngân hàng Quân Đội (MB Bank)",
-  "970415": "Ngân hàng Công Thương (VietinBank)",
-  "970436": "Ngân hàng Ngoại Thương (Vietcombank)",
-  "970418": "Ngân hàng Đầu Tư & Phát Triển (BIDV)",
-  "970407": "Ngân hàng Kỹ Thương (Techcombank)",
-  "970405": "Ngân hàng Nông Nghiệp (Agribank)",
-  "970432": "Ngân hàng Việt Nam Thịnh Vượng (VPBank)",
-  "970416": "Ngân hàng Á Châu (ACB)",
-  "970423": "Ngân hàng Tiên Phong (TPBank)",
-  "970403": "Ngân hàng Sài Gòn Thương Tín (Sacombank)",
-  "970441": "Ngân hàng Quốc Tế (VIB)",
-  "970448": "Ngân hàng Phương Đông (OCB)",
-  "970437": "Ngân hàng Phát Triển TP.HCM (HDBank)",
-  "970426": "Ngân hàng Hàng Hải (MSB)",
-  "970443": "Ngân hàng Sài Gòn - Hà Nội (SHB)",
-};
+import {
+  CheckoutSteps,
+  DetailPageShell,
+  formatPriceVND,
+} from "../components/layout";
 
 export default function PaymentPage({ onPaymentDone }) {
   const { orderId } = useParams();
@@ -47,7 +36,6 @@ export default function PaymentPage({ onPaymentDone }) {
   const [loadingOrder, setLoadingOrder] = useState(!stateOrder);
   const [loadingPayos, setLoadingPayos] = useState(false);
   const [verifyingPayos, setVerifyingPayos] = useState(false);
-  const [copiedField, setCopiedField] = useState("");
   const [error, setError] = useState("");
   const [infoNotice, setInfoNotice] = useState("");
 
@@ -57,7 +45,10 @@ export default function PaymentPage({ onPaymentDone }) {
     (confirmedOrderId) => {
       if (paidNotifiedRef.current) return;
       paidNotifiedRef.current = true;
-      setOrder((prev) => ({ ...(prev || { id: confirmedOrderId }), status: "CONFIRMED" }));
+      setOrder((prev) => ({
+        ...(prev || { id: confirmedOrderId }),
+        status: "CONFIRMED",
+      }));
       setInfoNotice("");
       if (onPaymentDone) onPaymentDone(confirmedOrderId);
     },
@@ -207,7 +198,9 @@ export default function PaymentPage({ onPaymentDone }) {
           const data = await res.json();
           if (!res.ok || !data.success) {
             if (!silent) {
-              throw new Error(data.message || "Không thể kiểm tra trạng thái PayOS");
+              throw new Error(
+                data.message || "Không thể kiểm tra trạng thái PayOS",
+              );
             }
             return;
           }
@@ -220,7 +213,10 @@ export default function PaymentPage({ onPaymentDone }) {
             data.payosStatus === "CANCELLED" ||
             data.payosStatus === "EXPIRED"
           ) {
-            setOrder((prev) => ({ ...(prev || { id: orderId }), status: "CANCELLED" }));
+            setOrder((prev) => ({
+              ...(prev || { id: orderId }),
+              status: "CANCELLED",
+            }));
             return;
           }
         }
@@ -236,7 +232,13 @@ export default function PaymentPage({ onPaymentDone }) {
         if (!silent) setVerifyingPayos(false);
       }
     },
-    [orderId, payosData?.orderCode, payosData?.payosConfigured, searchParams, notifyPaymentSuccess],
+    [
+      orderId,
+      payosData?.orderCode,
+      payosData?.payosConfigured,
+      searchParams,
+      notifyPaymentSuccess,
+    ],
   );
 
   // Tự động kiểm tra khi PayOS redirect về (nếu user có mở checkoutUrl)
@@ -286,43 +288,20 @@ export default function PaymentPage({ onPaymentDone }) {
     };
   }, [orderId, orderStatus, checkPayosStatus]);
 
-  const copyToClipboard = (text, fieldKey) => {
-    if (!text) return;
-    navigator.clipboard.writeText(String(text));
-    setCopiedField(fieldKey);
-    setTimeout(() => setCopiedField(""), 2000);
-  };
-
   const displayAmount = Number(
     payosData?.amount ?? order?.totalAmount ?? order?.totalPrice ?? 0,
   );
-  const bankDisplayName =
-    BIN_TO_BANK_NAME[String(payosData?.bin || "")] ||
-    (payosData?.bin ? `Ngân hàng (BIN ${payosData.bin})` : "Ngân hàng thụ hưởng PayOS");
   const isConfirmed = order?.status === "CONFIRMED";
   const isCancelled = order?.status === "CANCELLED";
 
-  const serviceName = order?.tourTitle || order?.items?.[0]?.itemName || "Dịch vụ BambooTravel";
+  const serviceName =
+    order?.tourTitle || order?.items?.[0]?.itemName || "Dịch vụ BambooTravel";
   const bookingDateText = (() => {
-    const m = String(order?.bookingDate || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const m = String(order?.bookingDate || "").match(
+      /^(\d{4})-(\d{2})-(\d{2})/,
+    );
     return m ? `${m[3]}/${m[2]}/${m[1]}` : order?.bookingDate;
   })();
-
-  const CopyValue = ({ value, field, mono = true }) => (
-    <button
-      type="button"
-      onClick={() => copyToClipboard(value, field)}
-      className="group inline-flex max-w-full items-center gap-2 rounded-lg px-2 py-1 text-right transition-colors hover:bg-bamboo-50"
-      aria-label={`Sao chép ${value}`}
-    >
-      <span className={`truncate ${mono ? "font-mono" : ""} font-medium text-slate-900`}>{value}</span>
-      {copiedField === field ? (
-        <Check className="h-3.5 w-3.5 shrink-0 text-bamboo-700" />
-      ) : (
-        <Copy className="h-3.5 w-3.5 shrink-0 text-slate-400 group-hover:text-bamboo-700" />
-      )}
-    </button>
-  );
 
   return (
     <DetailPageShell
@@ -342,17 +321,20 @@ export default function PaymentPage({ onPaymentDone }) {
               </span>
               <p className="eyebrow mb-3">Thanh toán thành công</p>
               <h1 className="font-display text-4xl leading-tight text-slate-900 sm:text-5xl">
-                Chúc bạn một <em className="italic text-bamboo-700">hành trình đẹp</em>
+                Chúc bạn một{" "}
+                <em className="italic text-bamboo-700">hành trình đẹp</em>
               </h1>
               <p className="mt-4 text-sm text-slate-500">
-                Đơn <span className="font-mono text-slate-900">{order.id}</span> đã được xác nhận. Vé điện tử sẽ được gửi
-                qua email của bạn.
+                Đơn <span className="font-mono text-slate-900">{order.id}</span>{" "}
+                đã được xác nhận. Vé điện tử sẽ được gửi qua email của bạn.
               </p>
 
               <dl className="mx-auto mt-8 max-w-md divide-y divide-slate-200 rounded-3xl border border-slate-200 bg-white px-6 text-left text-sm">
                 <div className="flex justify-between gap-4 py-3.5">
                   <dt className="text-slate-500">Dịch vụ</dt>
-                  <dd className="text-right font-medium text-slate-900">{serviceName}</dd>
+                  <dd className="text-right font-medium text-slate-900">
+                    {serviceName}
+                  </dd>
                 </div>
                 <div className="flex justify-between gap-4 py-3.5">
                   <dt className="text-slate-500">Khách hàng</dt>
@@ -360,7 +342,9 @@ export default function PaymentPage({ onPaymentDone }) {
                 </div>
                 <div className="flex items-baseline justify-between gap-4 py-3.5">
                   <dt className="text-slate-500">Đã thanh toán</dt>
-                  <dd className="font-display text-2xl text-slate-900">{formatPriceVND(displayAmount)}</dd>
+                  <dd className="font-display text-2xl text-slate-900">
+                    {formatPriceVND(displayAmount)}
+                  </dd>
                 </div>
               </dl>
 
@@ -379,9 +363,12 @@ export default function PaymentPage({ onPaymentDone }) {
               <span className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-500">
                 <XCircle className="h-7 w-7" />
               </span>
-              <h1 className="font-display text-3xl text-slate-900">Đơn đã bị huỷ</h1>
+              <h1 className="font-display text-3xl text-slate-900">
+                Đơn đã bị huỷ
+              </h1>
               <p className="mt-3 text-sm text-slate-500">
-                Đơn <span className="font-mono text-slate-900">{order.id}</span> không còn hiệu lực thanh toán.
+                Đơn <span className="font-mono text-slate-900">{order.id}</span>{" "}
+                không còn hiệu lực thanh toán.
               </p>
               <Link to="/" className="btn-primary mt-7">
                 Về trang chủ
@@ -393,7 +380,8 @@ export default function PaymentPage({ onPaymentDone }) {
                 <div>
                   <p className="eyebrow mb-3">Bước 2 · Thanh toán</p>
                   <h1 className="font-display text-4xl leading-[1.05] text-slate-900 sm:text-5xl">
-                    Quét mã <em className="italic text-bamboo-700">để thanh toán</em>
+                    Quét mã{" "}
+                    <em className="italic text-bamboo-700">để thanh toán</em>
                   </h1>
                 </div>
                 <CheckoutSteps current={2} />
@@ -403,13 +391,19 @@ export default function PaymentPage({ onPaymentDone }) {
                 {/* Cột trái: QR */}
                 <section className="space-y-6 lg:col-span-7">
                   {error && (
-                    <div className="flex items-center gap-3 rounded-2xl border border-terracotta-200 bg-terracotta-50 p-4 text-sm text-terracotta-800" role="alert">
+                    <div
+                      className="flex items-center gap-3 rounded-2xl border border-terracotta-200 bg-terracotta-50 p-4 text-sm text-terracotta-800"
+                      role="alert"
+                    >
                       <AlertCircle className="h-4 w-4 shrink-0" />
                       <span>{error}</span>
                     </div>
                   )}
                   {infoNotice && (
-                    <div className="flex items-center gap-3 rounded-2xl border border-slate-300 bg-white p-4 text-sm text-slate-700" role="status">
+                    <div
+                      className="flex items-center gap-3 rounded-2xl border border-slate-300 bg-white p-4 text-sm text-slate-700"
+                      role="status"
+                    >
                       <ShieldCheck className="h-4 w-4 shrink-0 text-bamboo-700" />
                       <span>{infoNotice}</span>
                     </div>
@@ -424,7 +418,11 @@ export default function PaymentPage({ onPaymentDone }) {
                             Đang tạo mã QR…
                           </div>
                         ) : qrImageUrl ? (
-                          <img src={qrImageUrl} alt="Mã QR thanh toán" className="h-56 w-56 rounded-xl object-contain" />
+                          <img
+                            src={qrImageUrl}
+                            alt="Mã QR thanh toán"
+                            className="h-56 w-56 rounded-xl object-contain"
+                          />
                         ) : (
                           <div className="flex h-56 w-56 flex-col items-center justify-center rounded-xl bg-cream p-4 text-center text-xs text-slate-500">
                             <QrCode className="mb-2 h-10 w-10 text-slate-300" />
@@ -440,63 +438,14 @@ export default function PaymentPage({ onPaymentDone }) {
                           "Kiểm tra số tiền, nội dung rồi xác nhận chuyển khoản.",
                         ].map((text, i) => (
                           <li key={text} className="flex gap-3">
-                            <span className="font-display text-lg leading-6 text-terracotta-600">0{i + 1}</span>
+                            <span className="font-display text-lg leading-6 text-terracotta-600">
+                              0{i + 1}
+                            </span>
                             <span className="leading-6">{text}</span>
                           </li>
                         ))}
-                        <li className="flex items-center gap-2 border-t border-slate-200 pt-4 text-xs text-slate-500">
-                          {payosData?.payosConfigured ? (
-                            <>
-                              <span className="relative flex h-2 w-2">
-                                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-bamboo-500 opacity-60 motion-reduce:hidden" />
-                                <span className="relative inline-flex h-2 w-2 rounded-full bg-bamboo-600" />
-                              </span>
-                              Đang chờ giao dịch — trang sẽ tự cập nhật khi nhận được tiền.
-                            </>
-                          ) : (
-                            <>
-                              <ShieldCheck className="h-3.5 w-3.5 text-bamboo-700" />
-                              Hệ thống xác nhận tự động sau khi chuyển khoản.
-                            </>
-                          )}
-                        </li>
                       </ol>
                     </div>
-
-                    {payosData && (
-                      <dl className="divide-y divide-slate-200 border-t border-slate-200 bg-cream/50 px-6 text-sm sm:px-8">
-                        <div className="flex items-center justify-between gap-4 py-3">
-                          <dt className="text-slate-500">Ngân hàng</dt>
-                          <dd className="text-right font-medium text-slate-900">{bankDisplayName}</dd>
-                        </div>
-                        {payosData.accountName && (
-                          <div className="flex items-center justify-between gap-4 py-3">
-                            <dt className="text-slate-500">Chủ tài khoản</dt>
-                            <dd className="text-right font-medium text-slate-900">{payosData.accountName}</dd>
-                          </div>
-                        )}
-                        {payosData.accountNumber && (
-                          <div className="flex items-center justify-between gap-4 py-2">
-                            <dt className="text-slate-500">Số tài khoản</dt>
-                            <dd className="min-w-0">
-                              <CopyValue value={payosData.accountNumber} field="account" />
-                            </dd>
-                          </div>
-                        )}
-                        <div className="flex items-center justify-between gap-4 py-3">
-                          <dt className="text-slate-500">Số tiền</dt>
-                          <dd className="font-display text-xl text-slate-900">{formatPriceVND(displayAmount)}</dd>
-                        </div>
-                        {payosData.description && (
-                          <div className="flex items-center justify-between gap-4 py-2">
-                            <dt className="text-slate-500">Nội dung</dt>
-                            <dd className="min-w-0">
-                              <CopyValue value={payosData.description} field="memo" />
-                            </dd>
-                          </div>
-                        )}
-                      </dl>
-                    )}
                   </div>
 
                   <button
@@ -505,8 +454,12 @@ export default function PaymentPage({ onPaymentDone }) {
                     onClick={() => checkPayosStatus({ silent: false })}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-slate-300 bg-white py-3 text-sm font-medium text-slate-800 transition-colors hover:border-bamboo-700 hover:text-bamboo-800 disabled:opacity-60"
                   >
-                    <RefreshCw className={`h-4 w-4 ${verifyingPayos ? "animate-spin" : ""}`} />
-                    {verifyingPayos ? "Đang kiểm tra…" : "Tôi đã chuyển khoản — kiểm tra ngay"}
+                    <RefreshCw
+                      className={`h-4 w-4 ${verifyingPayos ? "animate-spin" : ""}`}
+                    />
+                    {verifyingPayos
+                      ? "Đang kiểm tra…"
+                      : "Tôi đã chuyển khoản — kiểm tra ngay"}
                   </button>
                 </section>
 
@@ -519,8 +472,12 @@ export default function PaymentPage({ onPaymentDone }) {
                         Chờ thanh toán
                       </span>
                     </div>
-                    <h2 className="mt-2 font-display text-xl leading-snug text-slate-900">{serviceName}</h2>
-                    <p className="mt-1 font-mono text-xs text-slate-500">{order.id}</p>
+                    <h2 className="mt-2 font-display text-xl leading-snug text-slate-900">
+                      {serviceName}
+                    </h2>
+                    <p className="mt-1 font-mono text-xs text-slate-500">
+                      {order.id}
+                    </p>
 
                     <dl className="mt-6 space-y-3 border-t border-slate-200 pt-5 text-sm">
                       {order.customerName && (
@@ -529,7 +486,9 @@ export default function PaymentPage({ onPaymentDone }) {
                             <User className="h-4 w-4" />
                             Khách hàng
                           </dt>
-                          <dd className="text-right text-slate-900">{order.customerName}</dd>
+                          <dd className="text-right text-slate-900">
+                            {order.customerName}
+                          </dd>
                         </div>
                       )}
                       {order.bookingDate && (
@@ -548,15 +507,14 @@ export default function PaymentPage({ onPaymentDone }) {
                         </div>
                       )}
                       <div className="flex items-baseline justify-between gap-3 border-t border-slate-200 pt-4">
-                        <dt className="font-medium text-slate-900">Tổng thanh toán</dt>
-                        <dd className="font-display text-3xl text-slate-900">{formatPriceVND(displayAmount)}</dd>
+                        <dt className="font-medium text-slate-900">
+                          Tổng thanh toán
+                        </dt>
+                        <dd className="font-display text-3xl text-slate-900">
+                          {formatPriceVND(displayAmount)}
+                        </dd>
                       </div>
                     </dl>
-
-                    <p className="mt-5 flex items-start gap-2 text-xs leading-relaxed text-slate-500">
-                      <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-bamboo-700" />
-                      Thanh toán qua cổng PayOS. Chúng tôi không lưu thông tin tài khoản ngân hàng của bạn.
-                    </p>
                   </div>
                 </aside>
               </div>

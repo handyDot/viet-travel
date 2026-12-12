@@ -5,65 +5,63 @@ import {
   Check,
   ChevronDown,
   MapPin,
-  MapPinned,
   Search,
   XCircle,
 } from "lucide-react";
 
-// Danh sách các điểm khởi hành phổ biến tại Việt Nam
-const POPULAR_DEPARTURES = [
-  { id: "all", name: "Tất cả", desc: "Khởi hành từ mọi miền đất nước" },
-  { id: "sgn", name: "TP. Hồ Chí Minh", desc: "Sân bay Tân Sơn Nhất / Trung tâm TP" },
-  { id: "han", name: "Hà Nội", desc: "Sân bay Nội Bài / Phố Cổ" },
-  { id: "dad", name: "Đà Nẵng", desc: "Sân bay Đà Nẵng / Trung tâm TP" },
-  { id: "vca", name: "Cần Thơ", desc: "Thủ phủ Miền Tây sông nước" },
-  { id: "vii", name: "Vinh", desc: "Sân bay Vinh / Nghệ An" },
-  { id: "hph", name: "Hải Phòng", desc: "Thành phố Hoa Phượng Đỏ" },
-  { id: "cxr", name: "Nha Trang", desc: "Thành phố biển Khánh Hòa" }
-];
+import {
+  fetchTourOptionsWithFallback,
+  matchesTourDestination,
+  normalizeViText,
+} from "./tourSearchUtils";
 
-function normalizeViText(str = "") {
-  return String(str)
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "D")
-    .toLowerCase()
-    .trim();
-}
+const ALL_DEPARTURE_OPTION = {
+  id: "all",
+  name: "Tất cả",
+};
+
+const DEFAULT_DEST_THUMB =
+  "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=400&q=80";
 
 export default function TourSearchWidget({
   initialValues = {},
   onSearch,
   standaloneHero = false,
 }) {
-  // Điểm khởi hành (mặc định "Tất cả")
+  // Điểm khởi hành (mặc định "Tất cả" - hiển thị dạng placeholder cho tới khi chọn)
   const [departure, setDeparture] = useState(
-    initialValues.departure || "Tất cả"
+    initialValues.departure || "Tất cả",
   );
   const [showDepDropdown, setShowDepDropdown] = useState(false);
 
-  // Điểm đến lấy động từ Catalog Service (hỗ trợ gõ trực tiếp hoặc chọn gợi ý)
+  // Điểm đến lấy động từ Catalog Service (gõ trực tiếp ngay tại ô Điểm đến hoặc chọn gợi ý)
   const initialDest =
-    initialValues.destination === "Tất cả" ? "" : initialValues.destination || "";
+    initialValues.destination === "Tất cả"
+      ? ""
+      : initialValues.destination || "";
   const [destination, setDestination] = useState(initialDest);
   const [showDestDropdown, setShowDestDropdown] = useState(false);
-  const [destSearchInput, setDestSearchInput] = useState(initialDest);
+  const [isDestFiltering, setIsDestFiltering] = useState(false);
   const [dbDestinations, setDbDestinations] = useState([]);
+  const [dbTours, setDbTours] = useState([]);
+  const [dbDepartures, setDbDepartures] = useState([ALL_DEPARTURE_OPTION]);
 
   // Ngày đi: để trống = "Tất cả ngày" để không làm mất tour khi chưa chọn ngày cụ thể
   const [departDate, setDepartDate] = useState(initialValues.departDate || "");
 
   const depRef = useRef(null);
   const destRef = useRef(null);
+  const destInputRef = useRef(null);
   const dateInputRef = useRef(null);
 
   useEffect(() => {
     const nextDest =
-      initialValues.destination === "Tất cả" ? "" : initialValues.destination || "";
+      initialValues.destination === "Tất cả"
+        ? ""
+        : initialValues.destination || "";
     setDeparture(initialValues.departure || "Tất cả");
     setDestination(nextDest);
-    setDestSearchInput(nextDest);
+    setIsDestFiltering(false);
     setDepartDate(initialValues.departDate || "");
   }, [
     initialValues.departure,
@@ -73,16 +71,29 @@ export default function TourSearchWidget({
 
   useEffect(() => {
     let isMounted = true;
-    fetch("/api/v1/catalog/destinations")
-      .then((res) => res.json())
-      .then((json) => {
-        if (isMounted && json.success && Array.isArray(json.data)) {
-          setDbDestinations(json.data);
-        }
-      })
-      .catch(() => {
-        if (isMounted) setDbDestinations([]);
-      });
+    const loadTourOptions = async () => {
+      const json = await fetchTourOptionsWithFallback();
+      if (!isMounted || !json?.success) return;
+      if (Array.isArray(json.departures)) {
+        setDbDepartures([
+          ALL_DEPARTURE_OPTION,
+          ...json.departures
+            .filter((d) => d?.name && d.name !== "Tất cả")
+            .map((d) => ({
+              id: normalizeViText(d.name),
+              name: d.name,
+            })),
+        ]);
+      }
+      if (Array.isArray(json.destinations)) {
+        setDbDestinations(json.destinations);
+      }
+      if (Array.isArray(json.tours)) {
+        setDbTours(json.tours);
+      }
+    };
+
+    loadTourOptions();
     return () => {
       isMounted = false;
     };
@@ -114,7 +125,7 @@ export default function TourSearchWidget({
 
   const handleSearchSubmit = (e) => {
     e?.preventDefault();
-    const typedDest = (destination || destSearchInput || "").trim();
+    const typedDest = (destination || "").trim();
     onSearch &&
       onSearch({
         tripType: "domestic",
@@ -129,21 +140,51 @@ export default function TourSearchWidget({
     setDeparture("Tất cả");
   };
 
-  const normalizedDestQuery = normalizeViText(destSearchInput);
-  const filteredDestinations = dbDestinations.filter((d) => {
-    if (!normalizedDestQuery) return true;
-    return (
-      normalizeViText(d.name).includes(normalizedDestQuery) ||
-      normalizeViText(d.province).includes(normalizedDestQuery) ||
-      normalizeViText(d.region).includes(normalizedDestQuery)
-    );
-  });
+  const normalizedDestQuery = isDestFiltering
+    ? normalizeViText(destination)
+    : "";
+  const visibleDestinations = React.useMemo(() => {
+    if (!normalizedDestQuery) {
+      return dbDestinations.slice(0, 4).map((d) => ({
+        key: d.id || d.name,
+        name: d.name,
+        image: d.image || d.imageUrl || DEFAULT_DEST_THUMB,
+      }));
+    }
+
+    if (dbTours.length > 0) {
+      const matched = dbTours
+        .filter((t) => matchesTourDestination(t, destination, true))
+        .slice(0, 4)
+        .map((t) => ({
+          key: `tour_${t.id || t.title}`,
+          name: t.title || t.location,
+          image: t.image || DEFAULT_DEST_THUMB,
+        }));
+      if (matched.length > 0) return matched;
+    }
+
+    return dbDestinations
+      .filter(
+        (d) =>
+          normalizeViText(d.name).includes(normalizedDestQuery) ||
+          normalizeViText(d.province).includes(normalizedDestQuery) ||
+          normalizeViText(d.region).includes(normalizedDestQuery),
+      )
+      .slice(0, 4)
+      .map((d) => ({
+        key: d.id || d.name,
+        name: d.name,
+        image: d.image || d.imageUrl || DEFAULT_DEST_THUMB,
+      }));
+  }, [dbDestinations, dbTours, destination, normalizedDestQuery]);
+  const hasSpecificDeparture = Boolean(departure && departure !== "Tất cả");
 
   const widgetContent = (
     <div className="w-full max-w-6xl mx-auto">
       {/* Search Bar Container bo tròn */}
       <div
-        className={`backdrop-blur-md rounded-full p-2.5 sm:p-3 flex flex-col lg:flex-row items-center gap-2 sm:gap-3 ${
+        className={`backdrop-blur-md rounded-full p-2.5 sm:p-3 flex flex-col lg:flex-row items-center gap-2 sm:gap-3 text-left ${
           standaloneHero
             ? "bg-white/95 shadow-2xl border border-white/60"
             : "bg-white shadow-sm border border-slate-200/80"
@@ -168,185 +209,189 @@ export default function TourSearchWidget({
                 setShowDepDropdown(!showDepDropdown);
                 setShowDestDropdown(false);
               }}
-              className="group bg-slate-50 hover:bg-slate-100/90 rounded-full px-4 py-2.5 cursor-pointer flex items-center gap-3 transition-colors border border-transparent hover:border-slate-200"
+              className={`group rounded-full px-4 py-2.5 cursor-pointer flex items-center gap-3 transition-all border ${
+                showDepDropdown
+                  ? "bg-white border-slate-300 shadow-sm"
+                  : "bg-white border-slate-200/90 hover:border-slate-300"
+              }`}
             >
-              <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-slate-500 shadow-sm flex-shrink-0 group-hover:text-blue-600 transition-colors">
+              <div className="w-8 h-8 rounded-full border border-slate-200/80 bg-white flex items-center justify-center text-slate-600 flex-shrink-0 group-hover:text-blue-600 transition-colors">
                 <MapPin className="w-4 h-4" />
               </div>
-              <div className="flex-1 min-w-0">
+              <div className="flex-1 min-w-0 text-left">
                 <div className="text-[11px] font-medium text-slate-500 leading-tight">
                   Điểm khởi hành
                 </div>
-                <div className="text-sm font-bold text-blue-600 truncate">
-                  {departure}
+                <div
+                  className={`text-sm truncate ${
+                    hasSpecificDeparture
+                      ? "font-bold text-blue-600"
+                      : "font-normal text-slate-400"
+                  }`}
+                >
+                  {hasSpecificDeparture ? departure : "Địa điểm bất kỳ..."}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={handleClearDeparture}
-                className="w-5 h-5 rounded-full text-slate-400 hover:text-slate-600 flex items-center justify-center text-xs flex-shrink-0 transition-colors"
-                title="Đặt lại Tất cả"
-              >
-                <XCircle className="w-4 h-4" />
-              </button>
+              {hasSpecificDeparture ? (
+                <button
+                  type="button"
+                  onClick={handleClearDeparture}
+                  className="w-5 h-5 rounded-full text-slate-400 hover:text-slate-600 flex items-center justify-center text-xs flex-shrink-0 transition-colors focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                  title="Xóa điểm khởi hành"
+                >
+                  <XCircle className="w-4 h-4" />
+                </button>
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-600 transition-colors flex-shrink-0" />
+              )}
             </div>
 
-            {/* Dropdown chọn điểm khởi hành */}
-            {showDepDropdown && (
-              <div className="absolute top-full left-0 mt-2 w-72 bg-white rounded-2xl shadow-2xl border border-slate-100 py-2 z-[60] text-left animate-in fade-in zoom-in-95 duration-150">
-                <div className="px-3 py-1.5 text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                  Chọn nơi xuất phát
-                </div>
-                <div className="max-h-64 overflow-y-auto divide-y divide-slate-50">
-                  {POPULAR_DEPARTURES.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        setDeparture(item.name);
-                        setShowDepDropdown(false);
-                      }}
-                      className={`w-full text-left px-3 py-2.5 hover:bg-blue-50/70 flex items-center justify-between transition-colors ${
-                        departure === item.name
-                          ? "bg-blue-50/90 text-blue-700 font-bold"
-                          : "text-slate-700 font-medium"
-                      }`}
-                    >
-                      <div>
-                        <div className="text-sm">{item.name}</div>
-                        <div className="text-[11px] text-slate-400 font-normal">
-                          {item.desc}
-                        </div>
-                      </div>
-                      {departure === item.name && (
-                        <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                      )}
-                    </button>
-                  ))}
+            {/* Dropdown chọn điểm khởi hành (độ rộng bằng ô trên, icon MapPin + dòng kẻ mảnh) */}
+            {showDepDropdown && dbDepartures.length > 0 && (
+              <div className="absolute top-full left-0 mt-2 w-full bg-white rounded-3xl shadow-[0_20px_50px_-15px_rgba(0,0,0,0.18)] border border-slate-100 px-3 py-1.5 z-[60] text-left animate-in fade-in zoom-in-95 duration-150">
+                <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                  {dbDepartures.map((item) => {
+                    const isSelected = departure === item.name;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setDeparture(item.name);
+                          setShowDepDropdown(false);
+                        }}
+                        className={`w-full text-left px-2 py-3 text-sm flex items-center justify-between gap-2.5 transition-colors focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 ${
+                          isSelected
+                            ? "text-slate-900 font-semibold"
+                            : "text-slate-600 hover:text-slate-900 font-normal"
+                        }`}
+                      >
+                        <span className="flex items-center gap-3 min-w-0">
+                          <MapPin
+                            className={`w-4 h-4 shrink-0 ${
+                              isSelected ? "text-slate-800" : "text-slate-400"
+                            }`}
+                          />
+                          <span className="truncate">{item.name}</span>
+                        </span>
+                        {isSelected && (
+                          <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
           </div>
 
-          {/* Ô 2: Điểm đến */}
+          {/* Ô 2: Điểm đến (nhập trực tiếp ngay tại ô, dropdown ảnh tròn Điểm đến + Điểm tham quan) */}
           <div ref={destRef} className="relative">
             <div
               onClick={() => {
-                setShowDestDropdown(!showDestDropdown);
+                setIsDestFiltering(false);
+                setShowDestDropdown(true);
                 setShowDepDropdown(false);
+                destInputRef.current?.focus();
               }}
-              className="group bg-slate-50 hover:bg-slate-100/90 rounded-full px-4 py-2.5 cursor-pointer flex items-center gap-3 transition-colors border border-transparent hover:border-slate-200"
+              className={`group rounded-full px-4 py-2.5 cursor-text flex items-center gap-3 transition-all border ${
+                showDestDropdown
+                  ? "bg-white border-slate-300 shadow-sm"
+                  : "bg-white border-slate-200/90 hover:border-slate-300"
+              }`}
             >
-              <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-slate-500 shadow-sm flex-shrink-0 group-hover:text-blue-600 transition-colors">
+              <div className="w-8 h-8 rounded-full border border-slate-200/80 bg-white flex items-center justify-center text-slate-600 flex-shrink-0 group-hover:text-blue-600 transition-colors">
                 <MapPin className="w-4 h-4" />
               </div>
-              <div className="flex-1 min-w-0">
+              <div className="flex-1 min-w-0 text-left">
                 <div className="text-[11px] font-medium text-slate-500 leading-tight">
                   Điểm đến
                 </div>
-                <div className="text-sm font-semibold truncate">
-                  {destination ? (
-                    <span className="text-blue-600 font-bold">{destination}</span>
-                  ) : (
-                    <span className="text-slate-400 font-normal">
-                      Địa điểm bất kỳ...
-                    </span>
-                  )}
-                </div>
+                <input
+                  ref={destInputRef}
+                  type="text"
+                  value={destination}
+                  onFocus={() => {
+                    setIsDestFiltering(false);
+                    setShowDestDropdown(true);
+                    setShowDepDropdown(false);
+                  }}
+                  onChange={(e) => {
+                    setDestination(e.target.value);
+                    setIsDestFiltering(true);
+                    setShowDestDropdown(true);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      setShowDestDropdown(false);
+                      handleSearchSubmit(e);
+                    }
+                  }}
+                  placeholder="Địa điểm bất kỳ..."
+                  aria-label="Điểm đến"
+                  className={`w-full border-0 bg-transparent p-0 text-sm leading-tight truncate placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 ${
+                    destination
+                      ? "font-bold text-blue-600"
+                      : "font-normal text-slate-700"
+                  }`}
+                />
               </div>
-              {destination && (
+              {destination ? (
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     setDestination("");
-                    setDestSearchInput("");
+                    setIsDestFiltering(false);
+                    destInputRef.current?.focus();
                   }}
-                  className="w-5 h-5 rounded-full text-slate-400 hover:text-slate-600 flex items-center justify-center text-xs flex-shrink-0 transition-colors"
+                  className="w-5 h-5 rounded-full text-slate-400 hover:text-slate-600 flex items-center justify-center text-xs flex-shrink-0 transition-colors focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                  title="Xóa điểm đến"
                 >
                   <XCircle className="w-4 h-4" />
                 </button>
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-600 transition-colors flex-shrink-0" />
               )}
             </div>
 
-            {/* Dropdown gợi ý điểm đến Việt Nam */}
-            {showDestDropdown && (
-              <div className="absolute top-full left-0 mt-2 w-80 bg-white rounded-2xl shadow-2xl border border-slate-100 p-3 z-[60] text-left animate-in fade-in zoom-in-95 duration-150">
-                <div className="relative mb-2">
-                  <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
-                  <input
-                    type="text"
-                    value={destSearchInput}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setDestSearchInput(val);
-                      setDestination(val);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        setShowDestDropdown(false);
-                        handleSearchSubmit(e);
-                      }
-                    }}
-                    placeholder="Gõ tên điểm đến, tỉnh thành..."
-                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 font-medium"
-                    autoFocus
-                  />
-                </div>
-                <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1 px-1">
-                  Điểm đến từ cơ sở dữ liệu
-                </div>
-                <div className="max-h-60 overflow-y-auto space-y-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDestination("");
-                      setDestSearchInput("");
-                      setShowDestDropdown(false);
-                    }}
-                    className={`w-full text-left px-3 py-2 rounded-xl text-xs flex items-center justify-between ${
-                      !destination
-                        ? "bg-blue-50 text-blue-700 font-bold"
-                        : "hover:bg-slate-50 text-slate-700"
-                    }`}
-                  >
-                    <span>Tất cả các điểm đến</span>
-                    {!destination && <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />}
-                  </button>
-                  {filteredDestinations.map((dest) => (
-                    <button
-                      key={dest.id || dest.name}
-                      type="button"
-                      onClick={() => {
-                        setDestination(dest.name);
-                        setDestSearchInput(dest.name);
-                        setShowDestDropdown(false);
-                      }}
-                      className={`w-full text-left px-3 py-2 rounded-xl flex items-center justify-between transition-colors ${
-                        destination === dest.name
-                          ? "bg-blue-50 text-blue-700 font-bold"
-                          : "hover:bg-slate-50 text-slate-700"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <MapPinned className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <div>
-                          <div className="text-xs font-semibold">{dest.name}</div>
-                          <div className="text-[10px] text-slate-400">
-                            {dest.province} {dest.region ? `• ${dest.region}` : ""}
-                          </div>
+            {/* Dropdown gợi ý Điểm đến (độ rộng bằng ô trên, ảnh tròn + tên, không lặp chữ Điểm đến) */}
+            {showDestDropdown && visibleDestinations.length > 0 && (
+              <div className="absolute top-full left-0 mt-2 w-full bg-white rounded-3xl shadow-[0_20px_50px_-15px_rgba(0,0,0,0.18)] border border-slate-100 p-2.5 z-[60] text-left animate-in fade-in zoom-in-95 duration-150">
+                <div className="space-y-1">
+                  {visibleDestinations.map((dest) => {
+                    const isSelected =
+                      normalizeViText(destination) ===
+                      normalizeViText(dest.name);
+                    return (
+                      <button
+                        key={dest.key}
+                        type="button"
+                        onClick={() => {
+                          setDestination(dest.name);
+                          setIsDestFiltering(false);
+                          setShowDestDropdown(false);
+                        }}
+                        className={`w-full text-left px-2.5 py-2 rounded-2xl flex items-center justify-between transition-colors focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 ${
+                          isSelected
+                            ? "bg-blue-50/80 text-blue-700 font-semibold"
+                            : "hover:bg-slate-50 text-slate-800 font-normal"
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <img
+                            src={dest.image || DEFAULT_DEST_THUMB}
+                            alt={dest.name}
+                            className="w-10 h-10 rounded-full object-cover shrink-0 bg-slate-100"
+                          />
+                          <span className="text-sm truncate">{dest.name}</span>
                         </div>
-                      </div>
-                      {destination === dest.name && (
-                        <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                      )}
-                    </button>
-                  ))}
-                  {filteredDestinations.length === 0 && (
-                    <div className="px-3 py-2 text-xs text-slate-500">
-                      Nhấn <strong>Tìm kiếm</strong> để lọc theo từ khóa &ldquo;{destSearchInput}&rdquo;.
-                    </div>
-                  )}
+                        {isSelected && (
+                          <Check className="w-4 h-4 text-blue-600 shrink-0" />
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -354,8 +399,8 @@ export default function TourSearchWidget({
 
           {/* Ô 3: Ngày đi (khách tự chọn qua lịch trình duyệt) */}
           <div className="relative">
-            <div className="group bg-slate-50 hover:bg-slate-100/90 rounded-full px-4 py-2.5 flex items-center gap-3 transition-colors border border-transparent hover:border-slate-200 relative cursor-pointer">
-              <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-slate-500 shadow-sm flex-shrink-0 group-hover:text-blue-600 transition-colors">
+            <div className="group bg-white border border-slate-200/90 hover:border-slate-300 rounded-full px-4 py-2.5 flex items-center gap-3 transition-colors relative cursor-pointer">
+              <div className="w-8 h-8 rounded-full border border-slate-200/80 bg-white flex items-center justify-center text-slate-600 flex-shrink-0 group-hover:text-blue-600 transition-colors">
                 <CalendarDays className="w-4 h-4" />
               </div>
               <div className="flex-1 min-w-0 text-left">
@@ -428,7 +473,7 @@ export default function TourSearchWidget({
         {/* Nền phong cảnh du lịch Việt Nam sắc nét */}
         <div className="absolute inset-0 z-0 overflow-hidden">
           <img
-            src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80"
+            src="https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D"
             alt="Du lịch Việt Nam trọn gói"
             className="w-full h-full object-cover object-center"
           />
@@ -436,21 +481,16 @@ export default function TourSearchWidget({
         </div>
 
         <div className="relative z-10 w-full max-w-6xl mx-auto text-center space-y-6">
-          <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/30 text-white text-xs font-semibold tracking-wide uppercase shadow-sm">
-            <BadgeCheck className="w-4 h-4 text-amber-300" />
-            Hành trình trọn gói khám phá đất nước hình chữ S
-          </div>
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight drop-shadow-md">
             Tour Du Lịch Trong Nước
           </h1>
           <p className="text-slate-200 text-sm sm:text-base max-w-2xl mx-auto drop-shadow">
-            Khởi hành từ khắp mọi miền tổ quốc. Cam kết dịch vụ tiêu chuẩn, lịch khởi hành liên tục, hướng dẫn viên chuyên nghiệp.
+            Khởi hành từ khắp mọi miền tổ quốc. Cam kết dịch vụ tiêu chuẩn, lịch
+            khởi hành liên tục, hướng dẫn viên chuyên nghiệp.
           </p>
 
           {/* Render thanh tìm kiếm chuẩn Hình 1 */}
-          <div className="pt-2">
-            {widgetContent}
-          </div>
+          <div className="pt-2">{widgetContent}</div>
         </div>
       </section>
     );
@@ -459,4 +499,3 @@ export default function TourSearchWidget({
   // Render widget thông thường
   return widgetContent;
 }
-

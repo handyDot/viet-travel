@@ -15,19 +15,8 @@ import {
 } from 'lucide-react';
 import HotelSearchWidget from './HotelSearchWidget';
 
-// Bản đồ ảnh đại diện các thành phố / điểm đến nổi tiếng
-const DESTINATION_HERO_IMAGES = {
-  'Vũng Tàu': 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80',
-  'Đà Nẵng': 'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=800&q=80',
-  'Phú Quốc': 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80',
-  'Nha Trang': 'https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80',
-  'Đà Lạt': 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80',
-  'Hội An': 'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=800&q=80',
-  'Hà Nội': 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=800&q=80',
-  'TP. Hồ Chí Minh': 'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=800&q=80',
-  'Hạ Long': 'https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=800&q=80',
-  'Sa Pa': 'https://images.unsplash.com/photo-1570789210967-2cac24afeb00?auto=format&fit=crop&w=800&q=80'
-};
+const DEFAULT_HOTEL_HERO_IMG =
+  'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80';
 
 const TYPE_OPTIONS = [
   { id: 'hotel', label: 'Khách sạn' },
@@ -83,15 +72,16 @@ function StarRow({ count, className = 'h-3 w-3' }) {
 
 export default function HotelSearchResultsView({
   searchParams = {
-    destination: 'Vũng Tàu',
-    checkIn: '2026-11-14',
-    checkOut: '2026-11-15',
+    destination: '',
+    checkIn: '',
+    checkOut: '',
     nights: 1,
     rooms: 1,
     guests: { adults: 2, children: 0 }
   },
   onBackToHome,
   onBookHotel,
+  onUpdateSearch,
   onReopenSearch
 }) {
   // Toggle inline editing form
@@ -256,8 +246,11 @@ export default function HotelSearchResultsView({
     return result;
   }, [hotels, selectedTypes, selectedStars, selectedPriceRange, selectedAmenities, sortBy]);
 
-  // Ảnh đại diện điểm đến
-  const destHeroImg = DESTINATION_HERO_IMAGES[currentParams.destination] || 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80';
+  // Ảnh đại diện điểm đến lấy trực tiếp từ khách sạn thực tế trong DB
+  const destHeroImg =
+    filteredHotels[0]?.image ||
+    hotels[0]?.image ||
+    DEFAULT_HOTEL_HERO_IMG;
 
 
   // Các bộ lọc đang áp dụng (hiển thị thành chip có thể bỏ nhanh)
@@ -319,8 +312,16 @@ export default function HotelSearchResultsView({
               </h1>
               <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-600">
                 <span>
-                  {formatDateDisplay(currentParams.checkIn)} <span className="text-slate-400">→</span>{' '}
-                  {formatDateDisplay(currentParams.checkOut)}
+                  {currentParams.checkIn && currentParams.checkOut
+                    ? (
+                      <>
+                        {formatDateDisplay(currentParams.checkIn)} <span className="text-slate-400">→</span>{' '}
+                        {formatDateDisplay(currentParams.checkOut)}
+                      </>
+                    )
+                    : currentParams.checkIn
+                      ? `Từ ${formatDateDisplay(currentParams.checkIn)}`
+                      : 'Ngày nhận/trả linh hoạt'}
                 </span>
                 <span className="hidden h-1 w-1 rounded-full bg-slate-300 sm:block" />
                 <span>
@@ -357,6 +358,7 @@ export default function HotelSearchResultsView({
                 onSearch={(newParams) => {
                   setCurrentParams(newParams);
                   setIsEditingSearch(false);
+                  if (onUpdateSearch) onUpdateSearch(newParams);
                 }}
                 standaloneHero={false}
               />
@@ -425,7 +427,7 @@ export default function HotelSearchResultsView({
 
         <div className="grid items-start gap-10 lg:grid-cols-12">
           {/* 3. Sidebar bộ lọc */}
-          <aside className={`${showMobileFilters ? 'block' : 'hidden'} lg:block lg:sticky lg:top-32 lg:col-span-4 xl:col-span-3`}>
+          <aside className={`${showMobileFilters ? 'block' : 'hidden'} lg:block lg:sticky lg:top-32 lg:col-span-4 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto xl:col-span-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}>
             <div className="rounded-3xl border border-slate-200 bg-white p-6">
               <div className="mb-5 flex items-center justify-between">
                 <span className="flex items-center gap-2 font-display text-xl text-slate-900">

@@ -32,7 +32,7 @@ export function buildCacheKey(destinationCity, daysCount, budgetCategory) {
   return `itinerary:cache:${encodeURIComponent(destinationCity.toLowerCase())}:${daysCount}:${budgetCategory}`;
 }
 
-/** Gọi đồng bộ sang Catalog Service (Hotels, Restaurants, Destinations) kèm Circuit Breaker & Fallback. */
+/** Gọi đồng bộ sang Catalog Service (Hotels, Destinations) kèm Circuit Breaker & Fallback. */
 export async function fetchCatalogWithBreaker(destinationCity, budgetCategory) {
   const catalogBaseUrl = process.env.CATALOG_SERVICE_URL
     ? process.env.CATALOG_SERVICE_URL.endsWith('/catalog')
@@ -43,7 +43,6 @@ export async function fetchCatalogWithBreaker(destinationCity, budgetCategory) {
   return catalogBreaker.execute(
     async () => {
       let hotel = null;
-      let restaurant = null;
       let attractions = [];
 
       try {
@@ -59,18 +58,6 @@ export async function fetchCatalogWithBreaker(destinationCity, budgetCategory) {
       }
 
       try {
-        const resRes = await fetch(
-          `${catalogBaseUrl}/catalog/restaurants?city=${encodeURIComponent(destinationCity)}`,
-        );
-        if (resRes.ok) {
-          const resData = await resRes.json();
-          if (resData.data?.length > 0) restaurant = resData.data[0];
-        }
-      } catch (e) {
-        console.warn('⚠️ Lỗi gọi Catalog Restaurants:', e.message);
-      }
-
-      try {
         const destRes = await fetch(`${catalogBaseUrl}/catalog/destinations`);
         if (destRes.ok) {
           const destData = await destRes.json();
@@ -80,7 +67,7 @@ export async function fetchCatalogWithBreaker(destinationCity, budgetCategory) {
         console.warn('⚠️ Lỗi gọi Catalog Destinations:', e.message);
       }
 
-      return { hotel, restaurant, attractions, fromFallback: false };
+      return { hotel, attractions, fromFallback: false };
     },
     (err) => {
       console.warn(
@@ -95,11 +82,6 @@ export async function fetchCatalogWithBreaker(destinationCity, budgetCategory) {
           stars: budgetCategory === 'luxury' ? 5 : 4,
           pricePerNight: budgetCategory === 'luxury' ? 3200000 : 1500000,
         },
-        restaurant: {
-          id: 'res_fallback_01',
-          name: `Nhà Hàng Đặc Sản ${destinationCity} (Dự Phòng)`,
-          averageCostPerPerson: 180000,
-        },
         attractions: [],
         fromFallback: true,
       };
@@ -113,7 +95,6 @@ export function buildItineraryPlan({
   daysCount,
   budgetCategory,
   selectedHotel,
-  selectedRestaurant,
 }) {
   const days = [];
   const baseDailyCost =
@@ -139,8 +120,8 @@ export function buildItineraryPlan({
         {
           timeSlot: '11:30 - 13:00',
           activityType: 'restaurant',
-          name: selectedRestaurant?.name || `Ẩm thực trưa ${destinationCity}`,
-          cost: selectedRestaurant?.averageCostPerPerson || 150000,
+          name: `Ẩm thực trưa ${destinationCity}`,
+          cost: 150000,
         },
         {
           timeSlot: '14:00 - 17:00',
@@ -189,7 +170,7 @@ export function buildItineraryPlan({
         {
           timeSlot: '12:00 - 13:30',
           activityType: 'restaurant',
-          name: selectedRestaurant?.name || 'Thưởng thức ẩm thực trưa',
+          name: 'Thưởng thức ẩm thực trưa',
           cost: 180000,
         },
         {

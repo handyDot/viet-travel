@@ -1,12 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import {
-  Send,
-  RotateCcw,
-  X,
-  Compass,
-  ArrowRight,
-} from "lucide-react";
+import { Send, RotateCcw, X, Compass, ArrowRight } from "lucide-react";
 import aiMascotImg from "../../assets/images/ai_mascot.png";
 
 const QUICK_PROMPTS = [
@@ -37,7 +31,7 @@ function FormattedMessage({ text }) {
           </strong>
         ) : (
           <React.Fragment key={idx}>{segment}</React.Fragment>
-        )
+        ),
       )}
     </div>
   );
@@ -182,14 +176,7 @@ export default function AiAssistantWidget() {
                   <h3 className="text-sm font-bold truncate">
                     AI Trợ lý Du lịch
                   </h3>
-                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-400/20 text-emerald-200 border border-emerald-300/30">
-                    Thông minh
-                  </span>
                 </div>
-                <p className="text-[11px] text-sky-100/90 flex items-center gap-1.5 truncate">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" />
-                  Gợi ý lịch trình & dịch vụ BambooTravel
-                </p>
               </div>
             </div>
 
@@ -259,7 +246,10 @@ export default function AiAssistantWidget() {
                                 </span>
                               </div>
                               <span className="text-[11px] font-extrabold text-teal-600 shrink-0">
-                                {Number(item.price || 0).toLocaleString("vi-VN")} ₫
+                                {Number(item.price || 0).toLocaleString(
+                                  "vi-VN",
+                                )}{" "}
+                                ₫
                               </span>
                             </button>
                           ))}
@@ -347,7 +337,9 @@ export default function AiAssistantWidget() {
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
-        aria-label={isOpen ? "Thu gọn AI Trợ lý Du lịch" : "Mở AI Trợ lý Du lịch"}
+        aria-label={
+          isOpen ? "Thu gọn AI Trợ lý Du lịch" : "Mở AI Trợ lý Du lịch"
+        }
         title={isOpen ? "Đóng trợ lý" : "AI Trợ lý du lịch"}
         className={
           isOpen

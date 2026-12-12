@@ -595,4 +595,73 @@ router.get('/:id', async (req, res) => {
   res.json({ success: true, data: tx });
 });
 
+/** Quét giao dịch INITIATED đã quá hạn PayOS (15 phút + 30s) để xác nhận hoặc tự động hủy hoàn chỗ. */
+export async function expirePendingPayosTransactions() {
+  const allTx = await listTransactions();
+  const now = Date.now();
+  const graceMs = 30_000;
+  const maxPayosLookupsPerSweep = 5;
+  let payosLookups = 0;
+  const processed = [];
+
+  for (const tx of allTx) {
+    if (tx?.status !== 'INITIATED') continue;
+
+    const explicitExpiry = Number(tx.gatewayResponse?.expiresAt || 0);
+    const fallbackExpiry = tx.createdAt
+      ? Date.parse(tx.createdAt) + PAYOS_DEFAULT_TTL_MS
+      : 0;
+    const expiresAtMs = explicitExpiry || fallbackExpiry;
+    if (!Number.isFinite(expiresAtMs) || expiresAtMs <= 0 || now < expiresAtMs + graceMs) {
+      continue;
+    }
+
+    try {
+      if (isPayosConfigured() && tx.payosOrderCode) {
+        if (payosLookups >= maxPayosLookupsPerSweep) break;
+        payosLookups += 1;
+
+        try {
+          const payosInfo = await getPayosPaymentStatus(tx.payosOrderCode);
+          const remoteStatus = String(payosInfo?.status || '').toUpperCase();
+          if (remoteStatus === 'PAID') {
+            await markTransactionPaid(tx, {
+              amount: payosInfo.amountPaid || tx.amount,
+              transactionRef:
+                payosInfo.transactions?.[0]?.reference || `PAYOS_${tx.payosOrderCode}`,
+              paymentMethod: 'PAYOS',
+              gatewayPatch: { payosInfo },
+            });
+            processed.push({ orderId: tx.orderId, action: 'PAID' });
+            continue;
+          }
+        } catch (lookupErr) {
+          const msg = String(lookupErr.message || '').toLowerCase();
+          if (msg.includes('too many') || msg.includes('429')) {
+            console.warn('[Payment Sweeper] PayOS đang giới hạn tần suất (429), tạm dừng batch.');
+            break;
+          }
+          // Link thanh toán không còn tồn tại trên PayOS và đã quá hạn -> hủy sạch giao dịch nội bộ
+          if (!msg.includes('không tồn tại') && !msg.includes('not exist') && !msg.includes('404')) {
+            throw lookupErr;
+          }
+        }
+      }
+
+      await markTransactionFailed(tx, {
+        reason: 'Quá hạn thanh toán PayOS (15 phút)',
+        gatewayPatch: { expiredSweepAt: new Date().toISOString() },
+      });
+      processed.push({ orderId: tx.orderId, action: 'EXPIRED' });
+    } catch (err) {
+      console.warn(
+        `[Payment Sweeper] Lỗi xử lý giao dịch hết hạn (${tx.orderId}):`,
+        err.message,
+      );
+    }
+  }
+
+  return processed;
+}
+
 export default router;

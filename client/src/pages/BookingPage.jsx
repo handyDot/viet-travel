@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { useLocation, useNavigate, useParams, Link } from "react-router-dom";
+import React, { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate, useParams, useSearchParams, Link } from "react-router-dom";
 import {
   AlertCircle,
   ArrowRight,
@@ -11,7 +11,6 @@ import {
   Minus,
   Phone,
   Plus,
-  ShieldCheck,
   User,
 } from "lucide-react";
 import { CheckoutSteps, DetailPageShell, formatPriceVND } from "../components/layout";
@@ -116,7 +115,9 @@ export default function BookingPage({
   const { type, id } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
+  const [urlParams] = useSearchParams();
 
+  const urlDepartDate = urlParams.get("departDate") || "";
   const stateItem = location.state?.bookingItem || null;
   const resolvedType = type || stateItem?.bookingType || "tour";
 
@@ -125,9 +126,14 @@ export default function BookingPage({
   );
   const [loadingItem, setLoadingItem] = useState(!stateItem && Boolean(type && id));
   const [loadError, setLoadError] = useState("");
+  const lastFetchedComboKeyRef = useRef("");
 
   const defaultStartDate =
+    urlDepartDate ||
     stateItem?.selectedDepartureDate ||
+    stateItem?.departDate ||
+    stateItem?.checkInDate ||
+    new Date(Date.now() + 7 * 86400000).toISOString().split("T")[0];
     stateItem?.checkInDate ||
     new Date(Date.now() + 7 * 86400000).toISOString().split("T")[0];
   const defaultEndDate =
@@ -197,7 +203,12 @@ export default function BookingPage({
     setLoadingItem(true);
     setLoadError("");
 
-    fetch(endpointBuilder(id))
+    const fetchUrl =
+      type === "combo" && defaultStartDate
+        ? `${endpointBuilder(id)}?departDate=${encodeURIComponent(defaultStartDate)}`
+        : endpointBuilder(id);
+
+    fetch(fetchUrl)
       .then(async (res) => {
         const json = await res.json();
         if (!res.ok || !json.success || !json.data) {
@@ -206,6 +217,9 @@ export default function BookingPage({
         if (isMounted) {
           const normalized = normalizeCatalogItem(json.data, type);
           setItem(normalized);
+          if (type === "combo") {
+            lastFetchedComboKeyRef.current = `${id}:${defaultStartDate}`;
+          }
           if (
             Array.isArray(json.data.departureDates) &&
             json.data.departureDates.length > 0
@@ -229,7 +243,40 @@ export default function BookingPage({
     return () => {
       isMounted = false;
     };
-  }, [type, id, stateItem, resolvedType]);
+  }, [type, id, stateItem, resolvedType, defaultStartDate]);
+
+  useEffect(() => {
+    if (resolvedType !== "combo" || !id || !formData.bookingDate) return undefined;
+    const key = `${id}:${formData.bookingDate}`;
+    if (lastFetchedComboKeyRef.current === key) return undefined;
+    if (
+      stateItem &&
+      (stateItem.selectedDepartureDate || stateItem.departDate || urlDepartDate) === formData.bookingDate &&
+      lastFetchedComboKeyRef.current === ""
+    ) {
+      lastFetchedComboKeyRef.current = key;
+      return undefined;
+    }
+
+    let isMounted = true;
+    fetch(`/api/v1/catalog/combos/${encodeURIComponent(id)}?departDate=${encodeURIComponent(formData.bookingDate)}`)
+      .then((res) => res.json())
+      .then((json) => {
+        if (isMounted && json.success && json.data) {
+          lastFetchedComboKeyRef.current = key;
+          setItem((prev) => ({
+            ...normalizeCatalogItem(json.data, "combo"),
+            selectedDepartureDate: formData.bookingDate,
+            image: prev?.image || json.data.image,
+          }));
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      isMounted = false;
+    };
+  }, [resolvedType, id, formData.bookingDate, stateItem, urlDepartDate]);
 
   const isHotel = resolvedType === "hotel";
   const maxGuests = item?.availableSeats || 20;
@@ -359,10 +406,24 @@ export default function BookingPage({
                     checkOutDate: resolvedCheckOutDate,
                     roomName: item.roomName || undefined,
                   }
-                : {
-                    location: item.location,
-                    duration: item.duration,
-                  },
+                : resolvedType === "combo"
+                  ? {
+                      location: item.location,
+                      duration: item.duration,
+                      nights: item.nights || item.pricingBreakdown?.nights,
+                      departDate: formData.bookingDate,
+                      returnDate: item.returnDate || item.pricingBreakdown?.returnDate,
+                      hotelId: item.hotelId || item.pricingBreakdown?.hotelId,
+                      hotelName: item.hotel || item.pricingBreakdown?.hotelName,
+                      roomType: item.roomType,
+                      outboundFlightNumber: item.pricingBreakdown?.outboundFlightNumber,
+                      returnFlightNumber: item.pricingBreakdown?.returnFlightNumber,
+                      pricingBreakdown: item.pricingBreakdown || undefined,
+                    }
+                  : {
+                      location: item.location,
+                      duration: item.duration,
+                    },
             },
           ],
         }),
@@ -407,7 +468,9 @@ export default function BookingPage({
       ? type === "hotel"
         ? `/hotels/${id}`
         : type === "combo"
-          ? `/combos/${id}`
+          ? formData.bookingDate
+            ? `/combos/${id}?departDate=${encodeURIComponent(formData.bookingDate)}`
+            : `/combos/${id}`
           : `/tours/${id}`
       : "/";
 
@@ -740,11 +803,6 @@ export default function BookingPage({
                         <ArrowRight className="h-4 w-4" />
                       </span>
                     </button>
-
-                    <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-slate-500">
-                      <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-bamboo-700" />
-                      Bước tiếp theo là thanh toán bằng mã QR. Chỗ của bạn được giữ trong 15 phút.
-                    </p>
                   </div>
                 </div>
               </aside>

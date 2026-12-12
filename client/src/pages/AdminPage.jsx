@@ -15,7 +15,6 @@ import TopologyTab from "../components/admin/tabs/TopologyTab";
 import EventsTab from "../components/admin/tabs/EventsTab";
 import BannersTab from "../components/admin/banners/BannersTab";
 import ToursTab from "../components/admin/catalog/ToursTab";
-import DestinationsTab from "../components/admin/catalog/DestinationsTab";
 import HotelsTab from "../components/admin/catalog/HotelsTab";
 import FlightsTab from "../components/admin/catalog/FlightsTab";
 import CombosTab from "../components/admin/catalog/CombosTab";
@@ -27,7 +26,6 @@ const VALID_TABS = [
   "users",
   "transactions",
   "tours",
-  "destinations",
   "hotels",
   "flights",
   "combos",
@@ -46,10 +44,6 @@ const PAGE_META = {
   tours: {
     title: "Tour du lịch Việt Nam",
     desc: "Thêm mới, chỉnh sửa, ẩn/hiện, xóa và cập nhật hình ảnh các tour du lịch trong nước.",
-  },
-  destinations: {
-    title: "Điểm đến Việt Nam",
-    desc: "Thêm mới, chỉnh sửa, ẩn/hiện và cập nhật hình ảnh các điểm đến hiển thị trên trang chủ.",
   },
   hotels: {
     title: "Khách sạn & Resort",
@@ -89,7 +83,6 @@ const ENDPOINTS = [
   "/api/v1/payments/transactions",
   "/api/v1/catalog/banners?all=true",
   "/api/v1/catalog/tours?all=true",
-  "/api/v1/catalog/destinations?all=true",
   "/api/v1/catalog/hotels?all=true",
   "/api/v1/catalog/flights?all=true",
   "/api/v1/catalog/combos?all=true",
@@ -126,7 +119,6 @@ export default function AdminPage({
   const [users, setUsers] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [tours, setTours] = useState([]);
-  const [destinations, setDestinations] = useState([]);
   const [hotels, setHotels] = useState([]);
   const [flights, setFlights] = useState([]);
   const [combos, setCombos] = useState([]);
@@ -171,7 +163,7 @@ export default function AdminPage({
         return res.json();
       }),
     );
-    const [top, evt, ord, usr, tx, ban, trs, dst, htl, flt, cmb] = results.map((r) =>
+    const [top, evt, ord, usr, tx, ban, trs, htl, flt, cmb] = results.map((r) =>
       r.status === "fulfilled" && r.value?.success ? r.value : null,
     );
     if (top) setTopology(top);
@@ -181,12 +173,11 @@ export default function AdminPage({
     if (tx) setTransactions(tx.data || []);
     if (ban) setBanners(ban.data || []);
     if (trs) setTours(trs.data || []);
-    if (dst) setDestinations(dst.data || []);
     if (htl) setHotels(htl.data || []);
     if (flt) setFlights(flt.data || []);
     if (cmb) setCombos(cmb.data || []);
 
-    const failed = [top, evt, ord, usr, tx, ban, trs, dst, htl, flt, cmb].filter(
+    const failed = [top, evt, ord, usr, tx, ban, trs, htl, flt, cmb].filter(
       (x) => !x,
     ).length;
     setAuthError(unauthorizedCount > 0);
@@ -217,7 +208,6 @@ export default function AdminPage({
     orders: orders.length,
     transactions: transactions.length,
     tours: tours.length,
-    destinations: destinations.length,
     hotels: hotels.length,
     flights: flights.length,
     combos: combos.length,
@@ -364,16 +354,6 @@ export default function AdminPage({
             />
           )}
 
-          {activeTab === "destinations" && (
-            <DestinationsTab
-              destinations={destinations}
-              setDestinations={setDestinations}
-              askConfirm={setConfirmState}
-              hasConfirmOpen={Boolean(confirmState)}
-              showToast={showBannerToast}
-            />
-          )}
-
           {activeTab === "hotels" && (
             <HotelsTab
               hotels={hotels}
@@ -398,6 +378,8 @@ export default function AdminPage({
             <CombosTab
               combos={combos}
               setCombos={setCombos}
+              hotels={hotels}
+              flights={flights}
               askConfirm={setConfirmState}
               hasConfirmOpen={Boolean(confirmState)}
               showToast={showBannerToast}
@@ -408,6 +390,7 @@ export default function AdminPage({
             <BannersTab
               banners={banners}
               setBanners={setBanners}
+              tours={tours}
               askConfirm={setConfirmState}
               hasConfirmOpen={Boolean(confirmState)}
               showBannerToast={showBannerToast}

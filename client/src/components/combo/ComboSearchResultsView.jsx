@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
-  Bus,
   Check,
   Clock,
   Eye,
@@ -11,16 +10,19 @@ import {
   Luggage,
   MapPin,
   PlaneTakeoff,
-  Search,
   SlidersHorizontal,
   Star,
   X,
 } from "lucide-react";
 import ComboQuickViewModal from "./ComboQuickViewModal";
+import ComboSearchWidget from "./ComboSearchWidget";
+import {
+  fetchComboOptionsWithFallback,
+  getOffsetIsoDate,
+  normalizeSearchText,
+} from "../../utils/catalogSearchUtils";
 
-const COMBO_TYPES = ["Máy bay + Khách sạn", "Xe + Khách sạn", "Vui chơi"];
-
-const DESTINATIONS = ["Đà Nẵng", "Phú Quốc", "Vũng Tàu", "Nha Trang", "Quy Nhơn", "Đà Lạt", "Sa Pa", "Hạ Long"];
+const DEFAULT_COMBO_TYPES = ["Máy bay + Khách sạn", "Máy bay + Khách sạn + Vui chơi"];
 
 const PRICE_LABELS = {
   under_3m: "Dưới 3 triệu",
@@ -70,9 +72,12 @@ export default function ComboSearchResultsView({
   searchParams = {},
   onBackToHome,
   onBookCombo,
+  onUpdateSearch,
   onReopenSearch,
 }) {
   const [combos, setCombos] = useState([]);
+  const [dbDestinations, setDbDestinations] = useState([]);
+  const [dbComboTypes, setDbComboTypes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState("list"); // 'list' | 'grid'
   const [sortBy, setSortBy] = useState("savings_desc"); // 'savings_desc' | 'price_asc' | 'price_desc' | 'rating_desc'
@@ -87,9 +92,16 @@ export default function ComboSearchResultsView({
   const [selectedDeparture, setSelectedDeparture] = useState(
     searchParams.departure || "Tất cả"
   );
+  const [selectedDepartDate, setSelectedDepartDate] = useState(
+    searchParams.departDate || ""
+  );
   const [selectedComboTypes, setSelectedComboTypes] = useState(
     searchParams.comboType && searchParams.comboType !== "all"
-      ? [searchParams.comboType === "flight_hotel" ? "Máy bay + Khách sạn" : "Xe + Khách sạn"]
+      ? [
+          searchParams.comboType === "flight_fun"
+            ? "Máy bay + Khách sạn + Vui chơi"
+            : "Máy bay + Khách sạn",
+        ]
       : []
   );
   const [selectedStars, setSelectedStars] = useState([]); // [5, 4]
@@ -98,15 +110,66 @@ export default function ComboSearchResultsView({
   const [onlyAirportShuttle, setOnlyAirportShuttle] = useState(false);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
 
+  useEffect(() => {
+    let isMounted = true;
+    fetchComboOptionsWithFallback().then((json) => {
+      if (!isMounted || !json?.success) return;
+      if (Array.isArray(json.destinations)) {
+        setDbDestinations(json.destinations.map((d) => d.name).filter(Boolean));
+      }
+      if (Array.isArray(json.comboTypes)) {
+        setDbComboTypes(json.comboTypes);
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const destinationOptions = useMemo(() => {
+    const set = new Set(dbDestinations);
+    combos.forEach((c) => {
+      const dest = (c.destination || c.location || "").trim();
+      if (dest) set.add(dest);
+    });
+    if (selectedDestination && selectedDestination !== "Tất cả") {
+      set.add(selectedDestination);
+    }
+    return Array.from(set);
+  }, [dbDestinations, combos, selectedDestination]);
+
+  const comboTypeOptions = useMemo(() => {
+    const set = new Set(dbComboTypes);
+    combos.forEach((c) => {
+      if (c.comboType) set.add(c.comboType);
+    });
+    const list = Array.from(set);
+    return list.length > 0 ? list : DEFAULT_COMBO_TYPES;
+  }, [dbComboTypes, combos]);
+
+  useEffect(() => {
+    setSelectedDestination(
+      searchParams.destination && searchParams.destination !== "Tất cả"
+        ? searchParams.destination
+        : "Tất cả",
+    );
+    setSelectedDeparture(searchParams.departure || "Tất cả");
+    setSelectedDepartDate(searchParams.departDate || "");
+  }, [searchParams]);
+
   // Fetch dữ liệu từ Catalog Service API
   useEffect(() => {
+    let isMounted = true;
     setLoading(true);
     const query = new URLSearchParams();
-    if (searchParams.departure && searchParams.departure !== "Tất cả") {
-      query.append("departure", searchParams.departure);
+    if (selectedDeparture && selectedDeparture !== "Tất cả") {
+      query.append("departure", selectedDeparture);
     }
-    if (searchParams.destination && searchParams.destination !== "Tất cả") {
-      query.append("destination", searchParams.destination);
+    if (selectedDestination && selectedDestination !== "Tất cả") {
+      query.append("destination", selectedDestination);
+    }
+    if (selectedDepartDate) {
+      query.append("departDate", selectedDepartDate);
     }
     if (sortBy) {
       query.append("sortBy", sortBy);
@@ -118,6 +181,7 @@ export default function ComboSearchResultsView({
         return res.json();
       })
       .then((json) => {
+        if (!isMounted) return;
         if (json.success && Array.isArray(json.data)) {
           setCombos(json.data);
         } else {
@@ -125,24 +189,28 @@ export default function ComboSearchResultsView({
         }
       })
       .catch(() => {
-        setCombos([]);
+        if (isMounted) setCombos([]);
       })
       .finally(() => {
-        setLoading(false);
+        if (isMounted) setLoading(false);
       });
-  }, [searchParams, sortBy]);
+
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedDeparture, selectedDestination, selectedDepartDate, sortBy]);
 
   const formatPrice = (val) => {
     return new Intl.NumberFormat("vi-VN").format(val) + "₫";
   };
 
   const formatHeaderDate = (isoStr) => {
-    if (!isoStr) return "08 thg 11, 2026";
-    const parts = isoStr.split("-");
+    const fallback = getOffsetIsoDate(7);
+    const parts = String(isoStr || fallback).split("-");
     if (parts.length === 3) {
       return `${parts[2]} thg ${parts[1]}, ${parts[0]}`;
     }
-    return isoStr;
+    return isoStr || fallback;
   };
 
   // Lọc danh sách combo theo sidebar
@@ -150,17 +218,22 @@ export default function ComboSearchResultsView({
     return combos.filter((c) => {
       // 1. Lọc điểm đến
       if (selectedDestination && selectedDestination !== "Tất cả") {
-        const dest = selectedDestination.toLowerCase();
+        const dest = normalizeSearchText(selectedDestination);
         const match =
-          (c.destination && c.destination.toLowerCase().includes(dest)) ||
-          (c.location && c.location.toLowerCase().includes(dest)) ||
-          (c.title && c.title.toLowerCase().includes(dest));
+          (c.destination && normalizeSearchText(c.destination).includes(dest)) ||
+          (c.location && normalizeSearchText(c.location).includes(dest)) ||
+          (c.title && normalizeSearchText(c.title).includes(dest));
         if (!match) return false;
       }
 
       // 2. Lọc điểm khởi hành
       if (selectedDeparture && selectedDeparture !== "Tất cả") {
-        if (!c.departure || !c.departure.toLowerCase().includes(selectedDeparture.toLowerCase())) {
+        if (
+          !c.departure ||
+          !normalizeSearchText(c.departure).includes(
+            normalizeSearchText(selectedDeparture),
+          )
+        ) {
           return false;
         }
       }
@@ -213,14 +286,54 @@ export default function ComboSearchResultsView({
     onlyAirportShuttle,
   ]);
 
+  const syncSearchUrl = (overrides = {}) => {
+    if (!onUpdateSearch) return;
+    const nextDep =
+      overrides.departure !== undefined ? overrides.departure : selectedDeparture;
+    const nextDest =
+      overrides.destination !== undefined
+        ? overrides.destination
+        : selectedDestination;
+    const nextDate =
+      overrides.departDate !== undefined
+        ? overrides.departDate
+        : selectedDepartDate;
+    onUpdateSearch({
+      comboType: searchParams.comboType || "all",
+      departure: nextDep || "Tất cả",
+      destination: nextDest || "Tất cả",
+      departDate: nextDate || "",
+    });
+  };
+
   const handleResetFilters = () => {
     setSelectedDestination("Tất cả");
     setSelectedDeparture("Tất cả");
+    setSelectedDepartDate("");
     setSelectedComboTypes([]);
     setSelectedStars([]);
     setSelectedPriceRanges([]);
     setOnlyBuffet(false);
     setOnlyAirportShuttle(false);
+    if (onUpdateSearch) {
+      onUpdateSearch({
+        comboType: "all",
+        departure: "Tất cả",
+        destination: "Tất cả",
+        departDate: "",
+      });
+    }
+  };
+
+  const handleInlineSearch = (nextParams) => {
+    setSelectedDeparture(nextParams.departure || "Tất cả");
+    setSelectedDestination(nextParams.destination || "Tất cả");
+    setSelectedDepartDate(nextParams.departDate || "");
+    if (onUpdateSearch) {
+      onUpdateSearch(nextParams);
+    } else if (onReopenSearch) {
+      onReopenSearch();
+    }
   };
 
   const toggleComboType = (type) => {
@@ -246,81 +359,81 @@ export default function ComboSearchResultsView({
     ...selectedComboTypes.map((t) => ({ key: `type-${t}`, label: t, clear: () => toggleComboType(t) })),
     ...selectedStars.map((s) => ({ key: `star-${s}`, label: `${s} sao`, clear: () => toggleStar(s) })),
     ...(selectedDestination && selectedDestination !== "Tất cả"
-      ? [{ key: "dest", label: selectedDestination, clear: () => setSelectedDestination("Tất cả") }]
+      ? [{
+          key: "dest",
+          label: `Đến: ${selectedDestination}`,
+          clear: () => {
+            setSelectedDestination("Tất cả");
+            syncSearchUrl({ destination: "Tất cả" });
+          },
+        }]
       : []),
     ...(selectedDeparture && selectedDeparture !== "Tất cả"
-      ? [{ key: "dep", label: `Từ ${selectedDeparture}`, clear: () => setSelectedDeparture("Tất cả") }]
+      ? [{
+          key: "dep",
+          label: `Từ: ${selectedDeparture}`,
+          clear: () => {
+            setSelectedDeparture("Tất cả");
+            syncSearchUrl({ departure: "Tất cả" });
+          },
+        }]
+      : []),
+    ...(selectedDepartDate
+      ? [{
+          key: "date",
+          label: `Ngày ${formatHeaderDate(selectedDepartDate)}`,
+          clear: () => {
+            setSelectedDepartDate("");
+            syncSearchUrl({ departDate: "" });
+          },
+        }]
       : []),
     ...selectedPriceRanges.map((r) => ({ key: `price-${r}`, label: PRICE_LABELS[r], clear: () => togglePriceRange(r) })),
     ...(onlyBuffet ? [{ key: "buffet", label: "Buffet sáng", clear: () => setOnlyBuffet(false) }] : []),
     ...(onlyAirportShuttle ? [{ key: "shuttle", label: "Đưa đón sân bay", clear: () => setOnlyAirportShuttle(false) }] : []),
   ];
 
-  const comboTypeLabel =
-    searchParams.comboType === "flight_hotel"
-      ? "Vé bay + Khách sạn"
-      : searchParams.comboType === "car_hotel"
-      ? "Xe + Khách sạn"
-      : "Tất cả combo";
-
-  const summary = [
-    { label: "Gói", value: comboTypeLabel },
-    { label: "Khởi hành", value: searchParams.departure || "Tất cả" },
-    {
-      label: "Điểm đến",
-      value: searchParams.destination && searchParams.destination !== "Tất cả" ? searchParams.destination : "Tất cả",
-    },
-    { label: "Ngày đi", value: formatHeaderDate(searchParams.departDate) },
-  ];
-
   const isGrid = viewMode === "grid";
 
   return (
     <div className="min-h-screen bg-cream pb-20 text-slate-800">
-      {/* 1. Đầu trang */}
+      {/* 1. Đầu trang + thanh tìm kiếm đồng bộ phong cách Tour */}
       <div className="border-b border-slate-200">
         <div className="container-page pt-8 pb-8 sm:pt-10">
-          <nav className="mb-4 flex items-center gap-2 text-xs text-slate-500" aria-label="Breadcrumb">
-            <button type="button" onClick={onBackToHome} className="transition-colors hover:text-bamboo-700">
-              Trang chủ
-            </button>
-            <span className="text-slate-300">/</span>
-            <span className="text-slate-800">Combo du lịch</span>
-          </nav>
           <p className="eyebrow mb-3">Combo tiết kiệm</p>
-          <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+          <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
             <h1 className="font-display text-4xl leading-[1.05] text-slate-900 sm:text-5xl">
               {loading ? (
                 "Đang tìm combo…"
               ) : (
                 <>
                   {filteredCombos.length} combo{" "}
-                  <em className="italic text-bamboo-700">vé &amp; phòng trọn gói</em>
+                  <em className="italic text-bamboo-700">
+                    {selectedDestination && selectedDestination !== "Tất cả"
+                      ? `tới ${selectedDestination}`
+                      : "vé & phòng trọn gói"}
+                  </em>
                 </>
               )}
             </h1>
-            <p className="max-w-sm text-sm text-slate-500">
-              Giá đã gồm vận chuyển khứ hồi và khách sạn, resort 4–5 sao.
-            </p>
+            {!loading && (
+              <p className="text-sm text-slate-500">
+                Vé khứ hồi &amp; khách sạn 4–5 sao
+              </p>
+            )}
           </div>
 
-          <div className="mt-8 flex flex-col gap-4 rounded-3xl border border-slate-200 bg-white p-4 sm:p-5 md:flex-row md:items-center">
-            <dl className="grid flex-1 grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4 sm:divide-x sm:divide-slate-200 [&>div]:sm:pl-6 [&>div:first-child]:sm:pl-0">
-              {summary.map((item) => (
-                <div key={item.label} className="min-w-0">
-                  <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">{item.label}</dt>
-                  <dd className="mt-1 truncate font-display text-lg text-slate-900">{item.value}</dd>
-                </div>
-              ))}
-            </dl>
-            <button
-              type="button"
-              onClick={onReopenSearch}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-bamboo-800 px-6 py-3 text-sm font-medium text-cream transition-colors hover:bg-bamboo-900"
-            >
-              <Search className="h-4 w-4" />
-              Đổi tìm kiếm
-            </button>
+          <div className="relative z-30 mt-8">
+            <ComboSearchWidget
+              initialValues={{
+                comboType: searchParams.comboType || "all",
+                departure: selectedDeparture || "Tất cả",
+                destination: selectedDestination || "Tất cả",
+                departDate: selectedDepartDate || "",
+              }}
+              onSearch={handleInlineSearch}
+              standaloneHero={false}
+            />
           </div>
         </div>
       </div>
@@ -403,7 +516,7 @@ export default function ComboSearchResultsView({
 
         <div className="grid items-start gap-10 lg:grid-cols-12">
           {/* 3. Sidebar bộ lọc */}
-          <aside className={`${showMobileFilters ? "block" : "hidden"} lg:block lg:sticky lg:top-32 lg:col-span-4 xl:col-span-3`}>
+          <aside className={`${showMobileFilters ? "block" : "hidden"} lg:block lg:sticky lg:top-32 lg:col-span-4 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto xl:col-span-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}>
             <div className="rounded-3xl border border-slate-200 bg-white p-6">
               <div className="mb-5 flex items-center justify-between">
                 <span className="flex items-center gap-2 font-display text-xl text-slate-900">
@@ -420,7 +533,7 @@ export default function ComboSearchResultsView({
               </div>
 
               <FilterGroup title="Loại combo">
-                {COMBO_TYPES.map((type) => (
+                {comboTypeOptions.map((type) => (
                   <CheckRow
                     key={type}
                     checked={selectedComboTypes.includes(type)}
@@ -433,11 +546,15 @@ export default function ComboSearchResultsView({
               <FilterGroup title="Điểm đến">
                 <select
                   value={selectedDestination}
-                  onChange={(e) => setSelectedDestination(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setSelectedDestination(val);
+                    syncSearchUrl({ destination: val });
+                  }}
                   className="w-full cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 focus:border-bamboo-700 focus:outline-none focus:ring-0"
                 >
                   <option value="Tất cả">Tất cả điểm đến</option>
-                  {DESTINATIONS.map((d) => (
+                  {destinationOptions.map((d) => (
                     <option key={d} value={d}>
                       {d}
                     </option>
@@ -513,8 +630,10 @@ export default function ComboSearchResultsView({
             ) : (
               <div className={isGrid ? "grid gap-6 md:grid-cols-2" : "space-y-6"}>
                 {filteredCombos.map((combo) => {
-                  const VehicleIcon = combo.vehicle === "Máy bay" ? PlaneTakeoff : Bus;
                   const original = combo.originalPrice || Math.round(combo.price * 1.3);
+                  const detailUrl = searchParams.departDate
+                    ? `/combos/${combo.id}?departDate=${encodeURIComponent(searchParams.departDate)}`
+                    : `/combos/${combo.id}`;
                   return (
                     <article
                       key={combo.id}
@@ -527,7 +646,7 @@ export default function ComboSearchResultsView({
                           isGrid ? "aspect-[4/3]" : "aspect-[4/3] md:aspect-auto md:w-72 lg:w-80"
                         }`}
                       >
-                        <Link to={`/combos/${combo.id}`} state={{ previewData: combo }} className="block h-full">
+                        <Link to={detailUrl} state={{ previewData: combo }} className="block h-full">
                           <img
                             src={combo.image || (combo.images && combo.images[0])}
                             alt={combo.title}
@@ -541,8 +660,8 @@ export default function ComboSearchResultsView({
                           </span>
                         )}
                         <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-cream/95 px-2.5 py-1 text-xs font-medium text-slate-800 backdrop-blur">
-                          <VehicleIcon className="h-3.5 w-3.5 text-bamboo-700" />
-                          {combo.vehicle}
+                          <PlaneTakeoff className="h-3.5 w-3.5 text-bamboo-700" />
+                          {combo.vehicle || "Máy bay"}
                           {combo.airline && <span className="text-slate-500">· {combo.airline}</span>}
                         </span>
                         <button
@@ -560,7 +679,7 @@ export default function ComboSearchResultsView({
                           {combo.comboType || "Combo"}
                           {combo.code && <span className="ml-2 font-mono normal-case tracking-normal text-slate-400">{combo.code}</span>}
                         </p>
-                        <Link to={`/combos/${combo.id}`} state={{ previewData: combo }}>
+                        <Link to={detailUrl} state={{ previewData: combo }}>
                           <h2 className="font-display text-2xl leading-tight text-slate-900 transition-colors hover:text-bamboo-700">
                             {combo.title}
                           </h2>
@@ -625,7 +744,7 @@ export default function ComboSearchResultsView({
                           </div>
                           <div className="flex items-center gap-2">
                             <Link
-                              to={`/combos/${combo.id}`}
+                              to={detailUrl}
                               state={{ previewData: combo }}
                               className="rounded-full px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:text-bamboo-800"
                             >
@@ -633,7 +752,13 @@ export default function ComboSearchResultsView({
                             </Link>
                             <button
                               type="button"
-                              onClick={() => onBookCombo && onBookCombo(combo)}
+                              onClick={() =>
+                                onBookCombo &&
+                                onBookCombo({
+                                  ...combo,
+                                  selectedDepartureDate: searchParams.departDate,
+                                })
+                              }
                               className="inline-flex items-center gap-2 rounded-full bg-bamboo-800 py-2 pl-5 pr-2 text-sm font-medium text-cream transition-colors hover:bg-bamboo-900"
                             >
                               Đặt combo
@@ -659,7 +784,11 @@ export default function ComboSearchResultsView({
           isOpen={Boolean(quickViewCombo)}
           onClose={() => setQuickViewCombo(null)}
           onBookNow={(c) => {
-            onBookCombo && onBookCombo(c);
+            onBookCombo &&
+              onBookCombo({
+                ...c,
+                selectedDepartureDate: searchParams.departDate,
+              });
           }}
         />
       )}

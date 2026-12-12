@@ -153,7 +153,7 @@ const identityProxy = createReverseProxy({
 app.use('/api/v1/auth', identityProxy);
 app.use('/api/auth', identityProxy);
 
-// 4.2 Catalog Service Proxy (Hotels, Destinations, Restaurants, Tours - Port 5002)
+// 4.2 Catalog Service Proxy (Tours, Hotels, Flights, Combos, Destinations, Banners - Port 5002)
 app.use(
   ['/api/v1/catalog', '/api/tours', '/api/combos', '/api/banners', '/api/flights'],
   requireAdminForCatalogMutationsAndDrafts,

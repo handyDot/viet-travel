@@ -5,7 +5,7 @@
 # 2. mongo            : MongoDB 7 (Catalog DB, Itinerary DB)
 # 3. redis            : Redis 7 In-Memory Pub/Sub Event Bus
 # 4. identity-service : Node.js Microservice (Auth, JWT, RBAC - Port 5001)
-# 5. catalog-service  : Node.js Microservice (Hotels, Restaurants - Port 5002)
+# 5. catalog-service  : Node.js Microservice (Tours, Hotels, Flights, Combos - Port 5002)
 # 6. itinerary-service: Node.js Microservice (AI Planner, Circuit Breaker - Port 5003)
 # 7. booking-service  : Node.js Microservice (Orders & Event Producer - Port 5004)
 # 8. payment-service  : Node.js Microservice (Transactions, PayOS & Consumer - Port 5005)
@@ -128,7 +128,7 @@ services:
       - dulich-network
 
   # ============================================================================
-  # 5. MICROSERVICE 2: Catalog Service (Hotels, Restaurants, Destinations)
+  # 5. MICROSERVICE 2: Catalog Service (Tours, Hotels, Flights, Combos, Destinations, Banners)
   # ============================================================================
   catalog-service:
     build:
@@ -208,6 +208,7 @@ services:
       POSTGRES_DB: booking_db
       REDIS_HOST: redis
       REDIS_PORT: 6379
+      PAYMENT_SERVICE_URL: http://payment-service:5005
     depends_on:
       postgres:
         condition: service_healthy

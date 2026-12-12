@@ -540,5 +540,90 @@ export default [
     reviews: [
       { userName: 'Đức Anh', rating: 5, comment: 'Phòng sang trọng, hải sản tươi ngon tuyệt vời.' }
     ]
+  },
+  {
+    id: 'htl_furama_dn',
+    name: 'Furama Resort Đà Nẵng',
+    destination: 'Đà Nẵng',
+    city: 'Đà Nẵng',
+    address: '103 - 105 Võ Nguyên Giáp, Ngũ Hành Sơn, Đà Nẵng',
+    shortAddress: 'Da Nang',
+    type: 'resort',
+    stars: 5,
+    pricePerNight: 2650000,
+    availableRooms: 18,
+    rating: 9.3,
+    ratingText: 'Xuất sắc',
+    reviewsCount: 1640,
+    image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80'
+    ],
+    tags: ['Sát biển Mỹ Khê', '3 hồ bơi vô cực', 'Buffet hải sản quốc tế'],
+    amenities: ['Bữa sáng miễn phí', 'Hồ bơi vô cực', 'Bãi biển riêng', 'Spa cao cấp', 'Đưa đón sân bay', 'Wifi miễn phí'],
+    description: 'Khu nghỉ dưỡng ẩm thực di sản 5 sao hàng đầu tại bãi biển Mỹ Khê Đà Nẵng với kiến trúc Đông Dương tinh tế.',
+    featured: true,
+    roomsAvailable: [
+      { id: 'r_furama_1', name: 'Phòng Superior Hướng Vườn', bed: '1 giường King hoặc 2 giường Twin', capacity: '2 người lớn', price: 2650000 },
+      { id: 'r_furama_2', name: 'Phòng Lagoon Superior Hướng Hồ', bed: '1 giường King', capacity: '2 người lớn', price: 3450000 }
+    ],
+    reviews: [
+      { userName: 'Thanh Hà', rating: 5, comment: 'Khu vườn nhiệt đới và hồ bơi lagoon rất đẹp, đồ ăn sáng xuất sắc.' }
+    ]
+  },
+  {
+    id: 'htl_flc_qn',
+    name: 'FLC Luxury Resort Quy Nhơn',
+    destination: 'Quy Nhơn',
+    city: 'Quy Nhơn',
+    address: 'Khu 4, Nhơn Lý - Bãi biển Cát Tiến, TP. Quy Nhơn, Bình Định',
+    shortAddress: 'Quy Nhon',
+    type: 'resort',
+    stars: 5,
+    pricePerNight: 2950000,
+    availableRooms: 16,
+    rating: 9.0,
+    ratingText: 'Xuất sắc',
+    reviewsCount: 890,
+    image: 'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=800&q=80',
+    images: ['https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=800&q=80'],
+    tags: ['Villa hồ bơi riêng', 'Gần Kỳ Co - Eo Gió', 'Sân Golf 36 hố'],
+    amenities: ['Bữa sáng miễn phí', 'Hồ bơi riêng', 'Bãi biển Nhơn Lý', 'Xe đưa đón sân bay', 'Wifi miễn phí'],
+    description: 'Quần thể nghỉ dưỡng villa 5 sao ôm trọn bờ biển Nhơn Lý hoang sơ, cửa ngõ khám phá Kỳ Co - Eo Gió.',
+    featured: true,
+    roomsAvailable: [
+      { id: 'r_qn_1', name: 'Villa Hướng Biển Kèm Hồ Bơi Riêng', bed: '1 giường King', capacity: '2 người lớn', price: 2950000 }
+    ],
+    reviews: [
+      { userName: 'Minh Khoa', rating: 4.9, comment: 'Villa rộng, sát biển và rất tiện đi cano Kỳ Co.' }
+    ]
+  },
+  {
+    id: 'htl_silkpath_sp',
+    name: 'Silk Path Grand Resort & Spa Sapa',
+    destination: 'Sa Pa',
+    city: 'Sa Pa',
+    address: 'Đồi Quan 6, Tổ 10, Phường Sa Pa, Thị xã Sa Pa, Lào Cai',
+    shortAddress: 'Sa Pa',
+    type: 'resort',
+    stars: 5,
+    pricePerNight: 2950000,
+    availableRooms: 16,
+    rating: 9.4,
+    ratingText: 'Xuất sắc',
+    reviewsCount: 1120,
+    image: 'https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=800&q=80',
+    images: ['https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=800&q=80'],
+    tags: ['Bể bơi nước nóng', 'Kiến trúc Pháp cổ', 'View Hoàng Liên Sơn'],
+    amenities: ['Bữa sáng miễn phí', 'Bể bơi nước nóng bốn mùa', 'Spa cao cấp', 'Vườn hồng cổ', 'Wifi miễn phí'],
+    description: 'Khu nghỉ dưỡng 5 sao kiến trúc Đông Dương kiêu sa trên ngọn đồi riêng với tầm nhìn bao quát dãy Hoàng Liên Sơn.',
+    featured: true,
+    roomsAvailable: [
+      { id: 'r_sp_grand_1', name: 'Phòng Classic Garden View ngắm dãy Hoàng Liên Sơn', bed: '1 giường đôi lớn', capacity: '2 người lớn', price: 2950000 }
+    ],
+    reviews: [
+      { userName: 'Khánh Linh', rating: 5, comment: 'Vườn hồng và bể bơi nước nóng nhìn ra núi cực kỳ đáng tiền.' }
+    ]
   }
 ];

@@ -8,71 +8,78 @@ import {
   Search,
   Users,
   X,
+  XCircle,
 } from "lucide-react";
 import { DynamicIcon } from "../layout";
-
-// Danh sách các điểm đến & thành phố du lịch phổ biến tại Việt Nam
-const POPULAR_DESTINATIONS = [
-  { name: "Vũng Tàu", province: "Bà Rịa - Vũng Tàu", tag: "Biển & Nghỉ dưỡng", icon: "fa-umbrella-beach" },
-  { name: "Đà Lạt", province: "Lâm Đồng", tag: "Cao nguyên & Mộng mơ", icon: "fa-mountain-sun" },
-  { name: "Nha Trang", province: "Khánh Hòa", tag: "Vịnh biển đẹp nhất", icon: "fa-water" },
-  { name: "Phú Quốc", province: "Kiên Giang", tag: "Đảo ngọc thiên đường", icon: "fa-island-tropical" },
-  { name: "Đà Nẵng", province: "Thành phố đáng sống", tag: "Cầu Rồng & Mỹ Khê", icon: "fa-city" },
-  { name: "Hội An", province: "Quảng Nam", tag: "Phố cổ di sản", icon: "fa-archway" },
-  { name: "Quy Nhơn", province: "Bình Định", tag: "Biển xanh Kỳ Co", icon: "fa-compass" },
-  { name: "Phan Thiết - Mũi Né", province: "Bình Thuận", tag: "Đồi cát bay", icon: "fa-sun" },
-  { name: "Hạ Long", province: "Quảng Ninh", tag: "Kỳ quan thiên nhiên", icon: "fa-ship" },
-  { name: "Sa Pa", province: "Lào Cai", tag: "Săn mây Fansipan", icon: "fa-cloud-sun" },
-  { name: "TP. Hồ Chí Minh", province: "Miền Nam", tag: "Sôi động & Mua sắm", icon: "fa-building" },
-  { name: "Hà Nội", province: "Miền Bắc", tag: "Thủ đô nghìn năm", icon: "fa-landmark" }
-];
+import {
+  addDaysToIsoDate,
+  fetchHotelOptionsWithFallback,
+  getOffsetIsoDate,
+  normalizeSearchText,
+} from "../../utils/catalogSearchUtils";
 
 export default function HotelSearchWidget({
   initialValues = {},
   onSearch,
   standaloneHero = false,
 }) {
-  // Destination
+  const todayIso = getOffsetIsoDate(0);
+
+  // Destination lấy hoàn toàn từ khách sạn thực tế trong Catalog DB
   const [destination, setDestination] = useState(
-    initialValues.destination || "Vũng Tàu"
+    initialValues.destination && initialValues.destination !== "Tất cả"
+      ? initialValues.destination
+      : "",
   );
   const [showDestSuggestions, setShowDestSuggestions] = useState(false);
-  const [destinationsList, setDestinationsList] = useState(POPULAR_DESTINATIONS);
+  const [destinationsList, setDestinationsList] = useState([]);
 
-  // Lấy danh sách điểm đến thực tế từ Catalog Service
+  // Lấy danh sách thành phố thực sự có khách sạn đang mở bán từ Catalog Service
   useEffect(() => {
-    fetch('/api/v1/catalog/destinations')
-      .then(res => res.json())
-      .then(json => {
-        if (json.success && Array.isArray(json.data) && json.data.length > 0) {
-          const apiDestinations = json.data.map(d => ({
-            name: d.name.includes(' - ') ? d.name.split(' - ')[0] : d.name,
-            province: d.province || d.region || 'Việt Nam',
-            tag: (d.tags && d.tags[0]) || 'Điểm đến hot',
-            icon: (d.name.toLowerCase().includes('biển') || d.name.toLowerCase().includes('vũng tàu') || d.name.toLowerCase().includes('phú quốc') || d.name.toLowerCase().includes('nha trang'))
-              ? 'fa-umbrella-beach'
-              : 'fa-mountain-sun'
-          }));
-
-          const combined = [...apiDestinations];
-          POPULAR_DESTINATIONS.forEach(p => {
-            if (!combined.some(c => c.name.toLowerCase() === p.name.toLowerCase())) {
-              combined.push(p);
-            }
-          });
-          setDestinationsList(combined);
-        }
-      })
-      .catch(() => {});
+    let isMounted = true;
+    fetchHotelOptionsWithFallback().then((json) => {
+      if (!isMounted || !json?.success) return;
+      if (Array.isArray(json.destinations)) {
+        setDestinationsList(
+          json.destinations.map((d) => ({
+            name: d.name,
+            province: d.province || "Việt Nam",
+            tag: d.tag || `${d.count || 1} chỗ ở`,
+            icon:
+              normalizeSearchText(d.name).includes("vung tau") ||
+              normalizeSearchText(d.name).includes("phu quoc") ||
+              normalizeSearchText(d.name).includes("nha trang") ||
+              normalizeSearchText(d.name).includes("quy nhon") ||
+              normalizeSearchText(d.name).includes("ha long")
+                ? "fa-umbrella-beach"
+                : normalizeSearchText(d.name).includes("da lat") ||
+                    normalizeSearchText(d.name).includes("sa pa")
+                  ? "fa-mountain-sun"
+                  : "fa-city",
+          })),
+        );
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
-  // Dates (format YYYY-MM-DD for standard date input)
+  // Dates (không tự điền sẵn - hiển thị placeholder tới khi người dùng chọn)
   const [checkIn, setCheckIn] = useState(
-    initialValues.checkIn || "2026-11-14"
+    initialValues.checkIn && initialValues.checkIn >= todayIso
+      ? initialValues.checkIn
+      : "",
   );
-  const [checkOut, setCheckOut] = useState(
-    initialValues.checkOut || "2026-11-15"
-  );
+  const [checkOut, setCheckOut] = useState(() => {
+    const start =
+      initialValues.checkIn && initialValues.checkIn >= todayIso
+        ? initialValues.checkIn
+        : "";
+    if (!initialValues.checkOut) return "";
+    if (start && initialValues.checkOut <= start) return "";
+    return initialValues.checkOut >= todayIso ? initialValues.checkOut : "";
+  });
 
   // Rooms & Guests Popover State
   const [rooms, setRooms] = useState(initialValues.rooms || 1);
@@ -80,9 +87,46 @@ export default function HotelSearchWidget({
     initialValues.guests || {
       adults: 2,
       children: 0,
-    }
+    },
   );
   const [showGuestPicker, setShowGuestPicker] = useState(false);
+
+  const initGuestAdults = initialValues.guests?.adults;
+  const initGuestChildren = initialValues.guests?.children;
+
+  // Đồng bộ khi initialValues thay đổi từ URL
+  useEffect(() => {
+    const nextIn =
+      initialValues.checkIn && initialValues.checkIn >= todayIso
+        ? initialValues.checkIn
+        : "";
+    const nextOut =
+      initialValues.checkOut &&
+      (!nextIn || initialValues.checkOut > nextIn) &&
+      initialValues.checkOut >= todayIso
+        ? initialValues.checkOut
+        : "";
+    setDestination(
+      initialValues.destination && initialValues.destination !== "Tất cả"
+        ? initialValues.destination
+        : "",
+    );
+    setCheckIn(nextIn);
+    setCheckOut(nextOut);
+    setRooms(initialValues.rooms || 1);
+    setGuests({
+      adults: initGuestAdults ?? 2,
+      children: initGuestChildren ?? 0,
+    });
+  }, [
+    initialValues.destination,
+    initialValues.checkIn,
+    initialValues.checkOut,
+    initialValues.rooms,
+    initGuestAdults,
+    initGuestChildren,
+    todayIso,
+  ]);
 
   // Refs for outside click handling
   const destPickerRef = useRef(null);
@@ -113,6 +157,7 @@ export default function HotelSearchWidget({
 
   // Tính số đêm lưu trú (Nights count)
   const calculateNights = () => {
+    if (!checkIn || !checkOut) return 1;
     try {
       const d1 = new Date(checkIn);
       const d2 = new Date(checkOut);
@@ -122,6 +167,15 @@ export default function HotelSearchWidget({
     } catch {
       return 1;
     }
+  };
+
+  const formatShortDate = (isoStr, fallbackText = "Chọn ngày...") => {
+    if (!isoStr) return fallbackText;
+    const parts = isoStr.split("-");
+    if (parts.length === 3) {
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+    return isoStr;
   };
 
   const nightsCount = calculateNights();
@@ -171,7 +225,9 @@ export default function HotelSearchWidget({
               onClick={() => setShowGuestPicker(!showGuestPicker)}
               className="flex items-center gap-2 font-medium text-slate-700 hover:text-brand-primary py-1 px-2.5 rounded-lg hover:bg-slate-50 transition"
             >
-              <span className="text-slate-700 font-semibold">Phòng & Số khách:</span>
+              <span className="text-slate-700 font-semibold">
+                Phòng & Số khách:
+              </span>
               <span className="flex items-center gap-1.5 font-bold text-slate-900">
                 <BedDouble className="w-4 h-4 text-brand-primary" />
                 <span className="text-brand-primary">{rooms}</span>
@@ -190,7 +246,9 @@ export default function HotelSearchWidget({
                   {/* Số phòng */}
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="font-bold text-slate-800 text-sm">Số phòng</p>
+                      <p className="font-bold text-slate-800 text-sm">
+                        Số phòng
+                      </p>
                       <p className="text-xs text-slate-400">Tối đa 10 phòng</p>
                     </div>
                     <div className="flex items-center gap-3">
@@ -219,8 +277,12 @@ export default function HotelSearchWidget({
                   {/* Người lớn */}
                   <div className="flex items-center justify-between border-t border-slate-100 pt-3">
                     <div>
-                      <p className="font-bold text-slate-800 text-sm">Người lớn</p>
-                      <p className="text-xs text-slate-400">Từ 12 tuổi trở lên</p>
+                      <p className="font-bold text-slate-800 text-sm">
+                        Người lớn
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        Từ 12 tuổi trở lên
+                      </p>
                     </div>
                     <div className="flex items-center gap-3">
                       <button
@@ -302,9 +364,21 @@ export default function HotelSearchWidget({
               <input
                 type="text"
                 value={destination}
-                onChange={(e) => setDestination(e.target.value)}
+                onChange={(e) => {
+                  setDestination(e.target.value);
+                  setShowDestSuggestions(true);
+                }}
                 onFocus={() => setShowDestSuggestions(true)}
-                className="w-full bg-transparent p-0 text-sm font-bold text-brand-primary border-none focus:ring-0 truncate placeholder-slate-400"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    setShowDestSuggestions(false);
+                    handleSearchSubmit();
+                  } else if (e.key === "Escape") {
+                    setShowDestSuggestions(false);
+                  }
+                }}
+                className="w-full bg-transparent p-0 text-sm font-bold text-brand-primary border-none outline-none focus:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 truncate placeholder-slate-400"
                 placeholder="Nhập thành phố, khách sạn, điểm đến..."
               />
             </div>
@@ -320,42 +394,51 @@ export default function HotelSearchWidget({
             )}
 
             {/* Suggestions Dropdown */}
-            {showDestSuggestions && (
-              <div className="absolute left-0 top-full mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 py-2.5 z-[100] max-h-72 overflow-y-auto">
-                <div className="px-4 py-2 text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between border-b border-slate-100">
-                  <span>Điểm đến nổi bật</span>
-                  <span className="text-[10px] text-slate-400 font-normal">Gợi ý cho bạn</span>
+            {showDestSuggestions && destinationsList.length > 0 && (
+              <div className="absolute left-0 top-full mt-2 w-full bg-white rounded-2xl shadow-2xl border border-slate-200 py-2 z-[100] max-h-72 overflow-y-auto">
+                <div className="px-4 py-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
+                  <span>Điểm đến phổ biến</span>
                 </div>
                 {destinationsList
-                  .filter(dest => !destination || dest.name.toLowerCase().includes(destination.toLowerCase()) || dest.province.toLowerCase().includes(destination.toLowerCase()))
+                  .filter((dest) => {
+                    const q = normalizeSearchText(destination);
+                    if (!q) return true;
+                    return (
+                      normalizeSearchText(dest.name).includes(q) ||
+                      normalizeSearchText(dest.province).includes(q)
+                    );
+                  })
                   .map((dest) => (
-                  <button
-                    key={dest.name}
-                    type="button"
-                    onClick={() => {
-                      setDestination(dest.name);
-                      setShowDestSuggestions(false);
-                    }}
-                    className="w-full text-left px-4 py-2.5 hover:bg-blue-50/80 flex items-center justify-between text-xs transition cursor-pointer"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-7 h-7 rounded-lg bg-blue-50 text-brand-primary flex items-center justify-center flex-shrink-0">
-                        <DynamicIcon name={dest.icon} className="w-3.5 h-3.5" />
+                    <button
+                      key={dest.name}
+                      type="button"
+                      onClick={() => {
+                        setDestination(dest.name);
+                        setShowDestSuggestions(false);
+                      }}
+                      className="w-full text-left px-4 py-2.5 hover:bg-blue-50/80 flex items-center justify-between text-xs transition cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-7 h-7 rounded-lg bg-blue-50 text-brand-primary flex items-center justify-center flex-shrink-0">
+                          <DynamicIcon
+                            name={dest.icon}
+                            className="w-3.5 h-3.5"
+                          />
+                        </div>
+                        <div>
+                          <span className="font-bold text-slate-800 block text-sm">
+                            {dest.name}
+                          </span>
+                          <span className="text-[11px] text-slate-400 block">
+                            {dest.province}
+                          </span>
+                        </div>
                       </div>
-                      <div>
-                        <span className="font-bold text-slate-800 block text-sm">
-                          {dest.name}
-                        </span>
-                        <span className="text-[11px] text-slate-400 block">
-                          {dest.province}
-                        </span>
-                      </div>
-                    </div>
-                    <span className="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-medium">
-                      {dest.tag}
-                    </span>
-                  </button>
-                ))}
+                      <span className="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-medium">
+                        {dest.tag}
+                      </span>
+                    </button>
+                  ))}
               </div>
             )}
           </div>
@@ -367,38 +450,113 @@ export default function HotelSearchWidget({
             </div>
 
             {/* Nhận phòng */}
-            <div className="flex-1">
-              <span className="block text-[11px] text-slate-500 font-medium">
-                Nhận phòng
-              </span>
+            <div className="relative flex-1 flex items-center gap-1.5 min-w-0">
+              <div className="flex-1 min-w-0">
+                <span className="block text-[11px] text-slate-500 font-medium">
+                  Nhận phòng
+                </span>
+                <span
+                  className={`block text-sm truncate ${
+                    checkIn
+                      ? "font-bold text-brand-primary"
+                      : "font-normal text-slate-400"
+                  }`}
+                >
+                  {formatShortDate(checkIn, "Chọn ngày...")}
+                </span>
+              </div>
               <input
                 type="date"
+                min={todayIso}
                 value={checkIn}
-                onChange={(e) => setCheckIn(e.target.value)}
-                className="w-full bg-transparent p-0 text-sm font-bold text-brand-primary border-none focus:ring-0 cursor-pointer"
+                onChange={(e) => {
+                  const nextIn = e.target.value;
+                  setCheckIn(nextIn);
+                  if (nextIn && (!checkOut || checkOut <= nextIn)) {
+                    setCheckOut(addDaysToIsoDate(nextIn, 1));
+                  }
+                }}
+                onClick={(e) => {
+                  setShowDestSuggestions(false);
+                  setShowGuestPicker(false);
+                  try {
+                    e.currentTarget.showPicker?.();
+                  } catch {}
+                }}
+                aria-label="Chọn ngày nhận phòng"
+                className="absolute inset-0 z-10 opacity-0 cursor-pointer w-full h-full"
               />
+              {checkIn && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setCheckIn("");
+                    setCheckOut("");
+                  }}
+                  className="relative z-20 text-slate-400 hover:text-slate-600 focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 shrink-0"
+                  title="Xóa ngày nhận phòng"
+                >
+                  <XCircle className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
 
             {/* Vertical Separator */}
             <div className="h-7 w-[1px] bg-slate-300 mx-3"></div>
 
             {/* Trả phòng */}
-            <div className="flex-1">
-              <span className="block text-[11px] text-slate-500 font-medium">
-                Trả phòng
-              </span>
+            <div className="relative flex-1 flex items-center gap-1.5 min-w-0">
+              <div className="flex-1 min-w-0">
+                <span className="block text-[11px] text-slate-500 font-medium">
+                  Trả phòng
+                </span>
+                <span
+                  className={`block text-sm truncate ${
+                    checkOut
+                      ? "font-bold text-brand-primary"
+                      : "font-normal text-slate-400"
+                  }`}
+                >
+                  {formatShortDate(checkOut, "Chọn ngày...")}
+                </span>
+              </div>
               <input
                 type="date"
+                min={addDaysToIsoDate(checkIn || todayIso, 1)}
                 value={checkOut}
                 onChange={(e) => setCheckOut(e.target.value)}
-                className="w-full bg-transparent p-0 text-sm font-bold text-brand-primary border-none focus:ring-0 cursor-pointer"
+                onClick={(e) => {
+                  setShowDestSuggestions(false);
+                  setShowGuestPicker(false);
+                  try {
+                    e.currentTarget.showPicker?.();
+                  } catch {}
+                }}
+                aria-label="Chọn ngày trả phòng"
+                className="absolute inset-0 z-10 opacity-0 cursor-pointer w-full h-full"
               />
+              {checkOut && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setCheckOut("");
+                  }}
+                  className="relative z-20 text-slate-400 hover:text-slate-600 focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 shrink-0"
+                  title="Xóa ngày trả phòng"
+                >
+                  <XCircle className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
 
-            {/* Pill hiển thị số đêm */}
-            <div className="ml-2 bg-slate-200/80 text-slate-700 text-xs font-semibold px-2.5 py-1 rounded-full whitespace-nowrap shadow-xs">
-              {nightsCount} đêm
-            </div>
+            {/* Pill hiển thị số đêm (chỉ hiện khi đã chọn đủ ngày) */}
+            {checkIn && checkOut && (
+              <div className="ml-2 bg-slate-200/80 text-slate-700 text-xs font-semibold px-2.5 py-1 rounded-full whitespace-nowrap shadow-xs">
+                {nightsCount} đêm
+              </div>
+            )}
           </div>
 
           {/* Box 3: Search Button (Col 11 to 12) */}
@@ -422,7 +580,7 @@ export default function HotelSearchWidget({
       <div
         className="relative bg-cover bg-center overflow-visible pt-2 sm:pt-4 pb-32 sm:pb-44 flex flex-col justify-start z-20 min-h-[460px]"
         style={{
-          backgroundImage: `linear-gradient(to bottom, rgba(15, 23, 42, 0.4), rgba(15, 23, 42, 0.7)), url('https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1920&q=80')`,
+          backgroundImage: `linear-gradient(to bottom, rgba(15, 23, 42, 0.4), rgba(15, 23, 42, 0.7)), url('https://images.unsplash.com/photo-1611892440504-42a792e24d32?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D')`,
         }}
       >
         {widgetContent}
@@ -432,4 +590,3 @@ export default function HotelSearchWidget({
 
   return widgetContent;
 }
-

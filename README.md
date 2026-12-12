@@ -48,14 +48,14 @@ flowchart TD
 
 ### Nhóm người dùng (Actors) & Phân quyền RBAC
 - **Khách hàng (`CONSUMER`)**: Tra cứu tour, khách sạn, vé máy bay, combo; trò chuyện với Trợ lý AI; đặt chỗ, thanh toán mã VietQR qua PayOS và quản lý đơn hàng cá nhân.
-- **Quản trị viên (`ADMIN`)**: Truy cập cổng `/admin` gồm 10 phân hệ quản trị (đơn hàng, giao dịch, người dùng, tour, điểm đến, khách sạn, combo, banner trang chủ, sơ đồ topology dịch vụ và nhật ký sự kiện Redis).
+- **Quản trị viên (`ADMIN`)**: Truy cập cổng `/admin` gồm **10 phân hệ quản trị** (`orders`, `transactions`, `users`, `tours`, `hotels`, `flights`, `combos`, `banners`, `topology`, `events`).
 
 ### Danh sách 5 Microservices
 
 | STT | Microservice | Port | CSDL Độc Lập | Trách nhiệm & Cơ chế kỹ thuật |
 |:---:|---|:---:|---|---|
 | **1** | **Identity Service** | `5001` | PostgreSQL (`identity_db`) | Quản lý người dùng, RBAC (`ADMIN`, `CONSUMER`), đăng nhập Email/SĐT + JWT, **Google OAuth**, đổi mật khẩu và khôi phục mật khẩu qua **OTP gửi Gmail OAuth2**. |
-| **2** | **Catalog Service** | `5002` | MongoDB (`catalog_db`) | Quản lý **Tour**, **Khách sạn**, **Combo**, **Điểm đến**, **Nhà hàng** và **Banner trang chủ động**; hỗ trợ tìm kiếm, lọc và quản trị CRUD. |
+| **2** | **Catalog Service** | `5002` | MongoDB (`catalog_db`) | Quản lý **Tour** (cờ `isFlashSale`, khớp tên tour & 63 tỉnh thành Việt Nam), **Khách sạn**, **Vé máy bay** (giá động theo chặng/hãng/khung giờ/cận ngày), **Combo máy bay** liên kết DB Khách sạn + Vé bay, **Điểm đến**, **Nhà hàng** và **Banner trang chủ động**. |
 | **3** | **Itinerary Service** | `5003` | MongoDB (`itinerary_db`) | Lập lịch trình du lịch & **AI Chatbot (`@google/genai`)** tư vấn dựa trên dữ liệu Catalog thật; áp dụng **Circuit Breaker** và **Redis Cache**. |
 | **4** | **Booking Service** | `5004` | PostgreSQL (`booking_db`) | Xử lý đặt chỗ & đơn hàng (`PENDING_PAYMENT`, `CONFIRMED`, `CANCELLED`); dùng **Redis Distributed Lock (15 phút)** chống đặt trùng, gửi vé điện tử qua email và phát sự kiện `ORDER_CREATED`. |
 | **5** | **Payment Service** | `5005` | PostgreSQL (`payment_db`) | Tích hợp **PayOS / VietQR**, xác minh chữ ký webhook & đối soát giao dịch (`INITIATED`, `SUCCESS`, `FAILED`), phát sự kiện `PAYMENT_SUCCESS` / `PAYMENT_FAILED`. |
@@ -95,7 +95,7 @@ flowchart TD
 - **`payment_db`** ([database/postgres/03_payment_db.sql](database/postgres/03_payment_db.sql)): `transactions`.
 
 ### MongoDB 7 (2 Database độc lập)
-- **`catalog_db`** ([database/mongo/catalog_schema.json](database/mongo/catalog_schema.json)): Collections `tours`, `hotels`, `combos`, `destinations`, `restaurants`, `banners`.
+- **`catalog_db`** ([database/mongo/catalog_schema.json](database/mongo/catalog_schema.json)): Collections `tours`, `hotels`, `flights`, `combos`, `destinations`, `banners`.
 - **`itinerary_db`** ([database/mongo/itinerary_schema.json](database/mongo/itinerary_schema.json)): Collection `itineraries` lưu lịch trình theo ngày và khung giờ hoạt động.
 
 ---
@@ -106,12 +106,12 @@ Frontend xây dựng bằng **React 18 + Vite + Tailwind CSS + Lucide React** th
 - **Nhận diện & Bảng màu ([client/tailwind.config.js](client/tailwind.config.js), [client/src/index.css](client/src/index.css)):** Tông chủ đạo xanh tre (`bamboo`), điểm nhấn đất nung (`terracotta`), phụ trợ `lagoon`, nền kem ấm `cream` (`#f6f2ea`); kết hợp font serif `Fraunces` cho tiêu đề/giá và `Be Vietnam Pro` cho nội dung.
 - **Bộ khung giao diện dùng chung ([client/src/components/layout/](client/src/components/layout/index.js)):** `BrandMark`, `MainHeader`, `MainFooter`, `SectionHeading`, `LayeredPromoCard`, `HorizontalCarousel`, `DetailPageShell`, `DetailGallery`, `BookingAside` (kèm `MobileBookBar`), `CheckoutSteps`.
 - **Các màn hình chính ([client/src/App.jsx](client/src/App.jsx)):**
-  - **Trang chủ (`/`):** Slider banner khuyến mãi động (`/api/banners`), dải truy cập nhanh 4 dịch vụ, mục `01` Tour trọn gói lọc theo 7 vùng miền, `02` Ưu đãi giờ chót (Flash Sale), `03` Combo vé + phòng, `04` Về chúng tôi.
-  - **Tìm kiếm & Chi tiết dịch vụ:** `/tours`, `/tours/search`, `/tours/:id`, `/hotels`, `/hotels/search`, `/hotels/:id`, `/flights`, `/flights/search`, `/combos`, `/combos/search`, `/combos/:id`, `/destinations/:id`.
-  - **Đặt chỗ & Thanh toán PayOS:** `/booking`, `/booking/:type/:id`, `/payment/:orderId` hỗ trợ sinh mã QR VietQR từ PayOS, đếm ngược giữ chỗ và kiểm tra trạng thái thanh toán.
+  - **Trang chủ (`/`):** Slider banner khuyến mãi động (`/api/v1/catalog/banners`), lối tắt nhanh 4 dịch vụ trên mobile/tablet, mục `01` Tour trọn gói lọc theo 7 vùng miền, `02` Ưu đãi giờ chót (`isFlashSale`), `03` Combo vé bay + phòng, `04` Về chúng tôi.
+  - **Tìm kiếm & Chi tiết dịch vụ:** `/tours`, `/tours/search`, `/tours/:id`, `/hotels`, `/hotels/search`, `/hotels/:id`, `/flights`, `/flights/search`, `/flights/booking`, `/booking/flight/:id`, `/combos`, `/combos/search`, `/combos/:id`, `/destinations/:id`. Toàn bộ bộ lọc Tour, Khách sạn, Vé máy bay, Combo đều đồng bộ tùy chọn & ngày mặc định động từ Backend API.
+  - **Đặt chỗ & Thanh toán PayOS:** `/booking`, `/booking/:type/:id`, `/booking/flight/:id`, `/payment/:orderId` hỗ trợ sinh mã QR VietQR từ PayOS, đếm ngược giữ chỗ và kiểm tra trạng thái thanh toán tự động.
   - **Xác thực & Tài khoản (`/account/:tab`):** `AuthModal` hỗ trợ Đăng nhập, Đăng ký (kèm chọn Tỉnh/Thành & Quận/Huyện), Google OAuth một chạm, Khôi phục mật khẩu OTP qua email (3 bước); trang tài khoản quản lý hồ sơ, đơn hàng và đổi mật khẩu.
   - **Trợ lý AI Du lịch (`AiAssistantWidget`):** Hộp chat nổi ở góc dưới phải, kết nối `/api/v1/itineraries/chat` tư vấn lịch trình và dẫn trực tiếp tới dịch vụ phù hợp.
-  - **Cổng Quản trị (`/admin/:tab`):** Giao diện riêng kèm `AdminSidebar` gồm 10 tab: `orders`, `transactions`, `users`, `tours`, `destinations`, `hotels`, `combos`, `banners`, `topology`, `events`.
+  - **Cổng Quản trị (`/admin/:tab`):** Giao diện riêng kèm `AdminSidebar` gồm **10 tab**: `orders`, `transactions`, `users`, `tours`, `hotels`, `flights`, `combos`, `banners`, `topology`, `events`.
 
 ---
 
@@ -122,8 +122,9 @@ du_lich/
 ├── client/                         # Frontend React 18 + Vite + Tailwind CSS
 │   ├── src/
 │   │   ├── components/             # layout/, home/, tour/, hotel/, transport/, combo/, auth/, itinerary/, admin/
-│   │   ├── pages/                  # HomePage, *DetailPage, SearchResultsPages, BookingPage, PaymentPage, AccountPage, AdminPage
-│   │   ├── data/                   # Dữ liệu hành chính Việt Nam (Tỉnh/Thành, Quận/Huyện)
+│   │   ├── pages/                  # HomePage, *DetailPage, SearchResultsPages, BookingPage, FlightBookingPage, PaymentPage, AccountPage, AdminPage
+│   │   ├── utils/                  # catalogSearchUtils.js (đồng bộ tùy chọn tìm kiếm & ngày động)
+│   │   ├── data/                   # Dữ liệu hành chính Việt Nam (Tỉnh/Thành, Phường/Xã)
 │   │   ├── App.jsx                 # React Router & Global Modals
 │   │   └── index.css               # Design tokens & editorial utility classes
 │   ├── Dockerfile
@@ -131,7 +132,7 @@ du_lich/
 ├── services/
 │   ├── api-gateway/                # Express API Gateway, JWT/RBAC, Reverse Proxy, Swagger UI (Port 5000)
 │   ├── identity-service/           # Auth, RBAC, Google OAuth, Gmail OTP Mailer (Port 5001)
-│   ├── catalog-service/            # Tours, Hotels, Combos, Destinations, Restaurants, Banners (Port 5002)
+│   ├── catalog-service/            # Tours, Hotels, Flights (flightPricing.js), Combos (comboPricing.js), Banners (Port 5002)
 │   ├── itinerary-service/          # AI Gemini Planner, Circuit Breaker, Redis Cache (Port 5003)
 │   ├── booking-service/            # Checkout, Redis Distributed Lock, E-Ticket Mailer (Port 5004)
 │   ├── payment-service/            # PayOS VietQR, Webhook Verification, Event Bus (Port 5005)
@@ -172,14 +173,24 @@ PAYOS_API_KEY=...
 PAYOS_CHECKSUM_KEY=...
 ```
 
-### Khởi chạy phát triển cục bộ (Hybrid / In-Memory Fallback)
+### Khởi chạy phát triển cục bộ
 
+**Cách A — Chạy toàn bộ API Gateway + 5 Services In-Process & Vite trên máy (không bật Docker `api-gateway`):**
 ```bash
 # 1. Cài đặt dependencies cho cả root (backend) và client (frontend)
 npm run install:all
 
 # 2. Chạy đồng thời API Gateway (5000) và Vite Client (5173)
 npm run dev
+```
+
+**Cách B — Chạy Backend/DB bằng Docker + Frontend Vite hot-reload (`npm run client`):**
+```bash
+# Build lại các container backend (không chạy container frontend để nhường cổng 5173 cho Vite)
+docker compose up -d --build --scale frontend=0
+
+# Chỉ chạy Vite dev server cho client/ (không dùng npm run dev để tránh trùng cổng 5000 với Docker api-gateway)
+npm run client
 ```
 
 Các lệnh hữu ích khác trong `package.json`:
@@ -244,7 +255,7 @@ docker compose down
 
 ### Kiểm thử tích hợp & Smoke Test
 ```bash
-# Chạy kiểm thử tích hợp SOA (tests/soa-integration.test.js)
+# Chạy 21 ca kiểm thử tích hợp SOA (tests/soa-integration.test.js)
 npm test
 ```
 Ngoài ra dự án có sẵn script kiểm tra Docker container:
@@ -252,6 +263,7 @@ Ngoài ra dự án có sẵn script kiểm tra Docker container:
 - Linux/macOS Bash: `tests/docker-smoke-test.sh`
 
 ### Tài liệu tham khảo trong `docs/`
+- Báo cáo tiến độ hiện tại: [docs/bao-cao-tien-do.md](docs/bao-cao-tien-do.md)
 - Báo cáo kiến trúc tổng quan: [docs/architecture-report.md](docs/architecture-report.md)
 - Tổng quan hiện trạng dự án: [docs/project-status-summary.md](docs/project-status-summary.md)
 - Thiết kế CSDL chi tiết: [docs/database-design.md](docs/database-design.md)

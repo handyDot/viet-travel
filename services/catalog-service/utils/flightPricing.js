@@ -51,7 +51,25 @@ export const AIRLINES = {
   },
 };
 
-/** Chuẩn hóa mã sân bay từ chuỗi nhập (vd: "TP HCM (SGN)" hoặc "Hà Nội" -> "SGN" / "HAN"). */
+const CITY_AIRPORT_ALIASES = {
+  'tp ho chi minh': 'SGN',
+  'ho chi minh': 'SGN',
+  'tp hcm': 'SGN',
+  'sai gon': 'SGN',
+  'ha noi': 'HAN',
+  'da nang': 'DAD',
+  'nha trang': 'CXR',
+  'cam ranh': 'CXR',
+  'phu quoc': 'PQC',
+  'hai phong': 'HPH',
+  'can tho': 'VCA',
+  'quy nhon': 'UIH',
+  'phu cat': 'UIH',
+  'da lat': 'DLI',
+  'lien khuong': 'DLI',
+};
+
+/** Chuẩn hóa mã sân bay từ chuỗi nhập (vd: "TP HCM (SGN)", "TP. Hồ Chí Minh" hoặc "Hà Nội" -> "SGN" / "HAN"). */
 export function resolveAirportCode(raw) {
   if (!raw) return '';
   const str = String(raw).trim();
@@ -61,7 +79,14 @@ export function resolveAirportCode(raw) {
   const upper = str.toUpperCase();
   if (/^[A-Z]{3}$/.test(upper)) return upper;
 
-  const norm = normalizeVietnameseText(str);
+  const norm = normalizeVietnameseText(str).replace(/[.,]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (CITY_AIRPORT_ALIASES[norm]) return CITY_AIRPORT_ALIASES[norm];
+  for (const [alias, code] of Object.entries(CITY_AIRPORT_ALIASES)) {
+    if (norm.includes(alias) || alias.includes(norm)) {
+      return code;
+    }
+  }
+
   const found = AIRPORTS.find(
     (a) =>
       normalizeVietnameseText(a.city).includes(norm) ||

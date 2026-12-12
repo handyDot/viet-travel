@@ -42,7 +42,7 @@ const NAV_ITEMS = [
   {
     id: "transport",
     label: "Vé máy bay",
-    longLabel: "Vé máy bay & Xe",
+    longLabel: "Vé máy bay",
     description: "Đặt vé nhanh, linh hoạt giờ bay",
     Icon: Plane,
     path: "FLIGHTS",

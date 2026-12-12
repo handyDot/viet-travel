@@ -142,32 +142,6 @@ db.hotels.insertMany([
   }
 ]);
 
-db.restaurants.drop();
-db.restaurants.insertMany([
-  {
-    restaurantId: "res_dn_01",
-    name: "Nhà Hàng Bếp Vy - Đặc Sản Xứ Quảng",
-    city: "Đà Nẵng",
-    address: "128 Nguyễn Tri Phương, Thanh Khê, Đà Nẵng",
-    cuisineType: "Ẩm thực Miền Trung",
-    averageCostPerPerson: 180000,
-    specialties: ["Mì Quảng ếch", "Bánh tráng cuốn thịt heo", "Bê thui Cầu Mống"],
-    images: ["https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=800"],
-    createdAt: new Date()
-  },
-  {
-    restaurantId: "res_hl_01",
-    name: "Hải Sản Biển Ngọc Hạ Long",
-    city: "Hạ Long",
-    address: "Khu đô thị Hùng Thắng, Bãi Cháy, Hạ Long",
-    cuisineType: "Hải sản tươi sống",
-    averageCostPerPerson: 350000,
-    specialties: ["Chả mực giã tay", "Cù kỳ sốt me", "Sá sùng rang"],
-    images: ["https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800"],
-    createdAt: new Date()
-  }
-]);
-
 db.destinations.drop();
 db.destinations.insertMany([
   { name: "Đà Nẵng - Hội An", region: "Miền Trung", tags: ["Biển", "Di sản", "Ẩm thực"] },

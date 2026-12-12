@@ -80,29 +80,18 @@ export default function HeroPromoBanners({ onSelectTour }) {
   }, [index, total]);
 
   const handleBannerClick = (banner) => {
-    const tourPayload = banner.tour || {
-      id: banner.tourId || banner.id,
-      code: banner.tourCode || "PROMO-TOUR",
-      title: banner.title,
-      location: banner.subtitle || "Điểm đến hấp dẫn",
-      price: banner.price || 0,
-      originalPrice: banner.originalPrice || 0,
-      duration: "Trọn gói hấp dẫn",
-      departure: "Toàn quốc",
-      transport: "Xe & Vé máy bay cao cấp",
-      rating: 4.9,
-      reviewsCount: 100,
-      availableSeats: 10,
-      image: banner.image,
-      description: banner.subtitle,
-      highlights: [banner.badge, "Dịch vụ chuẩn 4-5 sao", "Hướng dẫn viên nhiệt tình"].filter(Boolean),
-    };
-    const targetTourId = banner.tour?.id || banner.tourId;
-    if (targetTourId) {
-      navigate(`/tours/${encodeURIComponent(targetTourId)}`, { state: { previewData: tourPayload } });
+    const targetTourId = banner.tourId ?? banner.tour?.id;
+    if (targetTourId !== undefined && targetTourId !== null && String(targetTourId).trim() !== "") {
+      navigate(`/tours/${encodeURIComponent(targetTourId)}`, {
+        state: banner.tour ? { previewData: banner.tour } : undefined,
+      });
       return;
     }
-    onSelectTour && onSelectTour(tourPayload);
+    if (onSelectTour) {
+      onSelectTour(banner);
+      return;
+    }
+    navigate("/tours");
   };
 
   const handleTouchEnd = (e) => {

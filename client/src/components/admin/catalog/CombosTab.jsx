@@ -8,7 +8,6 @@ import {
   Eye,
   EyeOff,
   Plane,
-  Bus,
   Star,
   Clock,
 } from "lucide-react";
@@ -23,9 +22,7 @@ import ComboFormModal from "./ComboFormModal";
 
 const COMBO_TYPES = [
   "Máy bay + Khách sạn",
-  "Xe + Khách sạn",
   "Máy bay + Khách sạn + Vui chơi",
-  "Xe + Khách sạn + Vui chơi",
 ];
 
 const emptyCombo = () => ({
@@ -34,9 +31,22 @@ const emptyCombo = () => ({
   comboType: "Máy bay + Khách sạn",
   departure: "TP. Hồ Chí Minh",
   destination: "",
+  hotelId: "",
+  roomId: "",
   hotel: "",
+  roomType: "",
   hotelStars: 5,
   vehicle: "Máy bay",
+  originAirport: "SGN",
+  destinationAirport: "",
+  airlineCode: "VN",
+  outboundFlightId: "",
+  returnFlightId: "",
+  extraAddonPrice: 0,
+  nights: 2,
+  guestsPerRoom: 2,
+  comboDiscountPercent: 25,
+  useFixedPrice: false,
   price: 4990000,
   originalPrice: 6500000,
   duration: "3 ngày 2 đêm",
@@ -49,6 +59,8 @@ const emptyCombo = () => ({
 export default function CombosTab({
   combos,
   setCombos,
+  hotels = [],
+  flights = [],
   askConfirm,
   hasConfirmOpen,
   showToast,
@@ -100,6 +112,18 @@ export default function CombosTab({
       ...emptyCombo(),
       ...combo,
       destination: combo.destination || combo.location || "",
+      hotelId: combo.hotelId || "",
+      roomId: combo.roomId || "",
+      originAirport: combo.originAirport || "",
+      destinationAirport: combo.destinationAirport || "",
+      airlineCode: combo.airlineCode || "",
+      outboundFlightId: combo.outboundFlightId || "",
+      returnFlightId: combo.returnFlightId || "",
+      extraAddonPrice: combo.extraAddonPrice ?? 0,
+      nights: combo.nights ?? 2,
+      guestsPerRoom: combo.guestsPerRoom ?? 2,
+      comboDiscountPercent: combo.comboDiscountPercent ?? combo.discountPercent ?? 25,
+      useFixedPrice: Boolean(combo.useFixedPrice),
       inclusions: Array.isArray(combo.inclusions) ? [...combo.inclusions] : [],
       isActive: combo.isActive !== false,
       featured: combo.featured !== false,
@@ -288,11 +312,7 @@ export default function CombosTab({
 
                   <div className="absolute bottom-3 left-3 right-3 text-white">
                     <div className="text-[11px] font-semibold text-white/90 flex items-center gap-1.5">
-                      {combo.vehicle === "Máy bay" ? (
-                        <Plane className="w-3.5 h-3.5 text-sky-300" />
-                      ) : (
-                        <Bus className="w-3.5 h-3.5 text-emerald-300" />
-                      )}
+                      <Plane className="w-3.5 h-3.5 text-sky-300" />
                       <span>
                         {combo.departure || "Toàn quốc"} →{" "}
                         {combo.destination || combo.location}
@@ -326,7 +346,11 @@ export default function CombosTab({
                       <Clock className="w-3.5 h-3.5 text-slate-400" />
                       <span>{combo.duration || "3 ngày 2 đêm"}</span>
                       <span className="text-slate-300">•</span>
-                      <span className="truncate">{combo.comboType}</span>
+                      <span className="truncate">
+                        {combo.pricingBreakdown?.outboundFlightNumber
+                          ? `${combo.pricingBreakdown.outboundFlightNumber}${combo.pricingBreakdown.returnFlightNumber ? ` · ${combo.pricingBreakdown.returnFlightNumber}` : ""}`
+                          : combo.comboType}
+                      </span>
                     </div>
                   </div>
 
@@ -390,6 +414,8 @@ export default function CombosTab({
         isOpen={isModalOpen}
         initialCombo={modalInitialCombo}
         editingId={editingId}
+        hotelsList={hotels}
+        flightsList={flights}
         hasBlockingOverlay={hasConfirmOpen}
         askConfirm={askConfirm}
         onClose={() => setIsModalOpen(false)}

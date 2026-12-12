@@ -15,7 +15,6 @@ import {
   Plane,
   PlaneLanding,
   PlaneTakeoff,
-  ShieldCheck,
   User,
 } from "lucide-react";
 import {
@@ -767,11 +766,6 @@ export default function FlightBookingPage({
                         <ArrowRight className="h-4 w-4" />
                       </span>
                     </button>
-
-                    <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-slate-500">
-                      <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-bamboo-700" />
-                      Bước tiếp theo là thanh toán bằng mã QR PayOS. Vé của bạn được giữ chỗ tạm thời trong 15 phút.
-                    </p>
                   </div>
                 </div>
               </aside>

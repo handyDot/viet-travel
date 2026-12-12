@@ -9,7 +9,6 @@ import {
   CreditCard,
   Sparkles,
   Compass,
-  MapPin,
   Building2,
   Package,
   Plane,
@@ -33,7 +32,6 @@ export const NAV_GROUPS = [
     label: "Danh mục & Nội dung",
     items: [
       { id: "tours", label: "Tour du lịch", icon: Compass },
-      { id: "destinations", label: "Điểm đến", icon: MapPin },
       { id: "hotels", label: "Khách sạn & Resort", icon: Building2 },
       { id: "flights", label: "Vé máy bay", icon: Plane },
       { id: "combos", label: "Combo tiết kiệm", icon: Package },
@@ -74,9 +72,6 @@ export default function AdminSidebar({
               <div className="flex items-center gap-2">
                 <span className="font-display text-lg leading-none text-cream whitespace-nowrap">
                   Bamboo<span className="italic">Travel</span>
-                </span>
-                <span className="text-[9px] uppercase font-semibold tracking-eyebrow px-1.5 py-0.5 rounded-full bg-terracotta-600 text-white">
-                  Admin
                 </span>
               </div>
               <p className="mt-1 text-[11px] text-cream/55 truncate">
@@ -167,7 +162,9 @@ export default function AdminSidebar({
               className="shrink-0 lg:w-full flex items-center gap-2.5 px-2.5 py-1 rounded-xl text-[13px] font-medium text-cream/75 hover:bg-cream/10 hover:text-cream transition-colors"
             >
               <FileCode className="w-4 h-4 shrink-0 text-bamboo-300" />
-              <span className="flex-1 whitespace-nowrap">Tài liệu kết nối hệ thống</span>
+              <span className="flex-1 whitespace-nowrap">
+                Tài liệu kết nối hệ thống
+              </span>
               <ExternalLink className="hidden lg:inline w-3.5 h-3.5 shrink-0 text-cream/40" />
             </a>
           </div>

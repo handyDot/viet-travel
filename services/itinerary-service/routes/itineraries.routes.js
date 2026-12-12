@@ -141,7 +141,6 @@ router.post('/generate', async (req, res) => {
       budgetCategory,
     );
     const selectedHotel = catalogData.hotel;
-    const selectedRestaurant = catalogData.restaurant;
 
     // Bước 3: Ưu tiên dùng Google Gemini AI xây dựng lịch trình, fallback về rule-based nếu offline/lỗi
     const aiPlan = await generateAiItineraryPlan({
@@ -160,7 +159,6 @@ router.post('/generate', async (req, res) => {
           daysCount,
           budgetCategory,
           selectedHotel,
-          selectedRestaurant,
         });
 
     const plan = aiPlan || fallbackPlan;
@@ -186,7 +184,6 @@ router.post('/generate', async (req, res) => {
       estimatedCost: plan.estimatedCost,
       currency: 'VND',
       hotelRecommendation: selectedHotel,
-      restaurantRecommendation: selectedRestaurant,
       preferences,
       status: 'DRAFT',
       days: plan.days,

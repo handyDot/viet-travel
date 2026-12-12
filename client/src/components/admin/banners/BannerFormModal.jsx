@@ -1,9 +1,8 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
   Save,
   Eye,
   X,
-  Layers,
   MapPin,
   AlertTriangle,
   RefreshCw,
@@ -17,17 +16,22 @@ import {
 } from "./bannerPresets";
 import ImageSourceInput from "../ImageSourceInput";
 
+const formatPriceVnd = (price) => {
+  const num = Number(price) || 0;
+  return num > 0 ? `${num.toLocaleString("vi-VN")} ₫` : "Liên hệ";
+};
+
 export default function BannerFormModal({
   isOpen,
   initialBanner,
   editingBannerId,
+  tours = [],
   hasBlockingOverlay,
   askConfirm,
   onClose,
   onSaved,
   onPreviewTour,
 }) {
-  const [formTab, setFormTab] = useState("banner");
   const [bannerForm, setBannerForm] = useState(initialBanner);
   const [formError, setFormError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -37,12 +41,41 @@ export default function BannerFormModal({
 
   useEffect(() => {
     if (!isOpen || !initialBanner) return undefined;
-    setBannerForm(initialBanner);
-    setFormTab("banner");
+    const linkedTourId = initialBanner.tourId ?? initialBanner.tour?.id ?? "";
+    const matchedTour =
+      tours.find((t) => String(t.id) === String(linkedTourId)) || null;
+    const syncedInitial = matchedTour
+      ? {
+          ...initialBanner,
+          tourId: matchedTour.id,
+          tour: matchedTour,
+          title: matchedTour.title,
+          price: Number(matchedTour.price) || 0,
+          originalPrice: Number(matchedTour.originalPrice) || 0,
+          priceDisplay: formatPriceVnd(matchedTour.price),
+          image:
+            initialBanner.image ||
+            matchedTour.image ||
+            matchedTour.images?.[0] ||
+            "",
+        }
+      : initialBanner;
+
+    setBannerForm(syncedInitial);
     setFormError("");
-    snapshotRef.current = JSON.stringify(initialBanner);
+    snapshotRef.current = JSON.stringify(syncedInitial);
     return undefined;
-  }, [isOpen, initialBanner]);
+  }, [isOpen, initialBanner, tours]);
+
+  const selectedTour = useMemo(() => {
+    if (!bannerForm) return null;
+    const tid = bannerForm.tourId ?? bannerForm.tour?.id;
+    return (
+      tours.find((t) => String(t.id) === String(tid)) ||
+      bannerForm.tour ||
+      null
+    );
+  }, [bannerForm, tours]);
 
   const requestClose = () => {
     if (hasBlockingOverlay) return;
@@ -80,17 +113,38 @@ export default function BannerFormModal({
     setBannerForm((prev) => ({ ...prev, [field]: value }));
   };
 
-  const updateTourField = (field, value) => {
+  const handleSelectLinkedTour = (tourIdValue) => {
+    const picked = tours.find((t) => String(t.id) === String(tourIdValue));
+    if (!picked) {
+      setBannerForm((prev) => ({
+        ...prev,
+        tourId: "",
+        tour: null,
+      }));
+      return;
+    }
+    const price = Number(picked.price) || 0;
+    const originalPrice = Number(picked.originalPrice) || 0;
     setBannerForm((prev) => ({
       ...prev,
-      tour: { ...(prev.tour || {}), [field]: value },
+      tourId: picked.id,
+      tour: picked,
+      title: picked.title || "",
+      subtitle: picked.description || prev.subtitle || "",
+      price,
+      originalPrice,
+      priceDisplay: formatPriceVnd(price),
+      image: picked.image || picked.images?.[0] || prev.image || "",
     }));
   };
 
   const handleSubmit = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
+    if (!selectedTour?.id) {
+      setFormError("Vui lòng chọn Tour liên kết từ danh sách Tour trong Catalog.");
+      return;
+    }
     if (!bannerForm.title || !bannerForm.title.trim()) {
-      setFormTab("banner");
       setFormError("Nhập tiêu đề chính cho banner trước khi lưu.");
       return;
     }
@@ -104,16 +158,16 @@ export default function BannerFormModal({
         : "/api/v1/catalog/banners";
       const method = isEdit ? "PUT" : "POST";
 
+      const price = Number(selectedTour.price) || 0;
+      const originalPrice = Number(selectedTour.originalPrice) || 0;
       const payload = {
         ...bannerForm,
-        tour: {
-          ...(bannerForm.tour || {}),
-          id: bannerForm.tour?.id || bannerForm.id,
-          title: bannerForm.tour?.title || bannerForm.title,
-          image: bannerForm.tour?.image || bannerForm.image,
-          price: Number(bannerForm.price) || 0,
-          originalPrice: Number(bannerForm.originalPrice) || 0,
-        },
+        tourId: selectedTour.id,
+        title: selectedTour.title || bannerForm.title,
+        price,
+        originalPrice,
+        priceDisplay: formatPriceVnd(price),
+        tour: selectedTour,
       };
 
       const res = await adminFetch(url, {
@@ -150,8 +204,8 @@ export default function BannerFormModal({
               {editingBannerId ? "Chỉnh sửa banner" : "Thêm banner mới"}
             </h3>
             <p className="text-sm text-slate-500 mt-0.5">
-              Banner hiển thị ở đầu trang chủ. Khi khách bấm vào, trang giới
-              thiệu tour sẽ mở ra.
+              Chọn Tour có sẵn từ Catalog để banner ngoài trang chủ và trang chi tiết{" "}
+              <span className="font-mono text-xs">/tours/:id</span> luôn đồng nhất 100%.
             </p>
           </div>
           <button
@@ -164,478 +218,296 @@ export default function BannerFormModal({
           </button>
         </div>
 
-        {/* Form Tabs */}
-        <div
-          role="tablist"
-          aria-label="Các phần của banner"
-          className="flex border-b border-slate-100 bg-slate-50 px-4 sm:px-6 pt-2 overflow-x-auto"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={formTab === "banner"}
-            onClick={() => setFormTab("banner")}
-            className={`pb-3 px-4 font-semibold text-sm border-b-2 transition cursor-pointer flex items-center gap-2 focus-visible:outline-none focus-visible:text-rose-700 ${
-              formTab === "banner"
-                ? "border-rose-600 text-rose-700"
-                : "border-transparent text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            <Layers className="w-4 h-4" />
-            <span>Banner ngoài trang chủ</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={formTab === "tour"}
-            onClick={() => setFormTab("tour")}
-            className={`pb-3 px-4 font-semibold text-sm border-b-2 transition cursor-pointer flex items-center gap-2 focus-visible:outline-none focus-visible:text-rose-700 ${
-              formTab === "tour"
-                ? "border-rose-600 text-rose-700"
-                : "border-transparent text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            <MapPin className="w-4 h-4" />
-            <span>Trang giới thiệu tour</span>
-          </button>
-        </div>
-
         <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col text-sm">
           <div className="p-6 overflow-y-auto space-y-5 flex-1">
-            {formTab === "banner" && (
-              <div className="space-y-4">
-                {/* Tiêu đề & Phụ đề */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      Tiêu đề chính Banner *
-                    </label>
-                    <input
-                      type="text"
-                      value={bannerForm.title}
-                      onChange={(e) => updateField("title", e.target.value)}
-                      required
-                      placeholder="Ví dụ: Du Thuyền Vịnh Hạ Long..."
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 font-semibold text-slate-800"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      Nội dung giới thiệu / Phụ đề
-                    </label>
-                    <input
-                      type="text"
-                      value={bannerForm.subtitle}
-                      onChange={(e) => updateField("subtitle", e.target.value)}
-                      placeholder="Ví dụ: Hành trình nghỉ dưỡng 5 sao..."
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
-                    />
-                  </div>
-                </div>
-
-                {/* Nhãn nổi bật (Badge) & Icon */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      Nhãn nổi bật (Badge)
-                    </label>
-                    <input
-                      type="text"
-                      value={bannerForm.badge}
-                      onChange={(e) => updateField("badge", e.target.value)}
-                      placeholder="Ví dụ: KHUYẾN MÃI MÙA VÀNG"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      Icon biểu tượng nhãn
-                    </label>
-                    <div className="flex flex-wrap gap-1.5 pt-0.5">
-                      {PRESET_ICONS.map((p) => (
-                        <button
-                          key={p.icon}
-                          type="button"
-                          onClick={() => updateField("badgeIcon", p.icon)}
-                          className={`px-2.5 py-1 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
-                            bannerForm.badgeIcon === p.icon
-                              ? "bg-amber-100 border-amber-300 text-amber-900 font-bold"
-                              : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
-                          }`}
-                        >
-                          <DynamicIcon name={p.icon} className="w-3.5 h-3.5" />
-                          <span>{p.label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Nhãn nổi phụ & Nhãn ưu đãi góc phải */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      Nhãn nổi phụ (Floating Badge)
-                    </label>
-                    <input
-                      type="text"
-                      value={bannerForm.secondaryBadge || ""}
-                      onChange={(e) => updateField("secondaryBadge", e.target.value)}
-                      placeholder="Ví dụ: ★ Top 1 Vịnh Biển Đẹp Nhất Thế Giới"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      Nhãn ưu đãi góc phải
-                    </label>
-                    <input
-                      type="text"
-                      value={bannerForm.dealBadge || ""}
-                      onChange={(e) => updateField("dealBadge", e.target.value)}
-                      placeholder="Ví dụ: Tiết kiệm tới 35% (bỏ trống nếu dùng đếm ngược)"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
-                    />
-                  </div>
-                </div>
-
-                {/* Mức giá & Nút bấm */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      Giá số (VND tính đơn hàng)
-                    </label>
-                    <input
-                      type="number"
-                      value={bannerForm.price}
-                      onChange={(e) => updateField("price", Number(e.target.value))}
-                      placeholder="3290000"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 font-bold text-amber-700"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      Giá gốc gạch ngang (VND)
-                    </label>
-                    <input
-                      type="number"
-                      value={bannerForm.originalPrice || 0}
-                      onChange={(e) =>
-                        updateField("originalPrice", Number(e.target.value))
-                      }
-                      placeholder="4800000"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      Chữ trên nút bấm
-                    </label>
-                    <input
-                      type="text"
-                      value={bannerForm.buttonText}
-                      onChange={(e) => updateField("buttonText", e.target.value)}
-                      placeholder="Ví dụ: Khám phá ngay, Săn Deal Hot"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
-                    />
-                  </div>
-                </div>
-
-                {/* Nhãn giá, Giá thay thế & Đếm ngược */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      Nhãn tiêu đề giá
-                    </label>
-                    <input
-                      type="text"
-                      value={bannerForm.priceLabel || ""}
-                      onChange={(e) => updateField("priceLabel", e.target.value)}
-                      placeholder="Giá trọn gói chỉ từ"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      Giá hiển thị thay thế
-                    </label>
-                    <input
-                      type="text"
-                      value={bannerForm.priceDisplay}
-                      onChange={(e) => updateField("priceDisplay", e.target.value)}
-                      placeholder="3.290.000 ₫"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      Đếm ngược ưu đãi (giây)
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      value={bannerForm.countdownSeconds || 0}
-                      onChange={(e) =>
-                        updateField(
-                          "countdownSeconds",
-                          Math.max(0, Number(e.target.value)),
-                        )
-                      }
-                      placeholder="0 (tắt) hoặc 7200"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
-                    />
-                  </div>
-                </div>
-
-                {/* Tông màu nhấn Carousel */}
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1.5">
-                    Tông màu nhấn Carousel (Badge & Giá)
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    {PRESET_TONES.map((t) => (
-                      <button
-                        key={t.val}
-                        type="button"
-                        onClick={() => updateField("accentTone", t.val)}
-                        className={`px-3 py-2 rounded-xl border text-xs flex items-center gap-2 transition cursor-pointer ${
-                          (bannerForm.accentTone || "amber") === t.val
-                            ? "border-rose-600 bg-rose-50/60 font-bold text-slate-900 ring-1 ring-rose-600"
-                            : "border-slate-200 hover:bg-slate-50 text-slate-700 font-medium"
-                        }`}
-                      >
-                        <span className={`w-3.5 h-3.5 rounded-full ${t.dot}`} />
-                        <span>{t.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Tông màu Gradient nền */}
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1.5">
-                    Tông màu Gradient nền (khi chưa tải ảnh)
-                  </label>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {PRESET_GRADIENTS.map((g) => (
-                      <button
-                        key={g.val}
-                        type="button"
-                        onClick={() => updateField("bgGradient", g.val)}
-                        className={`p-2.5 rounded-xl border text-left flex items-center gap-2 transition cursor-pointer ${
-                          bannerForm.bgGradient === g.val
-                            ? "border-rose-600 bg-blue-50/50 shadow-xs ring-1 ring-rose-600"
-                            : "border-slate-200 hover:bg-slate-50"
-                        }`}
-                      >
-                        <span className={`w-4 h-4 rounded-full ${g.dot} shrink-0`} />
-                        <span className="font-semibold text-slate-800 truncate">
-                          {g.label}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Ảnh Banner (Nhập đường dẫn hoặc tải tệp từ máy) */}
-                <ImageSourceInput
-                  label="Ảnh nền Banner"
-                  value={bannerForm.image || ""}
-                  onChange={(url) => updateField("image", url)}
-                  placeholder="https://images.unsplash.com/..."
-                />
-
-                {/* Hotline & Thứ tự hiển thị */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      Đường dây nóng tư vấn
-                    </label>
-                    <input
-                      type="text"
-                      value={bannerForm.hotline}
-                      onChange={(e) => updateField("hotline", e.target.value)}
-                      placeholder="1800 646 888"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      Thứ tự hiển thị
-                    </label>
-                    <input
-                      type="number"
-                      value={bannerForm.sortOrder}
-                      onChange={(e) =>
-                        updateField("sortOrder", Number(e.target.value))
-                      }
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
-                    />
-                  </div>
-                </div>
-
-                {/* Checkbox Bật / Tắt */}
-                <div className="pt-2">
-                  <label className="inline-flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={bannerForm.isActive !== false}
-                      onChange={(e) => updateField("isActive", e.target.checked)}
-                      className="w-4 h-4 rounded text-rose-600 focus:ring-bamboo-700"
-                    />
-                    <span className="font-bold text-slate-800 text-xs">
-                      Kích hoạt hiển thị ngay trên Trang Chủ
-                    </span>
-                  </label>
-                </div>
-              </div>
-            )}
-
-            {formTab === "tour" && (
-              <div className="space-y-4">
-                <div className="p-3 bg-blue-50 border border-blue-200 rounded-2xl text-slate-700 text-xs flex items-center gap-2.5">
-                  <MapPin className="w-4 h-4 text-rose-600 shrink-0" />
-                  <span>
-                    Khi người dùng nhấp vào banner này trên trang chủ, hệ thống sẽ
-                    mở <strong>Trang giới thiệu chi tiết tour</strong> này để
-                    người dùng tìm hiểu thông tin và bấm Đặt lịch.
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="sm:col-span-2">
-                    <label className="block font-bold text-slate-700 mb-1">
-                      Tên Tour giới thiệu chi tiết *
-                    </label>
-                    <input
-                      type="text"
-                      value={bannerForm.tour?.title || ""}
-                      onChange={(e) => updateTourField("title", e.target.value)}
-                      placeholder="Ví dụ: Khám Phá Vịnh Hạ Long – Du Thuyền 5 Sao"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 font-semibold text-slate-800"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      Mã tour (Tour Code)
-                    </label>
-                    <input
-                      type="text"
-                      value={bannerForm.tour?.code || ""}
-                      onChange={(e) => updateTourField("code", e.target.value)}
-                      placeholder="NDSGN846"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 font-mono text-slate-800"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      Điểm đến
-                    </label>
-                    <input
-                      type="text"
-                      value={bannerForm.tour?.location || ""}
-                      onChange={(e) => updateTourField("location", e.target.value)}
-                      placeholder="Hạ Long / Phú Quốc"
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      Thời gian
-                    </label>
-                    <input
-                      type="text"
-                      value={bannerForm.tour?.duration || ""}
-                      onChange={(e) => updateTourField("duration", e.target.value)}
-                      placeholder="3 ngày 2 đêm"
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      Khởi hành
-                    </label>
-                    <input
-                      type="text"
-                      value={bannerForm.tour?.departure || ""}
-                      onChange={(e) => updateTourField("departure", e.target.value)}
-                      placeholder="Hà Nội"
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      Phương tiện
-                    </label>
-                    <input
-                      type="text"
-                      value={bannerForm.tour?.transport || ""}
-                      onChange={(e) => updateTourField("transport", e.target.value)}
-                      placeholder="Máy bay & Xe 5 sao"
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Mô tả hành trình giới thiệu
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={bannerForm.tour?.description || ""}
-                    onChange={(e) =>
-                      updateTourField("description", e.target.value)
-                    }
-                    placeholder="Nhập mô tả hành trình, điểm tham quan nổi bật và trải nghiệm văn hoá..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Các trải nghiệm nổi bật (Highlights - Mỗi dòng một ý)
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={
-                      Array.isArray(bannerForm.tour?.highlights)
-                        ? bannerForm.tour.highlights.join("\n")
-                        : bannerForm.tour?.highlights || ""
-                    }
-                    onChange={(e) => {
-                      const lines = e.target.value
-                        .split("\n")
-                        .filter((l) => l.trim().length > 0);
-                      updateTourField("highlights", lines);
-                    }}
-                    placeholder={"Vé máy bay khứ hồi thẳng\nKhách sạn 4-5 sao trung tâm\nTham quan di sản UNESCO"}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800 font-mono text-xs"
-                  />
-                </div>
-
-                <div className="pt-2">
+            {/* Chọn Tour liên kết từ Catalog */}
+            <div className="p-4 rounded-2xl border border-bamboo-200 bg-bamboo-50/50 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <label className="font-bold text-slate-800 flex items-center gap-1.5">
+                  <MapPin className="w-4 h-4 text-bamboo-700" />
+                  <span>Tour liên kết từ Catalog *</span>
+                </label>
+                {selectedTour && (
                   <button
                     type="button"
-                    onClick={() =>
-                      onPreviewTour({
-                        ...(bannerForm.tour || {}),
-                        title: bannerForm.tour?.title || bannerForm.title,
-                        image: bannerForm.image,
-                        price: bannerForm.price,
-                      })
-                    }
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer"
+                    onClick={() => onPreviewTour(selectedTour)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer"
                   >
                     <Eye className="w-3.5 h-3.5" />
-                    <span>Xem thử giao diện Pop-up Giới Thiệu Tour</span>
+                    <span>Xem trước tour</span>
                   </button>
+                )}
+              </div>
+
+              <select
+                value={String(bannerForm.tourId ?? "")}
+                onChange={(e) => handleSelectLinkedTour(e.target.value)}
+                required
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-white font-semibold text-slate-800"
+              >
+                <option value="">-- Chọn Tour trong hệ thống --</option>
+                {tours.map((t) => (
+                  <option key={t.id} value={String(t.id)}>
+                    [{t.code || `TOUR-${t.id}`}] {t.title} — {formatPriceVnd(t.price)}
+                  </option>
+                ))}
+              </select>
+
+              {selectedTour && (
+                <div className="text-xs text-slate-600 flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5">
+                  <span>
+                    Mã: <strong className="font-mono text-slate-900">{selectedTour.code || `#${selectedTour.id}`}</strong>
+                  </span>
+                  <span>
+                    Điểm đến: <strong className="text-slate-900">{selectedTour.location || "—"}</strong>
+                  </span>
+                  <span>
+                    Thời lượng: <strong className="text-slate-900">{selectedTour.duration || "—"}</strong>
+                  </span>
+                  <span>
+                    Khởi hành: <strong className="text-slate-900">{selectedTour.departure || "—"}</strong>
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Tiêu đề (đồng bộ theo Tour) & Phụ đề banner */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Tên Tour hiển thị trên Banner
+                </label>
+                <input
+                  type="text"
+                  value={bannerForm.title || ""}
+                  readOnly
+                  placeholder="Tự động điền khi chọn Tour..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-100 font-semibold text-slate-700 cursor-not-allowed"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Nội dung giới thiệu / Phụ đề
+                </label>
+                <input
+                  type="text"
+                  value={bannerForm.subtitle || ""}
+                  onChange={(e) => updateField("subtitle", e.target.value)}
+                  placeholder="Mô tả ngắn hiển thị dưới tiêu đề banner..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
+                />
+              </div>
+            </div>
+
+            {/* Mức giá (đồng bộ từ Tour) & Nút bấm */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Giá Tour (từ Catalog)
+                </label>
+                <input
+                  type="text"
+                  value={formatPriceVnd(bannerForm.price)}
+                  readOnly
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-100 font-bold text-amber-700 cursor-not-allowed"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Giá gốc gạch ngang
+                </label>
+                <input
+                  type="text"
+                  value={
+                    Number(bannerForm.originalPrice) > 0
+                      ? formatPriceVnd(bannerForm.originalPrice)
+                      : "Không có"
+                  }
+                  readOnly
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-600 cursor-not-allowed"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Chữ trên nút bấm
+                </label>
+                <input
+                  type="text"
+                  value={bannerForm.buttonText || ""}
+                  onChange={(e) => updateField("buttonText", e.target.value)}
+                  placeholder="Ví dụ: Khám phá ngay, Săn Deal Hot"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
+                />
+              </div>
+            </div>
+
+            {/* Nhãn nổi bật (Badge) & Icon */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Nhãn nổi bật (Badge)
+                </label>
+                <input
+                  type="text"
+                  value={bannerForm.badge || ""}
+                  onChange={(e) => updateField("badge", e.target.value)}
+                  placeholder="Ví dụ: KHUYẾN MÃI MÙA VÀNG"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Icon biểu tượng nhãn
+                </label>
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {PRESET_ICONS.map((p) => (
+                    <button
+                      key={p.icon}
+                      type="button"
+                      onClick={() => updateField("badgeIcon", p.icon)}
+                      className={`px-2.5 py-1 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
+                        bannerForm.badgeIcon === p.icon
+                          ? "bg-amber-100 border-amber-300 text-amber-900 font-bold"
+                          : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
+                      }`}
+                    >
+                      <DynamicIcon name={p.icon} className="w-3.5 h-3.5" />
+                      <span>{p.label}</span>
+                    </button>
+                  ))}
                 </div>
               </div>
-            )}
+            </div>
+
+            {/* Nhãn nổi phụ & Nhãn tiêu đề giá */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Nhãn nổi phụ
+                </label>
+                <input
+                  type="text"
+                  value={bannerForm.secondaryBadge || ""}
+                  onChange={(e) => updateField("secondaryBadge", e.target.value)}
+                  placeholder="Ví dụ: ★ Top 1 Vịnh Biển Đẹp Nhất Thế Giới"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Nhãn tiêu đề giá
+                </label>
+                <input
+                  type="text"
+                  value={bannerForm.priceLabel || ""}
+                  onChange={(e) => updateField("priceLabel", e.target.value)}
+                  placeholder="Giá trọn gói chỉ từ"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
+                />
+              </div>
+            </div>
+
+            {/* Tông màu nhấn Carousel */}
+            <div>
+              <label className="block font-bold text-slate-700 mb-1.5">
+                Tông màu nhấn Carousel (Badge & Giá)
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {PRESET_TONES.map((t) => (
+                  <button
+                    key={t.val}
+                    type="button"
+                    onClick={() => updateField("accentTone", t.val)}
+                    className={`px-3 py-2 rounded-xl border text-xs flex items-center gap-2 transition cursor-pointer ${
+                      (bannerForm.accentTone || "amber") === t.val
+                        ? "border-rose-600 bg-rose-50/60 font-bold text-slate-900 ring-1 ring-rose-600"
+                        : "border-slate-200 hover:bg-slate-50 text-slate-700 font-medium"
+                    }`}
+                  >
+                    <span className={`w-3.5 h-3.5 rounded-full ${t.dot}`} />
+                    <span>{t.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Tông màu Gradient nền */}
+            <div>
+              <label className="block font-bold text-slate-700 mb-1.5">
+                Tông màu Gradient nền (khi chưa tải ảnh)
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {PRESET_GRADIENTS.map((g) => (
+                  <button
+                    key={g.val}
+                    type="button"
+                    onClick={() => updateField("bgGradient", g.val)}
+                    className={`p-2.5 rounded-xl border text-left flex items-center gap-2 transition cursor-pointer ${
+                      bannerForm.bgGradient === g.val
+                        ? "border-rose-600 bg-blue-50/50 shadow-xs ring-1 ring-rose-600"
+                        : "border-slate-200 hover:bg-slate-50"
+                    }`}
+                  >
+                    <span className={`w-4 h-4 rounded-full ${g.dot} shrink-0`} />
+                    <span className="font-semibold text-slate-800 truncate">
+                      {g.label}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Ảnh Banner (tự lấy theo Tour, có thể thay ảnh banner ngang độ phân giải cao hơn) */}
+            <ImageSourceInput
+              label="Ảnh nền Banner"
+              value={bannerForm.image || ""}
+              onChange={(url) => updateField("image", url)}
+              placeholder="https://images.unsplash.com/..."
+            />
+
+            {/* Hotline & Thứ tự hiển thị */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Đường dây nóng tư vấn
+                </label>
+                <input
+                  type="text"
+                  value={bannerForm.hotline || ""}
+                  onChange={(e) => updateField("hotline", e.target.value)}
+                  placeholder="1800 646 888"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Thứ tự hiển thị
+                </label>
+                <input
+                  type="number"
+                  value={bannerForm.sortOrder ?? 1}
+                  onChange={(e) =>
+                    updateField("sortOrder", Number(e.target.value))
+                  }
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
+                />
+              </div>
+            </div>
+
+            {/* Checkbox Bật / Tắt */}
+            <div className="pt-2">
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={bannerForm.isActive !== false}
+                  onChange={(e) => updateField("isActive", e.target.checked)}
+                  className="w-4 h-4 rounded text-rose-600 focus:ring-bamboo-700"
+                />
+                <span className="font-bold text-slate-800 text-xs">
+                  Kích hoạt hiển thị ngay trên Trang Chủ
+                </span>
+              </label>
+            </div>
           </div>
 
           {/* Sticky Action Footer */}

@@ -19,6 +19,7 @@ process.env.SKIP_MAIL = 'true';
 
 import http from 'http';
 import { signPayosWebhookData } from '../services/payment-service/utils/payos.js';
+import { expireTimedOutOrders } from '../services/booking-service/db.js';
 
 const PORT = 5055;
 const BASE_URL = `http://127.0.0.1:${PORT}/api/v1`;
@@ -97,7 +98,6 @@ async function runTests() {
   let adminToken = '';
   let createdHotelId = '';
   let createdDestId = '';
-  let createdRestaurantId = '';
 
   try {
     // --- TEST 1: SỨC KHOẺ HỆ THỐNG & TOPOLOGY ---
@@ -248,6 +248,16 @@ async function runTests() {
           throw new Error(`Khách sạn ${h.name} có giá ${h.pricePerNight} nằm ngoài khoảng 1M - 3M`);
         }
       });
+
+      const optRes = await request('GET', '/catalog/hotels/options');
+      if (
+        optRes.status !== 200 ||
+        !optRes.data.success ||
+        !Array.isArray(optRes.data.destinations) ||
+        optRes.data.destinations.length === 0
+      ) {
+        throw new Error(`Endpoint /catalog/hotels/options không hợp lệ: ${JSON.stringify(optRes.data)}`);
+      }
     });
 
     // --- TEST 8: CATALOG SERVICE - FULL CRUD HOTELS (POST, PUT, DELETE) ---
@@ -947,6 +957,278 @@ async function runTests() {
       if (delRes.status !== 200 || !delRes.data.success) {
         throw new Error(`Xóa chuyến bay thất bại: ${JSON.stringify(delRes.data)}`);
       }
+    });
+
+    // --- TEST 20: CATALOG SERVICE - COMBO DYNAMIC PRICING FROM HOTELS + FLIGHTS DB & ADMIN CRUD ---
+    await testCase('20. Catalog Service: Combo liên kết Hotels + Flights DB, định giá động & CRUD Admin', async () => {
+      const optRes = await request('GET', '/catalog/combos/options');
+      if (
+        optRes.status !== 200 ||
+        !Array.isArray(optRes.data.hotels) ||
+        optRes.data.hotels.length < 10 ||
+        !Array.isArray(optRes.data.airports) ||
+        optRes.data.airports.length !== 9 ||
+        !Array.isArray(optRes.data.departures) ||
+        optRes.data.departures.length === 0 ||
+        !Array.isArray(optRes.data.destinations) ||
+        optRes.data.destinations.length === 0 ||
+        !Array.isArray(optRes.data.comboTypes) ||
+        optRes.data.comboTypes.length === 0
+      ) {
+        throw new Error(`Endpoint /catalog/combos/options không hợp lệ: ${JSON.stringify(optRes.data)}`);
+      }
+
+      const isoPlusDays = (days) => {
+        const d = new Date(Date.now() + days * 86400000);
+        return d.toISOString().split('T')[0];
+      };
+      const nearDate = isoPlusDays(2);
+      const farDate = isoPlusDays(40);
+
+      const listRes = await request('GET', `/catalog/combos?departDate=${farDate}`);
+      if (listRes.status !== 200 || !Array.isArray(listRes.data.data) || listRes.data.data.length < 4) {
+        throw new Error(`Không lấy được danh sách combo: ${JSON.stringify(listRes.data)}`);
+      }
+      if (listRes.data.data.some((c) => c.vehicle === 'Xe' || /^xe\s*\+/i.test(String(c.comboType || '')))) {
+        throw new Error('Phát hiện combo đường bộ (Xe) không hợp lệ trong danh sách Combo vé máy bay');
+      }
+
+      const combo401Far = listRes.data.data.find((c) => Number(c.id) === 401);
+      if (!combo401Far || combo401Far.pricingBreakdown?.pricingMode !== 'DYNAMIC_DB') {
+        throw new Error(`Combo 401 chưa dùng DYNAMIC_DB pricing: ${JSON.stringify(combo401Far?.pricingBreakdown)}`);
+      }
+      if (!combo401Far.hotelDetails?.id || !combo401Far.flightDetails?.outboundFlight?.flightNumber || !combo401Far.flightDetails?.returnFlight?.flightNumber) {
+        throw new Error('Combo 401 thiếu dữ liệu liên kết hotelDetails hoặc flightDetails khứ hồi');
+      }
+
+      const pb = combo401Far.pricingBreakdown;
+      const expectedOriginal = pb.hotelPricePerGuest + pb.transportPricePerGuest + pb.extraAddonPerGuest;
+      if (combo401Far.originalPrice !== expectedOriginal) {
+        throw new Error(`Giá gốc combo 401 không khớp tổng DB (${combo401Far.originalPrice} !== ${expectedOriginal})`);
+      }
+
+      const nearDetailRes = await request('GET', `/catalog/combos/401?departDate=${nearDate}`);
+      const nearCombo = nearDetailRes.data?.data;
+      if (nearDetailRes.status !== 200 || !nearCombo || nearCombo.price <= combo401Far.price) {
+        throw new Error(`Giá combo cận ngày (${nearCombo?.price}) phải cao hơn đặt sớm (${combo401Far.price})`);
+      }
+
+      // Kiểm tra RBAC & Admin CRUD cho Combo liên kết DB
+      const forbidCreate = await request(
+        'POST',
+        '/catalog/combos',
+        { title: 'Hack Combo', destination: 'Đà Nẵng' },
+        { Authorization: `Bearer ${consumerToken}` },
+      );
+      if (forbidCreate.status !== 403) {
+        throw new Error(`Kỳ vọng HTTP 403 khi Consumer tạo combo, nhận: ${forbidCreate.status}`);
+      }
+
+      const adminHeaders = { Authorization: `Bearer ${adminToken}` };
+      const createRes = await request(
+        'POST',
+        '/catalog/combos',
+        {
+          title: 'Test Combo Liên Kết Marriott + Vietjet Đà Nẵng',
+          departure: 'TP. Hồ Chí Minh',
+          destination: 'Đà Nẵng',
+          duration: '3 ngày 2 đêm',
+          nights: 2,
+          hotelId: 'htl_dn_01',
+          vehicle: 'Máy bay',
+          originAirport: 'SGN',
+          destinationAirport: 'DAD',
+          airlineCode: 'VJ',
+          comboDiscountPercent: 20,
+        },
+        adminHeaders,
+      );
+      if (createRes.status !== 201 || !createRes.data.data?.id) {
+        throw new Error(`Admin tạo combo thất bại: ${JSON.stringify(createRes.data)}`);
+      }
+      const created = createRes.data.data;
+      if (
+        created.pricingBreakdown?.pricingMode !== 'DYNAMIC_DB' ||
+        created.hotelDetails?.id !== 'htl_dn_01' ||
+        created.flightDetails?.outboundFlight?.airlineCode !== 'VJ'
+      ) {
+        throw new Error(`Combo vừa tạo không liên kết đúng hotel/flight DB: ${JSON.stringify(created)}`);
+      }
+
+      const updateRes = await request(
+        'PUT',
+        `/catalog/combos/${created.id}`,
+        { comboDiscountPercent: 30 },
+        adminHeaders,
+      );
+      if (updateRes.status !== 200 || updateRes.data.data?.price >= created.price) {
+        throw new Error(`Cập nhật chiết khấu combo thất bại: ${JSON.stringify(updateRes.data)}`);
+      }
+
+      const delRes = await request(
+        'DELETE',
+        `/catalog/combos/${created.id}`,
+        null,
+        adminHeaders,
+      );
+      if (delRes.status !== 200 || !delRes.data.success) {
+        throw new Error(`Xóa combo thất bại: ${JSON.stringify(delRes.data)}`);
+      }
+    });
+
+    // --- TEST 21: CATALOG SERVICE - TOUR OPTIONS & FLEXIBLE DESTINATION MATCHING ---
+    await testCase('21. Catalog Service: Tour Options & khớp tìm kiếm địa danh linh hoạt', async () => {
+      const optRes = await request('GET', '/catalog/tours/options');
+      if (
+        optRes.status !== 200 ||
+        !Array.isArray(optRes.data.departures) ||
+        optRes.data.departures.length === 0 ||
+        !Array.isArray(optRes.data.destinations) ||
+        optRes.data.destinations.length === 0
+      ) {
+        throw new Error(`Endpoint /catalog/tours/options không hợp lệ: ${JSON.stringify(optRes.data)}`);
+      }
+
+      // Kiểm tra các chuỗi có dấu gạch ngang / hậu tố marketing / tên tỉnh thành Việt Nam vẫn khớp đúng Tour thật
+      for (const queryDest of [
+        'Đà Nẵng - Hội An',
+        'Đà Lạt - Thành Phố Mộng Mơ',
+        'Sa Pa - Fansipan',
+        'Quảng Ninh',
+        'Lâm Đồng',
+        'Quảng Nam',
+        'Hải Phòng',
+      ]) {
+        const res = await request(
+          'GET',
+          `/catalog/tours?destination=${encodeURIComponent(queryDest)}`,
+        );
+        if (res.status !== 200 || !Array.isArray(res.data.data) || res.data.data.length === 0) {
+          throw new Error(`Tìm tour với điểm đến/tỉnh thành "${queryDest}" phải trả về >= 1 tour`);
+        }
+      }
+
+      // Kiểm tra lọc transport=Xe cũng khớp được Tour Hạ Long ("Xe & Du thuyền")
+      const transportRes = await request(
+        'GET',
+        `/catalog/tours?transport=${encodeURIComponent('Xe')}`,
+      );
+      const hasHaLong = (transportRes.data?.data || []).some((t) => Number(t.id) === 104);
+      if (!hasHaLong) {
+        throw new Error('Lọc transport=Xe phải bao gồm cả tour "Xe & Du thuyền"');
+      }
+    });
+
+    // --- TEST 22: INVENTORY SYNC & TIMEOUT SWEEPER (RESERVE & RELEASE AVAILABLE SEATS) ---
+    await testCase('22. Catalog + Booking + Payment: Giữ & hoàn trả availableSeats khi PayOS hủy/quá hạn', async () => {
+      // 1. Tạo chuyến bay tạm với availableSeats = 10
+      const createFlightRes = await request('POST', '/catalog/flights', {
+        airline: 'Vietnam Airlines',
+        airlineCode: 'VN',
+        flightNumber: `VN-INV-${Date.now().toString().slice(-4)}`,
+        departureCity: 'Hà Nội',
+        departureAirport: 'HAN',
+        arrivalCity: 'Đà Nẵng',
+        arrivalAirport: 'DAD',
+        departureTime: '09:00',
+        arrivalTime: '10:20',
+        duration: '1h 20p',
+        cabinClass: 'Phổ thông (Economy)',
+        basePrice: 1200000,
+        price: 1200000,
+        availableSeats: 10,
+      }, { Authorization: `Bearer ${adminToken}` });
+
+      if (createFlightRes.status !== 201 || !createFlightRes.data?.data?.id) {
+        throw new Error(`Tạo chuyến bay kiểm thử thất bại: ${JSON.stringify(createFlightRes.data)}`);
+      }
+      const testFlightId = createFlightRes.data.data.id;
+      const testDepartDate = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
+
+      // 2. Checkout 2 ghế -> availableSeats phải giảm 10 -> 8
+      const failOrderId = `FLT-FAIL-${Date.now().toString().slice(-5)}`;
+      const co1 = await request('POST', '/bookings/checkout', {
+        orderId: failOrderId,
+        customerName: 'Khách Kiểm Thử Ghế',
+        customerPhone: '0901122334',
+        customerEmail: 'seat_test@dulich.vn',
+        items: [{
+          itemType: 'FLIGHT',
+          itemId: testFlightId,
+          itemName: 'VN-INV Flight',
+          unitPrice: 1200000,
+          quantity: 1,
+          checkInDate: testDepartDate,
+          metadata: {
+            totalPassengers: 2,
+            passengers: { adults: 2, children: 0, infants: 0 },
+          },
+        }],
+      }, { Authorization: `Bearer ${consumerToken}` });
+      if (co1.status !== 201) {
+        throw new Error(`Checkout chuyến bay thất bại: ${JSON.stringify(co1.data)}`);
+      }
+
+      await new Promise((r) => setTimeout(r, 120));
+      const fAfterBook = await request('GET', `/catalog/flights/${encodeURIComponent(testFlightId)}`);
+      if (fAfterBook.data?.data?.availableSeats !== 8) {
+        throw new Error(`Kỳ vọng availableSeats = 8 sau checkout 2 ghế, nhận được: ${fAfterBook.data?.data?.availableSeats}`);
+      }
+
+      // 3. Thanh toán thất bại -> phải hủy đơn & hoàn 8 -> 10 ghế
+      await request('POST', '/payments/process', {
+        orderId: failOrderId,
+        simulateFailure: true,
+      });
+      await new Promise((r) => setTimeout(r, 120));
+
+      const fAfterFail = await request('GET', `/catalog/flights/${encodeURIComponent(testFlightId)}`);
+      if (fAfterFail.data?.data?.availableSeats !== 10) {
+        throw new Error(`Kỳ vọng availableSeats hoàn về 10 sau khi thanh toán thất bại, nhận được: ${fAfterFail.data?.data?.availableSeats}`);
+      }
+
+      // 4. Checkout lại 3 ghế (10 -> 7) rồi mô phỏng quá hạn thanh toán QR PayOS (timeout = 0ms)
+      const expOrderId = `FLT-EXP-${Date.now().toString().slice(-5)}`;
+      const co2 = await request('POST', '/bookings/checkout', {
+        orderId: expOrderId,
+        customerName: 'Khách Quá Hạn QR',
+        customerPhone: '0905566778',
+        customerEmail: 'seat_expire@dulich.vn',
+        items: [{
+          itemType: 'FLIGHT',
+          itemId: testFlightId,
+          itemName: 'VN-INV Flight Expire',
+          unitPrice: 1200000,
+          quantity: 1,
+          checkInDate: testDepartDate,
+          metadata: {
+            totalPassengers: 3,
+            passengers: { adults: 2, children: 1, infants: 0 },
+          },
+        }],
+      }, { Authorization: `Bearer ${consumerToken}` });
+      if (co2.status !== 201) {
+        throw new Error(`Checkout lần 2 thất bại: ${JSON.stringify(co2.data)}`);
+      }
+
+      await new Promise((r) => setTimeout(r, 120));
+      await expireTimedOutOrders(0, [expOrderId]);
+      await new Promise((r) => setTimeout(r, 120));
+
+      const ordExpCheck = await request('GET', `/bookings/${expOrderId}`);
+      if (ordExpCheck.data?.data?.status !== 'CANCELLED') {
+        throw new Error(`Kỳ vọng đơn quá hạn tự động chuyển CANCELLED, nhận: ${ordExpCheck.data?.data?.status}`);
+      }
+
+      const fAfterExpire = await request('GET', `/catalog/flights/${encodeURIComponent(testFlightId)}`);
+      if (fAfterExpire.data?.data?.availableSeats !== 10) {
+        throw new Error(`Kỳ vọng availableSeats hoàn về 10 sau khi quá hạn PayOS, nhận được: ${fAfterExpire.data?.data?.availableSeats}`);
+      }
+
+      // Dọn dẹp dữ liệu kiểm thử
+      await request('DELETE', `/bookings/${failOrderId}`, null, { Authorization: `Bearer ${adminToken}` });
+      await request('DELETE', `/bookings/${expOrderId}`, null, { Authorization: `Bearer ${adminToken}` });
+      await request('DELETE', `/catalog/flights/${encodeURIComponent(testFlightId)}`, null, { Authorization: `Bearer ${adminToken}` });
     });
 
   } finally {

@@ -209,7 +209,13 @@ export async function createPayosPaymentLink({
     body: JSON.stringify(payload),
   });
 
-  const json = await response.json();
+  const rawText = await response.text();
+  let json = {};
+  try {
+    json = rawText ? JSON.parse(rawText) : {};
+  } catch {
+    throw new Error(`PayOS API HTTP ${response.status}: ${rawText.slice(0, 120)}`);
+  }
   if (!response.ok || json.code !== '00' || !json.data) {
     throw new Error(
       json.desc || json.message || `PayOS API trả về lỗi HTTP ${response.status}`,
@@ -251,7 +257,13 @@ export async function getPayosPaymentStatus(orderCodeOrLinkId) {
       },
     },
   );
-  const json = await response.json();
+  const rawText = await response.text();
+  let json = {};
+  try {
+    json = rawText ? JSON.parse(rawText) : {};
+  } catch {
+    throw new Error(`PayOS HTTP ${response.status}: ${rawText.slice(0, 120)}`);
+  }
   if (!response.ok || json.code !== '00' || !json.data) {
     throw new Error(
       json.desc || json.message || `Không thể truy vấn PayOS (HTTP ${response.status})`,

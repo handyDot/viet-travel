@@ -75,7 +75,7 @@ erDiagram
     ORDER_ITEMS {
         uuid id PK "Mã chi tiết"
         uuid order_id FK "Liên kết ORDERS"
-        varchar item_type "HOTEL / RESTAURANT / TOUR / ITINERARY"
+        varchar item_type "HOTEL / TOUR / FLIGHT / COMBO / ITINERARY"
         varchar item_id "Mã định danh của dịch vụ trong Catalog/Itinerary"
         varchar item_name "Tên dịch vụ hiển thị"
         decimal unit_price "Đơn giá tại thời điểm đặt"
@@ -141,31 +141,6 @@ Phù hợp tối đa với dữ liệu phi cấu trúc, cấu trúc thay đổi 
     }
   ],
   "createdAt": "2026-10-15T09:00:00Z"
-}
-```
-
-#### Collection: `restaurants`
-```json
-{
-  "_id": "res_hoi_an_vy_01",
-  "name": "Nhà Hàng Bếp Vy - Ẩm Thực Xứ Quảng",
-  "city": "Hội An",
-  "address": "45 Nguyễn Thái Học, Phường Minh An, Hội An",
-  "cuisineType": "Đặc sản Miền Trung (Cao lầu, Bánh bao vạc, Mì Quảng)",
-  "averageCostPerPerson": 150000,
-  "images": [
-    "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800"
-  ],
-  "specialties": ["Cao Lầu Hội An", "Mì Quảng Tôm Thịt", "Bánh Đập Hến Xào"],
-  "reviews": [
-    {
-      "reviewId": "rev_02",
-      "userName": "Lê Văn Hùng",
-      "rating": 4.8,
-      "comment": "Mì quảng chuẩn vị truyền thống, không gian nhà cổ đèn lồng rất ấm cúng.",
-      "createdAt": "2026-11-02T12:15:00Z"
-    }
-  ]
 }
 ```
 

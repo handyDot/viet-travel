@@ -21,28 +21,7 @@ import {
 import TourQuickViewModal from "./TourQuickViewModal";
 import TourSearchWidget from "./TourSearchWidget";
 import DepartureDateStrip from "./DepartureDateStrip";
-
-// Danh sách điểm khởi hành phổ biến
-const BASE_DEPARTURES = [
-  "Tất cả",
-  "TP. Hồ Chí Minh",
-  "Vinh",
-  "Hà Nội",
-  "Đà Nẵng",
-  "Cần Thơ",
-  "Hải Phòng",
-  "Nha Trang",
-];
-
-function normalizeViText(str = "") {
-  return String(str)
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "D")
-    .toLowerCase()
-    .trim();
-}
+import { fetchTourOptionsWithFallback, normalizeViText, matchesTourDestination } from "./tourSearchUtils";
 
 function FilterGroup({ title, children, action }) {
   return (
@@ -78,9 +57,10 @@ export default function TourSearchResultsView({
   onUpdateSearch,
   onReopenSearch,
 }) {
-  // Tour list & destinations state từ Catalog Service Backend
+  // Tour list & options state từ Catalog Service Backend
   const [tours, setTours] = useState([]);
   const [dbDestinations, setDbDestinations] = useState([]);
+  const [dbDepartures, setDbDepartures] = useState([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState("list"); // 'list' | 'grid'
   const [showMobileFilters, setShowMobileFilters] = useState(false);
@@ -106,13 +86,16 @@ export default function TourSearchResultsView({
     if (searchParams.departDate && /^\d{4}-\d{2}/.test(searchParams.departDate)) {
       return searchParams.departDate.slice(0, 7);
     }
-    return "2026-11";
+    return new Date().toISOString().slice(0, 7);
   });
   const [selectedTiers, setSelectedTiers] = useState([]);
   const [selectedTransports, setSelectedTransports] = useState([]);
   const [selectedPriceRanges, setSelectedPriceRanges] = useState([]);
+  const [onlyFlashSale, setOnlyFlashSale] = useState(
+    Boolean(searchParams.isFlashSale),
+  );
 
-  // Đồng bộ khi searchParams thay đổi từ TourSearchWidget
+  // Đồng bộ khi searchParams thay đổi từ TourSearchWidget / URL
   useEffect(() => {
     setSelectedDestination(
       searchParams.destination && searchParams.destination !== "Tất cả"
@@ -121,27 +104,41 @@ export default function TourSearchResultsView({
     );
     setSelectedDeparture(searchParams.departure || "Tất cả");
     setSelectedDepartDate(searchParams.departDate || "");
+    setOnlyFlashSale(Boolean(searchParams.isFlashSale));
     setSelectedCalendarDay(null);
     if (searchParams.departDate && /^\d{4}-\d{2}/.test(searchParams.departDate)) {
       setCalendarMonth(searchParams.departDate.slice(0, 7));
     }
   }, [searchParams]);
 
-  // Lấy danh sách điểm đến động từ CSDL
+  // Lấy danh sách điểm khởi hành, điểm đến & lịch trình thật từ DB
   useEffect(() => {
     let isMounted = true;
-    fetch("/api/v1/catalog/destinations")
-      .then((res) => res.json())
+    fetchTourOptionsWithFallback()
       .then((json) => {
-        if (isMounted && json.success && Array.isArray(json.data)) {
-          setDbDestinations(json.data);
+        if (!isMounted || !json?.success) return;
+        if (Array.isArray(json.destinations)) {
+          setDbDestinations(json.destinations);
+        }
+        if (Array.isArray(json.departures)) {
+          setDbDepartures(json.departures.map((d) => d.name).filter(Boolean));
+        }
+        if (!searchParams.departDate && Array.isArray(json.departureDates) && json.departureDates.length > 0) {
+          const curMonth = new Date().toISOString().slice(0, 7);
+          const hasCurrentMonth = json.departureDates.some((d) => d.startsWith(curMonth));
+          if (!hasCurrentMonth) {
+            const nextAvail = json.departureDates.find((d) => d.slice(0, 7) >= curMonth) || json.departureDates[0];
+            if (nextAvail && /^\d{4}-\d{2}/.test(nextAvail)) {
+              setCalendarMonth(nextAvail.slice(0, 7));
+            }
+          }
         }
       })
       .catch(() => {});
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [searchParams.departDate]);
 
   // Lấy dữ liệu tour thật từ Catalog Service Backend theo bộ lọc hiện tại
   useEffect(() => {
@@ -160,6 +157,9 @@ export default function TourSearchResultsView({
     }
     if (selectedDepartDate) {
       query.append("departDate", selectedDepartDate);
+    }
+    if (onlyFlashSale) {
+      query.append("isFlashSale", "true");
     }
     if (sortBy) {
       query.append("sortBy", sortBy);
@@ -188,7 +188,7 @@ export default function TourSearchResultsView({
     return () => {
       isMounted = false;
     };
-  }, [selectedDeparture, selectedDestination, selectedDepartDate, sortBy]);
+  }, [selectedDeparture, selectedDestination, selectedDepartDate, onlyFlashSale, sortBy]);
 
   // Danh sách điểm đến hiển thị trong bộ lọc
   const destinationOptions = useMemo(() => {
@@ -197,8 +197,8 @@ export default function TourSearchResultsView({
       if (d?.name) set.add(d.name);
     });
     tours.forEach((t) => {
-      if (t?.destination) set.add(t.destination);
-      else if (t?.location) set.add(t.location);
+      if (t?.location) set.add(t.location);
+      else if (t?.destination) set.add(t.destination);
     });
     if (
       selectedDestination &&
@@ -212,7 +212,7 @@ export default function TourSearchResultsView({
 
   // Danh sách điểm khởi hành hiển thị trong bộ lọc
   const departureOptions = useMemo(() => {
-    const set = new Set(BASE_DEPARTURES);
+    const set = new Set(["Tất cả", ...dbDepartures]);
     tours.forEach((t) => {
       if (t?.departure) set.add(t.departure);
     });
@@ -220,7 +220,7 @@ export default function TourSearchResultsView({
       set.add(selectedDeparture);
     }
     return Array.from(set);
-  }, [tours, selectedDeparture]);
+  }, [dbDepartures, tours, selectedDeparture]);
 
   // Format tiền tệ VNĐ
   const formatPrice = (val) => {
@@ -278,19 +278,13 @@ export default function TourSearchResultsView({
   // Bộ lọc bổ sung phía client (lịch ngày cụ thể, tier, transport, price)
   const filteredTours = useMemo(() => {
     return tours.filter((t) => {
-      // 1. Lọc theo điểm đến (khớp không dấu phòng trường hợp filter client)
+      // 1. Lọc theo điểm đến (khớp linh hoạt theo địa danh giống backend)
       if (
         selectedDestination &&
         selectedDestination !== "Tất cả điểm đến" &&
         selectedDestination !== "Tất cả"
       ) {
-        const destKey = normalizeViText(selectedDestination);
-        const matchDest =
-          (t.destination && normalizeViText(t.destination).includes(destKey)) ||
-          (t.location && normalizeViText(t.location).includes(destKey)) ||
-          (t.title && normalizeViText(t.title).includes(destKey)) ||
-          (t.region && normalizeViText(t.region).includes(destKey));
-        if (!matchDest) return false;
+        if (!matchesTourDestination(t, selectedDestination)) return false;
       }
 
       // 2. Lọc theo điểm khởi hành
@@ -315,9 +309,13 @@ export default function TourSearchResultsView({
         if (!t.tier || !selectedTiers.includes(t.tier)) return false;
       }
 
-      // 5. Lọc Phương tiện
+      // 5. Lọc Phương tiện (khớp chuỗi con giống backend, vd: "Xe" khớp cả "Xe & Du thuyền")
       if (selectedTransports.length > 0) {
-        if (!t.transport || !selectedTransports.includes(t.transport)) return false;
+        const trNorm = normalizeViText(t.transport || "");
+        const matchTransport = selectedTransports.some((sel) =>
+          trNorm.includes(normalizeViText(sel)),
+        );
+        if (!matchTransport) return false;
       }
 
       // 6. Lọc Mức giá
@@ -332,6 +330,11 @@ export default function TourSearchResultsView({
         if (!matchesPrice) return false;
       }
 
+      // 7. Lọc Ưu đãi giờ chót (Flash Sale)
+      if (onlyFlashSale && !t.isFlashSale) {
+        return false;
+      }
+
       return true;
     });
   }, [
@@ -342,7 +345,34 @@ export default function TourSearchResultsView({
     selectedTiers,
     selectedTransports,
     selectedPriceRanges,
+    onlyFlashSale,
   ]);
+
+  const syncSearchUrl = (overrides = {}) => {
+    if (!onUpdateSearch) return;
+    const nextDep =
+      overrides.departure !== undefined ? overrides.departure : selectedDeparture;
+    const nextDestRaw =
+      overrides.destination !== undefined
+        ? overrides.destination
+        : selectedDestination;
+    const nextDate =
+      overrides.departDate !== undefined
+        ? overrides.departDate
+        : selectedDepartDate;
+    const nextFlash =
+      overrides.isFlashSale !== undefined
+        ? Boolean(overrides.isFlashSale)
+        : onlyFlashSale;
+    onUpdateSearch({
+      tripType: "domestic",
+      departure: nextDep || "Tất cả",
+      destination:
+        nextDestRaw && nextDestRaw !== "Tất cả điểm đến" ? nextDestRaw : "Tất cả",
+      departDate: nextDate || "",
+      isFlashSale: nextFlash,
+    });
+  };
 
   // Reset toàn bộ bộ lọc (cả ngày đi & bộ lọc server)
   const handleResetFilters = () => {
@@ -353,12 +383,14 @@ export default function TourSearchResultsView({
     setSelectedTiers([]);
     setSelectedTransports([]);
     setSelectedPriceRanges([]);
+    setOnlyFlashSale(false);
     if (onUpdateSearch) {
       onUpdateSearch({
         tripType: "domestic",
         departure: "Tất cả",
         destination: "Tất cả",
         departDate: "",
+        isFlashSale: false,
       });
     }
   };
@@ -377,7 +409,7 @@ export default function TourSearchResultsView({
       setCalendarMonth(nextParams.departDate.slice(0, 7));
     }
     if (onUpdateSearch) {
-      onUpdateSearch(nextParams);
+      onUpdateSearch({ ...nextParams, isFlashSale: onlyFlashSale });
     } else if (onReopenSearch) {
       onReopenSearch();
     }
@@ -418,18 +450,27 @@ export default function TourSearchResultsView({
       selectedDestination !== "Tất cả" && {
         key: "dest",
         label: `Đến: ${selectedDestination}`,
-        clear: () => setSelectedDestination("Tất cả điểm đến"),
+        clear: () => {
+          setSelectedDestination("Tất cả điểm đến");
+          syncSearchUrl({ destination: "Tất cả" });
+        },
       },
     selectedDeparture &&
       selectedDeparture !== "Tất cả" && {
         key: "dep",
         label: `Từ: ${selectedDeparture}`,
-        clear: () => setSelectedDeparture("Tất cả"),
+        clear: () => {
+          setSelectedDeparture("Tất cả");
+          syncSearchUrl({ departure: "Tất cả" });
+        },
       },
     selectedDepartDate && {
       key: "date",
       label: `Từ ngày ${formatHeaderDate(selectedDepartDate)}`,
-      clear: () => setSelectedDepartDate(""),
+      clear: () => {
+        setSelectedDepartDate("");
+        syncSearchUrl({ departDate: "" });
+      },
     },
     selectedCalendarDay && {
       key: "day",
@@ -443,6 +484,14 @@ export default function TourSearchResultsView({
       label: PRICE_LABELS[r] || r,
       clear: () => togglePriceRange(r),
     })),
+    onlyFlashSale && {
+      key: "flash-sale",
+      label: "Ưu đãi giờ chót",
+      clear: () => {
+        setOnlyFlashSale(false);
+        syncSearchUrl({ isFlashSale: false });
+      },
+    },
   ].filter(Boolean);
 
   const departureCount = filteredTours.reduce(
@@ -456,7 +505,7 @@ export default function TourSearchResultsView({
       {/* 1. Đầu trang + thanh tìm kiếm */}
       <div className="border-b border-slate-200">
         <div className="container-page pt-8 pb-8 sm:pt-10">
-          <p className="eyebrow mb-3">Tour trọn gói</p>
+          <p className="eyebrow mb-3">{onlyFlashSale ? "Ưu đãi giờ chót" : "Tour trọn gói"}</p>
           <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
             <h1 className="font-display text-4xl leading-[1.05] text-slate-900 sm:text-5xl">
               {loading ? (
@@ -499,7 +548,9 @@ export default function TourSearchResultsView({
         <div className="mb-8 flex flex-col-reverse gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-h-[34px] flex-wrap items-center gap-2">
             {activeChips.length === 0 ? (
-              <span className="text-sm text-slate-500">Đang hiển thị tất cả tour</span>
+              <span className="text-sm text-slate-500">
+                {onlyFlashSale ? "Đang hiển thị tất cả ưu đãi giờ chót" : "Đang hiển thị tất cả tour"}
+              </span>
             ) : (
               <>
                 {activeChips.map((chip) => (
@@ -597,6 +648,7 @@ export default function TourSearchResultsView({
                       onClick={() => {
                         setSelectedCalendarDay(null);
                         setSelectedDepartDate("");
+                        syncSearchUrl({ departDate: "" });
                       }}
                       className="text-[11px] font-medium text-bamboo-700 hover:underline"
                     >
@@ -676,7 +728,11 @@ export default function TourSearchResultsView({
               <FilterGroup title="Điểm đến">
                 <select
                   value={selectedDestination}
-                  onChange={(e) => setSelectedDestination(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setSelectedDestination(val);
+                    syncSearchUrl({ destination: val });
+                  }}
                   className="w-full cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 focus:border-bamboo-700 focus:outline-none focus:ring-0"
                 >
                   {destinationOptions.map((d) => (
@@ -695,7 +751,10 @@ export default function TourSearchResultsView({
                       <button
                         key={dep}
                         type="button"
-                        onClick={() => setSelectedDeparture(dep)}
+                        onClick={() => {
+                          setSelectedDeparture(dep);
+                          syncSearchUrl({ departure: dep });
+                        }}
                         aria-pressed={active}
                         className={`rounded-full border px-3 py-1 text-[13px] transition-colors ${
                           active
@@ -708,6 +767,18 @@ export default function TourSearchResultsView({
                     );
                   })}
                 </div>
+              </FilterGroup>
+
+              <FilterGroup title="Khuyến mãi">
+                <CheckRow
+                  checked={onlyFlashSale}
+                  onChange={() => {
+                    const nextVal = !onlyFlashSale;
+                    setOnlyFlashSale(nextVal);
+                    syncSearchUrl({ isFlashSale: nextVal });
+                  }}
+                  label="Chỉ xem ưu đãi giờ chót"
+                />
               </FilterGroup>
 
               <FilterGroup title="Dòng tour">
@@ -909,7 +980,19 @@ export default function TourSearchResultsView({
                             )}
                             <button
                               type="button"
-                              onClick={() => onBookTour && onBookTour(tour)}
+                              onClick={() => {
+                                if (!onBookTour) return;
+                                const pickedDate =
+                                  selectedCalendarDay ||
+                                  (selectedDepartDate &&
+                                    tour.departureDates?.find((d) => d >= selectedDepartDate)) ||
+                                  "";
+                                onBookTour(
+                                  pickedDate
+                                    ? { ...tour, selectedDepartureDate: pickedDate }
+                                    : tour,
+                                );
+                              }}
                               className={`btn-primary ${isGrid ? "px-4 py-2" : "px-5 py-2"}`}
                             >
                               Đặt tour
@@ -944,7 +1027,15 @@ export default function TourSearchResultsView({
           isOpen={Boolean(quickViewTour)}
           onClose={() => setQuickViewTour(null)}
           onBookNow={(t) => {
-            onBookTour && onBookTour(t);
+            if (!onBookTour) return;
+            const pickedDate =
+              selectedCalendarDay ||
+              (selectedDepartDate &&
+                t.departureDates?.find((d) => d >= selectedDepartDate)) ||
+              "";
+            onBookTour(
+              pickedDate ? { ...t, selectedDepartureDate: pickedDate } : t,
+            );
           }}
         />
       )}

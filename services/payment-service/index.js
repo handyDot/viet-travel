@@ -2,7 +2,9 @@ import express from 'express';
 import dotenv from 'dotenv';
 import { initPaymentDb } from './db.js';
 import { registerPaymentSubscribers } from './events/subscribers.js';
-import paymentsRoutes from './routes/payments.routes.js';
+import paymentsRoutes, {
+  expirePendingPayosTransactions,
+} from './routes/payments.routes.js';
 
 dotenv.config();
 
@@ -12,6 +14,15 @@ app.use(express.urlencoded({ extended: true }));
 
 initPaymentDb();
 registerPaymentSubscribers();
+
+if (process.env.DISABLE_EXPIRY_SWEEPER !== 'true') {
+  const sweepIntervalMs = Number(process.env.PAYMENT_SWEEPER_INTERVAL_MS || 60000);
+  setInterval(() => {
+    expirePendingPayosTransactions().catch((err) =>
+      console.warn('[Payment Sweeper] Lỗi quét giao dịch quá hạn:', err.message),
+    );
+  }, sweepIntervalMs).unref();
+}
 
 app.use('/payments', paymentsRoutes);
 

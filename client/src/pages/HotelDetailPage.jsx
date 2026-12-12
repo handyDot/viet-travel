@@ -289,7 +289,6 @@ export default function HotelDetailPage({ onBookHotel }) {
                   </button>
                 ) : null
               }
-              note="Giá tốt nhất, không phụ thu ẩn, thanh toán trực tuyến nhanh chóng."
             />
           </div>
 
