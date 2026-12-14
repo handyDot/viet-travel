@@ -33,8 +33,12 @@ export default function BannersTab({
   const pagination = usePagination(banners, 2);
 
   const handleOpenCreateBanner = () => {
+    const maxSort = banners.reduce(
+      (max, b) => Math.max(max, Number(b.sortOrder) || 0),
+      0,
+    );
     setEditingBannerId(null);
-    setInitialFormBanner(createEmptyBannerForm(banners.length + 1));
+    setInitialFormBanner(createEmptyBannerForm(maxSort + 1));
     setIsFormOpen(true);
   };
 
@@ -45,23 +49,24 @@ export default function BannersTab({
   };
 
   const handleToggleBannerActive = async (banner) => {
+    const nextActive = banner.isActive === false;
     try {
       const res = await adminFetch(`/api/v1/catalog/banners/${banner.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isActive: !banner.isActive }),
+        body: JSON.stringify({ isActive: nextActive }),
       });
       const data = await res.json();
-      if (data.success) {
-        setBanners((prev) =>
-          prev.map((b) =>
-            b.id === banner.id ? { ...b, isActive: !banner.isActive } : b,
-          ),
-        );
-        showBannerToast(
-          `Đã ${!banner.isActive ? "bật hiển thị" : "tắt hiển thị"} banner "${banner.title}".`,
-        );
+      if (!data.success) {
+        throw new Error(data.message || "Cập nhật thất bại");
       }
+      const updatedRecord = data.data || { ...banner, isActive: nextActive };
+      setBanners((prev) =>
+        prev.map((b) => (b.id === banner.id ? updatedRecord : b)),
+      );
+      showBannerToast(
+        `Đã ${nextActive ? "bật hiển thị" : "tắt hiển thị"} banner "${banner.title}".`,
+      );
     } catch (err) {
       showBannerToast(`Lỗi cập nhật: ${err.message}`, "error");
     }
@@ -93,12 +98,20 @@ export default function BannersTab({
   };
 
   const handleBannerSaved = (savedData, isEdit, savedTitle) => {
+    const sortBanners = (list) =>
+      [...list].sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
+
     if (isEdit) {
       setBanners((prev) =>
-        prev.map((b) => (b.id === editingBannerId ? savedData : b)),
+        sortBanners(prev.map((b) => (b.id === editingBannerId ? savedData : b))),
       );
     } else {
-      setBanners((prev) => [...prev, savedData]);
+      const nextList = sortBanners([...banners, savedData]);
+      setBanners(nextList);
+      const newIdx = nextList.findIndex((b) => b.id === savedData.id);
+      if (newIdx >= 0) {
+        pagination.setPage(Math.floor(newIdx / 2) + 1);
+      }
     }
     setIsFormOpen(false);
     showBannerToast(`Đã lưu banner "${savedTitle}" thành công.`);
@@ -233,47 +246,11 @@ export default function BannersTab({
                 )}
               </div>
 
-              {/* Tour Link Info */}
+              {/* Action Buttons */}
               {(() => {
                 const linkedTour = findLinkedTour(banner);
                 return (
-                  <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 text-xs text-slate-600">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <span className="text-xs text-slate-400 uppercase font-bold block mb-0.5">
-                          Tour Liên Kết Trong Catalog:
-                        </span>
-                        <p className="font-bold text-slate-900 line-clamp-1">
-                          {linkedTour?.title || banner.title}
-                        </p>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          Mã:{" "}
-                          <strong className="font-mono text-blue-600">
-                            {linkedTour?.code || `#${banner.tourId || banner.id}`}
-                          </strong>{" "}
-                          • Thời lượng: {linkedTour?.duration || "—"} • Khởi
-                          hành: {linkedTour?.departure || "—"}
-                        </p>
-                      </div>
-
-                      {linkedTour && (
-                        <button
-                          type="button"
-                          onClick={() => setPreviewTour(linkedTour)}
-                          className="p-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 transition cursor-pointer flex-shrink-0"
-                          title="Xem trang giới thiệu tour như khách hàng thấy"
-                          aria-label="Xem trước trang giới thiệu tour"
-                        >
-                          <Eye className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })()}
-
-              {/* Action Buttons */}
-              <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                  <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
                 <div className="flex items-center gap-2.5">
                   <button
                     type="button"
@@ -299,6 +276,17 @@ export default function BannersTab({
                 </div>
 
                 <div className="flex items-center gap-1.5">
+                  {linkedTour && (
+                    <button
+                      type="button"
+                      onClick={() => setPreviewTour(linkedTour)}
+                      className="p-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 transition cursor-pointer"
+                      title="Xem trang giới thiệu tour như khách hàng thấy"
+                      aria-label="Xem trước trang giới thiệu tour"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => handleOpenEditBanner(banner)}
@@ -318,6 +306,8 @@ export default function BannersTab({
                   </button>
                 </div>
               </div>
+                );
+              })()}
             </div>
           </div>
         ))}
@@ -334,12 +324,12 @@ export default function BannersTab({
         isOpen={isFormOpen}
         initialBanner={initialFormBanner}
         editingBannerId={editingBannerId}
+        banners={banners}
         tours={tours}
         hasBlockingOverlay={Boolean(hasConfirmOpen || previewTour)}
         askConfirm={askConfirm}
         onClose={() => setIsFormOpen(false)}
         onSaved={handleBannerSaved}
-        onPreviewTour={setPreviewTour}
       />
 
       {/* Test Tour Quick View Modal right inside Admin */}

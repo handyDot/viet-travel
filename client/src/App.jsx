@@ -55,17 +55,11 @@ const AUTH_ROUTES = [
   "/reset-password",
 ];
 
-function RequireAdmin({ currentUser, onUnauthorized, children }) {
+function RequireAdmin({ currentUser, children }) {
   const isAdmin = Boolean(currentUser && currentUser.role === "ADMIN");
 
-  useEffect(() => {
-    if (!isAdmin) {
-      onUnauthorized?.();
-    }
-  }, [isAdmin, onUnauthorized]);
-
   if (!isAdmin) {
-    return <Navigate to="/" replace />;
+    return <div className="min-h-screen w-full bg-white" />;
   }
 
   return children;
@@ -152,14 +146,6 @@ export default function App() {
     toastTimerRef.current = setTimeout(() => setToastState(null), 4500);
   }, []);
 
-  const handleUnauthorizedAdmin = useCallback(() => {
-    showToast(
-      "Khu vực quản trị: Vui lòng đăng nhập bằng tài khoản Quản trị viên.",
-      "error",
-    );
-  }, [showToast]);
-
-  // Điều hướng bằng React Router
   const handleNavigateHome = () => {
     navigate("/");
   };
@@ -190,7 +176,6 @@ export default function App() {
 
   const handleNavigateAdmin = (tab = "") => {
     if (currentUser?.role !== "ADMIN") {
-      handleUnauthorizedAdmin();
       return;
     }
     navigate(tab ? `/admin/${tab}` : "/admin");
@@ -531,7 +516,7 @@ export default function App() {
       localStorage.removeItem("bambootravel_token");
     } catch {}
     showToast(`Đã đăng xuất tài khoản ${name}.`, "info");
-    navigate("/");
+    navigate("/", { replace: true });
   };
 
   // Tính toán currentPath cho MainHeader dựa vào pathname của React Router
@@ -948,10 +933,7 @@ export default function App() {
         <Route
           path="/admin"
           element={
-            <RequireAdmin
-              currentUser={currentUser}
-              onUnauthorized={handleUnauthorizedAdmin}
-            >
+            <RequireAdmin currentUser={currentUser}>
               <main className="flex-1 bg-brand-lightBg flex flex-col min-h-screen">
                 <AdminPage
                   currentUser={currentUser}
@@ -966,10 +948,7 @@ export default function App() {
         <Route
           path="/admin/:tab"
           element={
-            <RequireAdmin
-              currentUser={currentUser}
-              onUnauthorized={handleUnauthorizedAdmin}
-            >
+            <RequireAdmin currentUser={currentUser}>
               <main className="flex-1 bg-brand-lightBg flex flex-col min-h-screen">
                 <AdminPage
                   currentUser={currentUser}
@@ -1012,7 +991,10 @@ export default function App() {
       />
 
       {/* Widget AI Trợ lý du lịch nổi góc dưới phải (Demo UI) */}
-      <AiAssistantWidget />
+      {!(
+        location.pathname.startsWith("/admin") &&
+        currentUser?.role !== "ADMIN"
+      ) && <AiAssistantWidget />}
     </div>
   );
 }

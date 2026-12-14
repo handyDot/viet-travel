@@ -60,7 +60,7 @@ export function registerPaymentSubscribers() {
       };
       await persistTransactionToDb(tx);
       console.log(
-        `❌ [Payment Service] Đã đồng bộ Transaction ${tx.id} (Order ${orderId}) -> FAILED (${tx.gatewayResponse.cancelReason})`,
+        `[Payment Service] Đã đồng bộ Transaction ${tx.id} (Order ${orderId}) -> FAILED (${tx.gatewayResponse.cancelReason})`,
       );
     },
     'PaymentService',

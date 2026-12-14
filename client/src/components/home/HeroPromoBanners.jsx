@@ -128,7 +128,7 @@ export default function HeroPromoBanners({ onSelectTour }) {
     return (
       <section data-purpose="hero-promotions">
         <div className="container-page pt-4">
-          <div className="h-[560px] animate-pulse rounded-3xl bg-slate-200 lg:h-[620px]" />
+          <div className="h-[440px] animate-pulse rounded-3xl bg-slate-200 sm:h-[480px] lg:h-[520px]" />
         </div>
         {ServiceStrip}
       </section>
@@ -150,7 +150,7 @@ export default function HeroPromoBanners({ onSelectTour }) {
           onMouseLeave={() => setPaused(false)}
           onTouchStart={(e) => (touchStartXRef.current = e.touches?.[0]?.clientX ?? null)}
           onTouchEnd={handleTouchEnd}
-          className="group/slider relative h-[560px] select-none overflow-hidden rounded-3xl bg-bamboo-950 lg:h-[620px]"
+          className="group/slider relative h-[440px] select-none overflow-hidden rounded-3xl bg-bamboo-950 sm:h-[480px] lg:h-[520px]"
           aria-roledescription="carousel"
           aria-label="Hành trình nổi bật"
         >

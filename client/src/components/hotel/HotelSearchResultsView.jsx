@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -13,7 +13,10 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { Pagination, usePagination } from '../layout';
 import HotelSearchWidget from './HotelSearchWidget';
+
+const HOTELS_PER_PAGE = 6;
 
 const DEFAULT_HOTEL_HERO_IMG =
   'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80';
@@ -245,6 +248,16 @@ export default function HotelSearchResultsView({
 
     return result;
   }, [hotels, selectedTypes, selectedStars, selectedPriceRange, selectedAmenities, sortBy]);
+
+  const resultsRef = useRef(null);
+  const pagination = usePagination(filteredHotels, HOTELS_PER_PAGE, [
+    currentParams,
+    selectedTypes,
+    selectedStars,
+    selectedPriceRange,
+    selectedAmenities,
+    sortBy,
+  ]);
 
   // Ảnh đại diện điểm đến lấy trực tiếp từ khách sạn thực tế trong DB
   const destHeroImg =
@@ -516,7 +529,7 @@ export default function HotelSearchResultsView({
           </aside>
 
           {/* 4. Danh sách khách sạn */}
-          <div className="min-w-0 space-y-6 lg:col-span-8 xl:col-span-9">
+          <div ref={resultsRef} className="min-w-0 space-y-6 lg:col-span-8 xl:col-span-9 scroll-mt-24">
             {error && (
               <div className="flex items-center gap-3 rounded-2xl border border-terracotta-200 bg-terracotta-50 p-4 text-sm text-terracotta-800">
                 <AlertTriangle className="h-4 w-4 shrink-0" />
@@ -545,7 +558,7 @@ export default function HotelSearchResultsView({
               ))}
 
             {!loading &&
-              filteredHotels.map((hotel) => (
+              pagination.pagedItems.map((hotel) => (
                 <article
                   key={hotel.id}
                   className="group flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white transition-shadow hover:shadow-lg md:flex-row"
@@ -653,6 +666,16 @@ export default function HotelSearchResultsView({
                   </div>
                 </article>
               ))}
+
+            {!loading && filteredHotels.length > 0 && (
+              <Pagination
+                page={pagination.page}
+                totalPages={pagination.totalPages}
+                onPageChange={pagination.setPage}
+                scrollTargetRef={resultsRef}
+                className="pt-4"
+              />
+            )}
 
             {!loading && filteredHotels.length === 0 && (
               <div className="rounded-3xl border border-dashed border-slate-300 bg-white/60 px-6 py-16 text-center">

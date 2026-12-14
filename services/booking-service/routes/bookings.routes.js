@@ -78,7 +78,7 @@ async function checkoutHandler(req, res) {
           await sharedRedis.releaseLock(prevKey, newOrderId);
         }
         console.warn(
-          `⛔ [Distributed Lock Conflict] Phòng "${item.itemName}" đã bị giữ chỗ bởi: ${lockResult.holderId}`,
+          `[Distributed Lock Conflict] Phòng "${item.itemName}" đã bị giữ chỗ bởi: ${lockResult.holderId}`,
         );
         return res.status(409).json({
           success: false,
@@ -163,7 +163,7 @@ async function checkoutHandler(req, res) {
           }
         }
       } catch (dbErr) {
-        console.warn('⚠️ Lỗi lưu PostgreSQL order:', dbErr.message);
+        console.warn('Lỗi lưu PostgreSQL order:', dbErr.message);
       }
     }
 
@@ -190,7 +190,7 @@ async function checkoutHandler(req, res) {
       data: newOrder,
     });
   } catch (err) {
-    console.error('❌ [Booking Service] Lỗi checkout:', err);
+    console.error('[Booking Service] Lỗi checkout:', err);
     res.status(500).json({ success: false, message: err.message });
   }
 }
@@ -285,7 +285,7 @@ router.get('/', async (req, res) => {
         data: mappedResults,
       });
     } catch (err) {
-      console.warn('⚠️ Lỗi truy vấn orders từ PostgreSQL:', err.message);
+      console.warn('Lỗi truy vấn orders từ PostgreSQL:', err.message);
     }
   }
 
@@ -469,7 +469,7 @@ router.delete('/:id', async (req, res) => {
         [orderId],
       );
     } catch (e) {
-      console.warn('⚠️ Lỗi xóa đơn PostgreSQL:', e.message);
+      console.warn('Lỗi xóa đơn PostgreSQL:', e.message);
     }
   }
 

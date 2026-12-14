@@ -469,7 +469,7 @@ export default function TourSearchWidget({
   // Nếu hiển thị dạng Hero độc lập (khi truy cập /tours)
   if (standaloneHero) {
     return (
-      <section className="relative z-30 min-h-[460px] flex items-center justify-center px-4 py-16">
+      <section className="relative z-30 min-h-[460px] flex flex-col justify-start px-4 pt-6 sm:pt-8 pb-28 sm:pb-36">
         {/* Nền phong cảnh du lịch Việt Nam sắc nét */}
         <div className="absolute inset-0 z-0 overflow-hidden">
           <img
@@ -480,7 +480,7 @@ export default function TourSearchWidget({
           <div className="absolute inset-0 bg-gradient-to-b from-slate-900/60 via-slate-900/30 to-slate-900/70 backdrop-blur-[1px]"></div>
         </div>
 
-        <div className="relative z-10 w-full max-w-6xl mx-auto text-center space-y-6">
+        <div className="relative z-10 w-full max-w-6xl mx-auto text-center space-y-3 sm:space-y-4">
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight drop-shadow-md">
             Tour Du Lịch Trong Nước
           </h1>

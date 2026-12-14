@@ -7,7 +7,6 @@ import {
   Trash2,
   Eye,
   EyeOff,
-  Plane,
   Star,
   Clock,
 } from "lucide-react";
@@ -311,14 +310,7 @@ export default function CombosTab({
                   </div>
 
                   <div className="absolute bottom-3 left-3 right-3 text-white">
-                    <div className="text-[11px] font-semibold text-white/90 flex items-center gap-1.5">
-                      <Plane className="w-3.5 h-3.5 text-sky-300" />
-                      <span>
-                        {combo.departure || "Toàn quốc"} →{" "}
-                        {combo.destination || combo.location}
-                      </span>
-                    </div>
-                    <h4 className="font-bold text-sm leading-snug line-clamp-2 mt-0.5">
+                    <h4 className="font-bold text-sm leading-snug line-clamp-2">
                       {combo.title}
                     </h4>
                   </div>
@@ -370,13 +362,22 @@ export default function CombosTab({
                       <button
                         type="button"
                         onClick={() => handleToggleActive(combo)}
-                        title={isActive ? "Ẩn Combo" : "Mở bán Combo"}
-                        className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer"
+                        aria-label={
+                          isActive
+                            ? `Đang hiển thị ${combo.title}, bấm để ẩn`
+                            : `Đang ẩn ${combo.title}, bấm để hiển thị`
+                        }
+                        title={
+                          isActive
+                            ? "Đang hiển thị (bấm để ẩn)"
+                            : "Đang ẩn (bấm để hiển thị)"
+                        }
+                        className="p-2 rounded-lg border border-slate-200 hover:bg-slate-100 cursor-pointer"
                       >
                         {isActive ? (
-                          <EyeOff className="w-4 h-4" />
-                        ) : (
                           <Eye className="w-4 h-4 text-bamboo-700" />
+                        ) : (
+                          <EyeOff className="w-4 h-4 text-slate-400" />
                         )}
                       </button>
                       <button

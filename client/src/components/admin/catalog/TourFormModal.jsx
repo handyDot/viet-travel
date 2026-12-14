@@ -10,7 +10,13 @@ import {
   Plus,
 } from "lucide-react";
 import ImageSourceInput from "../ImageSourceInput";
-import { adminFetch } from "../adminShared";
+import {
+  adminFetch,
+  sanitizeIntegerText,
+  toEditableIntString,
+  parseCommaList,
+  parseNewlineList,
+} from "../adminShared";
 import {
   VN_REGIONS,
   VN_DEPARTURES,
@@ -31,6 +37,8 @@ export default function TourFormModal({
 }) {
   const [formTab, setFormTab] = useState("info");
   const [tourForm, setTourForm] = useState(initialTour);
+  const [departureDatesText, setDepartureDatesText] = useState("");
+  const [highlightsText, setHighlightsText] = useState("");
   const [formError, setFormError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [galleryUrlInput, setGalleryUrlInput] = useState("");
@@ -40,17 +48,41 @@ export default function TourFormModal({
 
   useEffect(() => {
     if (!isOpen || !initialTour) return undefined;
-    setTourForm(initialTour);
+    const normalizedForm = {
+      ...initialTour,
+      price: toEditableIntString(initialTour.price),
+      originalPrice: toEditableIntString(initialTour.originalPrice),
+      availableSeats: toEditableIntString(initialTour.availableSeats),
+    };
+    const initDatesText = Array.isArray(initialTour.departureDates)
+      ? initialTour.departureDates.join(", ")
+      : initialTour.departureDates || "";
+    const initHighlightsText = Array.isArray(initialTour.highlights)
+      ? initialTour.highlights.join("\n")
+      : initialTour.highlights || "";
+
+    setTourForm(normalizedForm);
+    setDepartureDatesText(initDatesText);
+    setHighlightsText(initHighlightsText);
     setFormTab("info");
     setFormError("");
     setGalleryUrlInput("");
-    snapshotRef.current = JSON.stringify(initialTour);
+    snapshotRef.current = JSON.stringify({
+      form: normalizedForm,
+      departureDatesText: initDatesText,
+      highlightsText: initHighlightsText,
+    });
     return undefined;
   }, [isOpen, initialTour]);
 
   const requestClose = () => {
     if (hasBlockingOverlay) return;
-    if (JSON.stringify(tourForm) === snapshotRef.current) {
+    const currentSnapshot = JSON.stringify({
+      form: tourForm,
+      departureDatesText,
+      highlightsText,
+    });
+    if (currentSnapshot === snapshotRef.current) {
       onClose();
       return;
     }
@@ -82,6 +114,31 @@ export default function TourFormModal({
 
   const updateField = (field, value) => {
     setTourForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const updateIntegerField = (field, rawValue) => {
+    updateField(field, sanitizeIntegerText(rawValue));
+  };
+
+  const buildTourPayload = () => {
+    const gallery = Array.isArray(tourForm.images)
+      ? tourForm.images.filter(Boolean)
+      : [];
+    if (tourForm.image && !gallery.includes(tourForm.image)) {
+      gallery.unshift(tourForm.image);
+    }
+
+    return {
+      ...tourForm,
+      region: tourForm.region?.trim() || "Miền Bắc",
+      price: Number(tourForm.price) || 0,
+      originalPrice: Number(tourForm.originalPrice) || 0,
+      availableSeats: Math.max(0, Number(tourForm.availableSeats) || 0),
+      isFlashSale: Boolean(tourForm.isFlashSale),
+      departureDates: parseCommaList(departureDatesText, { dedupe: true }),
+      highlights: parseNewlineList(highlightsText),
+      images: gallery,
+    };
   };
 
   const handleAddGalleryUrl = () => {
@@ -149,21 +206,7 @@ export default function TourFormModal({
         : "/api/v1/catalog/tours";
       const method = isEdit ? "PUT" : "POST";
 
-      const gallery = Array.isArray(tourForm.images)
-        ? tourForm.images.filter(Boolean)
-        : [];
-      if (!gallery.includes(tourForm.image)) {
-        gallery.unshift(tourForm.image);
-      }
-
-      const payload = {
-        ...tourForm,
-        price: Number(tourForm.price) || 0,
-        originalPrice: Number(tourForm.originalPrice) || 0,
-        availableSeats: Math.max(0, Number(tourForm.availableSeats) || 0),
-        isFlashSale: Boolean(tourForm.isFlashSale),
-        images: gallery,
-      };
+      const payload = buildTourPayload();
 
       const res = await adminFetch(url, {
         method,
@@ -258,7 +301,7 @@ export default function TourFormModal({
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                   <div className="sm:col-span-3">
                     <label className="block font-bold text-slate-700 mb-1">
-                      Tên tour du lịch *
+                      Tên tour du lịch
                     </label>
                     <input
                       type="text"
@@ -288,21 +331,23 @@ export default function TourFormModal({
                     <label className="block font-bold text-slate-700 mb-1">
                       Vùng miền Việt Nam
                     </label>
-                    <select
+                    <input
+                      type="text"
+                      list="tour-vn-regions-list"
                       value={tourForm.region}
                       onChange={(e) => updateField("region", e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 cursor-pointer"
-                    >
+                      placeholder="Chọn gợi ý hoặc tự nhập vùng..."
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-800"
+                    />
+                    <datalist id="tour-vn-regions-list">
                       {VN_REGIONS.map((r) => (
-                        <option key={r} value={r}>
-                          {r}
-                        </option>
+                        <option key={r} value={r} />
                       ))}
-                    </select>
+                    </datalist>
                   </div>
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">
-                      Địa danh chính *
+                      Địa danh chính
                     </label>
                     <input
                       type="text"
@@ -393,13 +438,14 @@ export default function TourFormModal({
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">
-                      Giá bán (VNĐ) *
+                      Giá bán (VNĐ)
                     </label>
                     <input
-                      type="number"
-                      min={0}
-                      value={tourForm.price}
-                      onChange={(e) => updateField("price", Number(e.target.value))}
+                      type="text"
+                      inputMode="numeric"
+                      value={tourForm.price ?? ""}
+                      onChange={(e) => updateIntegerField("price", e.target.value)}
+                      placeholder="0"
                       className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-rose-700"
                     />
                   </div>
@@ -408,12 +454,13 @@ export default function TourFormModal({
                       Giá gốc (VNĐ)
                     </label>
                     <input
-                      type="number"
-                      min={0}
-                      value={tourForm.originalPrice}
+                      type="text"
+                      inputMode="numeric"
+                      value={tourForm.originalPrice ?? ""}
                       onChange={(e) =>
-                        updateField("originalPrice", Number(e.target.value))
+                        updateIntegerField("originalPrice", e.target.value)
                       }
+                      placeholder="0"
                       className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-800"
                     />
                   </div>
@@ -422,12 +469,13 @@ export default function TourFormModal({
                       Số chỗ còn nhận
                     </label>
                     <input
-                      type="number"
-                      min={0}
-                      value={tourForm.availableSeats}
+                      type="text"
+                      inputMode="numeric"
+                      value={tourForm.availableSeats ?? ""}
                       onChange={(e) =>
-                        updateField("availableSeats", Number(e.target.value))
+                        updateIntegerField("availableSeats", e.target.value)
                       }
+                      placeholder="0"
                       className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-800"
                     />
                   </div>
@@ -490,7 +538,7 @@ export default function TourFormModal({
             {formTab === "media" && (
               <div className="space-y-5">
                 <ImageSourceInput
-                  label="Ảnh đại diện tour *"
+                  label="Ảnh đại diện tour"
                   value={tourForm.image || ""}
                   onChange={(url) => updateField("image", url)}
                   placeholder="https://images.unsplash.com/..."
@@ -565,18 +613,8 @@ export default function TourFormModal({
                   </label>
                   <input
                     type="text"
-                    value={
-                      Array.isArray(tourForm.departureDates)
-                        ? tourForm.departureDates.join(", ")
-                        : tourForm.departureDates || ""
-                    }
-                    onChange={(e) => {
-                      const dates = e.target.value
-                        .split(/[,\n]/)
-                        .map((s) => s.trim())
-                        .filter(Boolean);
-                      updateField("departureDates", dates);
-                    }}
+                    value={departureDatesText}
+                    onChange={(e) => setDepartureDatesText(e.target.value)}
                     placeholder="2026-12-10, 2026-12-18, 2026-12-25"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs text-slate-800"
                   />
@@ -601,17 +639,8 @@ export default function TourFormModal({
                   </label>
                   <textarea
                     rows={3}
-                    value={
-                      Array.isArray(tourForm.highlights)
-                        ? tourForm.highlights.join("\n")
-                        : tourForm.highlights || ""
-                    }
-                    onChange={(e) => {
-                      const lines = e.target.value
-                        .split("\n")
-                        .filter((l) => l.trim().length > 0);
-                      updateField("highlights", lines);
-                    }}
+                    value={highlightsText}
+                    onChange={(e) => setHighlightsText(e.target.value)}
                     placeholder={"Khách sạn 4-5 sao trung tâm\nTham quan danh thắng nổi tiếng\nẨm thực đặc sản bản địa"}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 font-mono text-xs text-slate-800"
                   />
@@ -620,7 +649,7 @@ export default function TourFormModal({
                 <div className="pt-1">
                   <button
                     type="button"
-                    onClick={() => onPreviewTour(tourForm)}
+                    onClick={() => onPreviewTour(buildTourPayload())}
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer"
                   >
                     <Eye className="w-3.5 h-3.5" />

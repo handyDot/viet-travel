@@ -5,9 +5,10 @@ import {
   XCircle,
   Search,
   Inbox,
-  ChevronLeft,
-  ChevronRight,
 } from "lucide-react";
+import { Pagination, usePagination } from "../layout/Pagination";
+
+export { Pagination, usePagination };
 
 export const STATUS_TONES = {
   emerald: "bg-bamboo-50 text-bamboo-800 ring-bamboo-700/20",
@@ -31,6 +32,37 @@ export function formatPrice(amount) {
     style: "currency",
     currency: "VND",
   }).format(amount || 0);
+}
+
+/** Chuẩn hóa chuỗi số nguyên khi người dùng gõ: cho phép xóa rỗng và bỏ số 0 đứng đầu vô nghĩa. */
+export function sanitizeIntegerText(raw) {
+  const digits = String(raw ?? "").replace(/\D/g, "");
+  if (!digits) return "";
+  return digits.replace(/^0+(?=\d)/, "");
+}
+
+/** Chuyển giá trị số khởi tạo thành chuỗi hiển thị ổn định trong ô nhập. */
+export function toEditableIntString(val, fallback = "") {
+  if (val === "" || val === null || val === undefined) return fallback;
+  const n = Number(val);
+  return Number.isFinite(n) ? String(Math.max(0, Math.trunc(n))) : fallback;
+}
+
+/** Tách chuỗi phân tách bằng dấu phẩy hoặc xuống dòng thành mảng sạch khi lưu. */
+export function parseCommaList(text, { dedupe = false } = {}) {
+  const items = String(text ?? "")
+    .split(/[,\n]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return dedupe ? Array.from(new Set(items)) : items;
+}
+
+/** Tách chuỗi nhiều dòng thành mảng sạch (mỗi dòng một mục) khi lưu. */
+export function parseNewlineList(text) {
+  return String(text ?? "")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
 }
 
 export function statusLabel(status) {
@@ -192,133 +224,6 @@ export function DataTable({
   );
 }
 
-function getPageNumbers(current, total) {
-  if (total <= 7) {
-    return Array.from({ length: total }, (_, i) => i + 1);
-  }
-  const pages = [1];
-  const left = Math.max(2, current - 1);
-  const right = Math.min(total - 1, current + 1);
-  if (left > 2) pages.push("left-ellipsis");
-  for (let p = left; p <= right; p += 1) {
-    pages.push(p);
-  }
-  if (right < total - 1) pages.push("right-ellipsis");
-  pages.push(total);
-  return pages;
-}
-
-/**
- * Minimal pagination state hook for admin lists and tables.
- */
-export function usePagination(items = [], pageSize = 10, resetDeps = []) {
-  const [page, setPage] = useState(1);
-
-  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
-  const currentPage = Math.min(Math.max(1, page), totalPages);
-
-  useEffect(() => {
-    setPage(1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, resetDeps);
-
-  useEffect(() => {
-    if (page > totalPages) {
-      setPage(totalPages);
-    }
-  }, [page, totalPages]);
-
-  const startIndex = (currentPage - 1) * pageSize;
-
-  const pagedItems = useMemo(
-    () => items.slice(startIndex, startIndex + pageSize),
-    [items, startIndex, pageSize],
-  );
-
-  return {
-    page: currentPage,
-    setPage,
-    totalPages,
-    startIndex,
-    pagedItems,
-  };
-}
-
-export function Pagination({
-  page,
-  totalPages,
-  onPageChange,
-  variant = "light",
-  className = "",
-}) {
-  if (totalPages <= 1) return null;
-
-  const isDark = variant === "dark";
-  const pageNumbers = getPageNumbers(page, totalPages);
-
-  const navBtnCls = isDark
-    ? "border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700 disabled:opacity-35"
-    : "border-slate-300 bg-white text-slate-600 hover:border-bamboo-700 hover:text-bamboo-800 disabled:opacity-35";
-  const idlePageCls = isDark
-    ? "text-slate-300 hover:bg-slate-800"
-    : "text-slate-600 hover:bg-slate-100";
-
-  return (
-    <nav
-      aria-label="Phân trang"
-      className={`flex items-center justify-center gap-1.5 ${className || "pt-2"}`}
-    >
-      <button
-        type="button"
-        onClick={() => onPageChange(page - 1)}
-        disabled={page <= 1}
-        aria-label="Trang trước"
-        className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors cursor-pointer disabled:cursor-not-allowed ${navBtnCls}`}
-      >
-        <ChevronLeft className="w-4 h-4" />
-      </button>
-
-      {pageNumbers.map((item) =>
-        typeof item === "string" ? (
-          <span
-            key={item}
-            className={`px-1 text-xs select-none ${isDark ? "text-slate-500" : "text-slate-400"}`}
-          >
-            …
-          </span>
-        ) : (
-          <button
-            key={item}
-            type="button"
-            onClick={() => onPageChange(item)}
-            aria-current={item === page ? "page" : undefined}
-            className={`min-w-8 h-8 px-2.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-              item === page
-                ? "bg-bamboo-800 text-cream"
-                : idlePageCls
-            }`}
-          >
-            {item}
-          </button>
-        ),
-      )}
-
-      <button
-        type="button"
-        onClick={() => onPageChange(page + 1)}
-        disabled={page >= totalPages}
-        aria-label="Trang sau"
-        className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors cursor-pointer disabled:cursor-not-allowed ${navBtnCls}`}
-      >
-        <ChevronRight className="w-4 h-4" />
-      </button>
-    </nav>
-  );
-}
-
-/**
- * Shared filter hook for admin table tabs (search + status/role dropdown + pagination).
- */
 export function useTableFilter(
   rows,
   {

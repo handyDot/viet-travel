@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -21,7 +21,10 @@ import {
 import TourQuickViewModal from "./TourQuickViewModal";
 import TourSearchWidget from "./TourSearchWidget";
 import DepartureDateStrip from "./DepartureDateStrip";
+import { Pagination, usePagination } from "../layout";
 import { fetchTourOptionsWithFallback, normalizeViText, matchesTourDestination } from "./tourSearchUtils";
+
+const TOURS_PER_PAGE = 6;
 
 function FilterGroup({ title, children, action }) {
   return (
@@ -500,6 +503,20 @@ export default function TourSearchResultsView({
     0,
   );
 
+  const resultsRef = useRef(null);
+  const pagination = usePagination(filteredTours, TOURS_PER_PAGE, [
+    searchParams,
+    selectedCalendarDay,
+    selectedDepartDate,
+    selectedDestination,
+    selectedDeparture,
+    selectedTiers,
+    selectedTransports,
+    selectedPriceRanges,
+    onlyFlashSale,
+    sortBy,
+  ]);
+
   return (
     <div className="min-h-screen bg-cream pb-20 text-slate-800">
       {/* 1. Đầu trang + thanh tìm kiếm */}
@@ -819,7 +836,7 @@ export default function TourSearchResultsView({
           </aside>
 
           {/* 4. Danh sách tour */}
-          <main className="lg:col-span-8 xl:col-span-9">
+          <main ref={resultsRef} className="lg:col-span-8 xl:col-span-9 scroll-mt-24">
             {loading ? (
               <div className="space-y-6">
                 {[0, 1, 2].map((i) => (
@@ -845,14 +862,15 @@ export default function TourSearchResultsView({
                 </button>
               </div>
             ) : (
-              <div
-                className={
-                  viewMode === "grid"
-                    ? "grid gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3"
-                    : "divide-y divide-slate-200 border-y border-slate-200"
-                }
-              >
-                {filteredTours.map((tour) => {
+              <>
+                <div
+                  className={
+                    viewMode === "grid"
+                      ? "grid gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3"
+                      : "divide-y divide-slate-200 border-y border-slate-200"
+                  }
+                >
+                  {pagination.pagedItems.map((tour) => {
                   const isGrid = viewMode === "grid";
                   const hasDiscount = Number(tour.originalPrice) > Number(tour.price);
                   const detailLink = { to: `/tours/${tour.id}`, state: { previewData: tour } };
@@ -1004,7 +1022,15 @@ export default function TourSearchResultsView({
                     </article>
                   );
                 })}
-              </div>
+                </div>
+                <Pagination
+                  page={pagination.page}
+                  totalPages={pagination.totalPages}
+                  onPageChange={pagination.setPage}
+                  scrollTargetRef={resultsRef}
+                  className="mt-10"
+                />
+              </>
             )}
           </main>
         </div>

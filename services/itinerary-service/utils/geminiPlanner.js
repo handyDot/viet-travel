@@ -1,13 +1,24 @@
 import { GoogleGenAI } from '@google/genai';
-
-const DEFAULT_MODEL = process.env.GEMINI_MODEL || 'gemini-4-hydrogen';
-const FAST_CHAT_MODEL = process.env.GEMINI_CHAT_MODEL || 'gemini-3.5-flash-lite';
-const AI_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS || 15000);
+import {
+  normalizeViText,
+  getCatalogBaseUrl,
+  buildItineraryPlan,
+} from './planner.js';
 
 let geminiClient = null;
 
+function getGeminiConfig() {
+  return {
+    apiKey: process.env.GEMINI_API_KEY ? process.env.GEMINI_API_KEY.trim() : '',
+    defaultModel: process.env.GEMINI_MODEL,
+    fastChatModel: process.env.GEMINI_CHAT_MODEL,
+    timeoutMs: Number(process.env.GEMINI_TIMEOUT_MS),
+    thinkingLevel: process.env.GEMINI_THINKING_LEVEL,
+  };
+}
+
 function getGeminiClient() {
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  const { apiKey } = getGeminiConfig();
   if (!apiKey) return null;
   if (!geminiClient) {
     geminiClient = new GoogleGenAI({ apiKey });
@@ -16,7 +27,7 @@ function getGeminiClient() {
 }
 
 export function isGeminiConfigured() {
-  return Boolean((process.env.GEMINI_API_KEY || '').trim());
+  return Boolean(getGeminiConfig().apiKey);
 }
 
 function withTimeout(promise, ms, label = 'Gemini API') {
@@ -35,29 +46,43 @@ async function runStructuredInteraction({
   systemInstruction,
   input,
   schema,
-  models = [FAST_CHAT_MODEL, DEFAULT_MODEL],
+  models,
 }) {
   const ai = getGeminiClient();
   if (!ai) return null;
 
-  const modelsToTry = Array.from(new Set(models.filter(Boolean)));
+  const { fastChatModel, defaultModel, timeoutMs, thinkingLevel } =
+    getGeminiConfig();
+  const candidateModels =
+    Array.isArray(models) && models.length > 0
+      ? models
+      : [fastChatModel, defaultModel];
+  const modelsToTry = Array.from(new Set(candidateModels.filter(Boolean)));
+  if (modelsToTry.length === 0) {
+    throw new Error('Thiếu cấu hình GEMINI_MODEL / GEMINI_CHAT_MODEL trong .env');
+  }
 
   let lastError = null;
   for (const model of modelsToTry) {
     try {
+      const requestPayload = {
+        model,
+        input,
+        system_instruction: systemInstruction,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema,
+        },
+        store: false,
+        ...(thinkingLevel
+          ? { generation_config: { thinking_level: thinkingLevel } }
+          : {}),
+      };
+
       const interaction = await withTimeout(
-        ai.interactions.create({
-          model,
-          input,
-          system_instruction: systemInstruction,
-          response_format: {
-            type: 'text',
-            mime_type: 'application/json',
-            schema,
-          },
-          store: false,
-        }),
-        AI_TIMEOUT_MS,
+        ai.interactions.create(requestPayload),
+        timeoutMs,
         `Gemini (${model})`,
       );
 
@@ -79,22 +104,10 @@ async function runStructuredInteraction({
   throw lastError || new Error('Không thể kết nối Google Gemini API');
 }
 
-function getCatalogBaseUrl() {
-  if (process.env.CATALOG_SERVICE_URL) {
-    return process.env.CATALOG_SERVICE_URL.endsWith('/catalog')
-      ? process.env.CATALOG_SERVICE_URL.replace(/\/catalog$/, '')
-      : process.env.CATALOG_SERVICE_URL.replace(/\/+$/, '');
-  }
-  const isStandaloneItinerary =
-    process.env.STANDALONE === 'true' || String(process.env.PORT) === '5003';
-  const gatewayPort = isStandaloneItinerary ? 5000 : process.env.PORT || 5000;
-  return `http://127.0.0.1:${gatewayPort}/api/v1`;
-}
-
-/** Lấy dữ liệu thật (Tours, Hotels, Combos, Destinations) từ Catalog Service để cung cấp ngữ cảnh cho Gemini. */
+/** Lấy toàn bộ dữ liệu thật đang mở bán (Tours, Hotels, Combos, Destinations) từ Catalog Service trước khi lọc theo câu hỏi. */
 export async function fetchCatalogSnapshot() {
   const baseUrl = getCatalogBaseUrl();
-  const safeFetchList = async (path, limit = 8) => {
+  const safeFetchList = async (path, limit = 200) => {
     try {
       const controller = new AbortController();
       const t = setTimeout(() => controller.abort(), 3000);
@@ -109,17 +122,19 @@ export async function fetchCatalogSnapshot() {
   };
 
   const [tours, hotels, combos, destinations] = await Promise.all([
-    safeFetchList('/catalog/tours', 10),
-    safeFetchList('/catalog/hotels', 10),
-    safeFetchList('/catalog/combos', 8),
-    safeFetchList('/catalog/destinations', 8),
+    safeFetchList('/catalog/tours', 200),
+    safeFetchList('/catalog/hotels', 200),
+    safeFetchList('/catalog/combos', 200),
+    safeFetchList('/catalog/destinations', 200),
   ]);
 
   return {
     tours: tours.map((t) => ({
       id: t.id,
       title: t.title || t.name,
-      destination: t.destination || t.city || '',
+      location: t.location || '',
+      destination: t.destination || '',
+      region: t.region || '',
       duration: t.duration || '',
       price: Number(t.price || 0),
     })),
@@ -127,20 +142,28 @@ export async function fetchCatalogSnapshot() {
       id: h.id,
       name: h.name,
       city: h.city || '',
+      destination: h.destination || '',
+      shortAddress: h.shortAddress || '',
       stars: Number(h.stars || 4),
       pricePerNight: Number(h.pricePerNight || 0),
     })),
     combos: combos.map((c) => ({
       id: c.id,
       title: c.title || c.name,
-      destination: c.destination || c.city || '',
+      destination: c.destination || c.location || '',
+      departure: c.departure || '',
+      duration: c.duration || '',
       price: Number(c.price || 0),
     })),
     destinations: destinations.map((d) => ({
       id: d.id,
       name: d.name,
-      city: d.city || '',
+      province: d.province || d.city || '',
       region: d.region || '',
+      popularAttractions: Array.isArray(d.popularAttractions)
+        ? d.popularAttractions.slice(0, 6)
+        : [],
+      bestSeason: d.bestSeason || '',
     })),
   };
 }
@@ -155,6 +178,8 @@ export async function generateAiItineraryPlan({
   catalogData = {},
 }) {
   if (!isGeminiConfigured()) return null;
+
+  const { defaultModel, fastChatModel } = getGeminiConfig();
 
   const schema = {
     type: 'object',
@@ -192,8 +217,9 @@ export async function generateAiItineraryPlan({
 
   const systemInstruction = [
     'Bạn là chuyên gia thiết kế lịch trình du lịch Việt Nam của BambooTravel.',
-    'Hãy lập lịch trình thực tế, hợp lý về di chuyển và chi phí bằng tiếng Việt (VND).',
-    'Ưu tiên gợi ý đúng khách sạn từ dữ liệu BambooTravel được cung cấp nếu phù hợp.',
+    'Hãy lập lịch trình thực tế theo đúng điểm đến, nêu rõ địa danh cụ thể, quán ăn đặc sản bản địa và thời gian di chuyển hợp lý bằng tiếng Việt (VND).',
+    'Mỗi ngày cần có đủ các khung giờ Sáng, Trưa, Chiều, Tối tự nhiên (tránh rập khuôn).',
+    'Ưu tiên gợi ý đúng khách sạn và điểm tham quan tại địa phương được cung cấp.',
     'activityType chỉ dùng một trong các giá trị: arrival, hotel, restaurant, tour, attraction, entertainment, departure.',
   ].join(' ');
 
@@ -207,7 +233,7 @@ export async function generateAiItineraryPlan({
     },
     availableCatalog: {
       hotel: catalogData.hotel || null,
-      attractions: (catalogData.attractions || []).slice(0, 5),
+      attractions: (catalogData.attractions || []).slice(0, 3),
     },
   });
 
@@ -216,7 +242,7 @@ export async function generateAiItineraryPlan({
       systemInstruction,
       input,
       schema,
-      models: [DEFAULT_MODEL, FAST_CHAT_MODEL],
+      models: [defaultModel, fastChatModel],
     });
     if (!result?.data?.days?.length) return null;
     return {
@@ -228,54 +254,67 @@ export async function generateAiItineraryPlan({
     };
   } catch (err) {
     console.warn(
-      '🛡️ [Gemini Itinerary Fallback] Chuyển về planner rule-based:',
+      '[Gemini Itinerary Fallback] Chuyển về planner rule-based:',
       err.message,
     );
     return null;
   }
 }
 
-function normalizeViText(str = '') {
-  return String(str)
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
 const STOP_WORDS = new Set([
   'goi', 'y', 'tour', 'du', 'lich', 'ngay', 'dem', 'cho', 'di', 'den', 'o', 'tai',
   'va', 'voi', 'cua', 'nam', 'tu', 'khach', 'san', 'combo', 've', 'may', 'bay',
   'cuoi', 'tuan', 'cap', 'doi', 'tiet', 'kiem', 'noi', 'bat', 'gia', 're', 'muon',
-  'can', 'tim', 'xem', 'trinh', 'lich', '3n2d', '4n3d', '2n1d', '5n4d',
+  'can', 'tim', 'xem', 'trinh', '3n2d', '4n3d', '2n1d', '5n4d', 'nguoi', 'gia', 'dinh',
+  'ban', 'be', 'tu', 'tuc', 'an', 'uong', 'choi', 'gi', 'nao', 'tot', 'nhat', 'phuong',
 ]);
 
-/** Fallback cục bộ vẫn dùng Catalog thật khi offline hoặc hết quota Gemini. */
-function buildCatalogFallbackReply(message, catalog) {
+function extractDaysFromMessage(message = '') {
+  const norm = normalizeViText(message);
+  const ndMatch = norm.match(/\b(\d+)\s*n\s*\d*\s*d\b/) || norm.match(/\b(\d+)\s*ngay\b/);
+  if (ndMatch) {
+    return Math.max(1, Math.min(7, Number(ndMatch[1])));
+  }
+  if (norm.includes('cuoi tuan')) return 2;
+  return 3;
+}
+
+function matchCatalogForQuery(message, catalog) {
   const normMsg = normalizeViText(message);
   const meaningfulTokens = normMsg
     .split(' ')
     .filter((tok) => tok.length >= 2 && !STOP_WORDS.has(tok) && !/^\d+$/.test(tok));
 
-  const scoreItem = (item, fields) => {
-    const haystack = normalizeViText(fields.map((f) => item[f] || '').join(' '));
-    if (!haystack) return 0;
-    if (haystack.includes(normMsg) || normMsg.includes(haystack)) return 10;
+  const bigrams = [];
+  for (let i = 0; i < meaningfulTokens.length - 1; i += 1) {
+    bigrams.push(`${meaningfulTokens[i]} ${meaningfulTokens[i + 1]}`);
+  }
 
-    let score = 0;
-    // Khớp cụm 2 từ liên tiếp (ví dụ: "da nang", "phu quoc", "da lat", "ha long", "vung tau")
-    for (let i = 0; i < meaningfulTokens.length - 1; i += 1) {
-      const bigram = `${meaningfulTokens[i]} ${meaningfulTokens[i + 1]}`;
-      if (haystack.includes(bigram)) score += 4;
+  const scoreItem = (item, fields) => {
+    const rawValues = fields
+      .map((f) => {
+        const v = item[f];
+        return Array.isArray(v) ? v.join(' ') : v || '';
+      })
+      .join(' ');
+    const haystack = normalizeViText(rawValues);
+    if (!haystack) return 0;
+
+    let bigramScore = 0;
+    for (const bg of bigrams) {
+      if (haystack.includes(bg)) bigramScore += 10;
     }
+    if (bigramScore > 0) return bigramScore;
+
+    // Tránh gộp nhầm 1 từ chung (vd "phu" trong "Phú Quốc" khớp nhầm "Phú Yên") khi đã có cụm 2 từ.
+    if (bigrams.length > 0) return 0;
+
+    let tokenScore = 0;
+    const words = new Set(haystack.split(' '));
     for (const tok of meaningfulTokens) {
-      if (haystack.includes(tok)) score += 1;
+      if (words.has(tok)) tokenScore += 2;
     }
-    return score;
+    return tokenScore;
   };
 
   const rankMatches = (list, fields) =>
@@ -285,16 +324,59 @@ function buildCatalogFallbackReply(message, catalog) {
       .sort((a, b) => b.score - a.score)
       .map((entry) => entry.item);
 
-  const matchedTours = rankMatches(catalog.tours, ['destination', 'title']);
-  const matchedHotels = rankMatches(catalog.hotels, ['city', 'name']);
-  const matchedCombos = rankMatches(catalog.combos, ['destination', 'title']);
+  const matchedDestinations = rankMatches(catalog.destinations, [
+    'name',
+    'province',
+    'region',
+    'popularAttractions',
+  ]);
+  const matchedTours = rankMatches(catalog.tours, [
+    'title',
+    'location',
+    'destination',
+    'region',
+  ]);
+  const matchedHotels = rankMatches(catalog.hotels, [
+    'name',
+    'city',
+    'destination',
+    'shortAddress',
+  ]);
+  const matchedCombos = rankMatches(catalog.combos, [
+    'title',
+    'destination',
+    'departure',
+  ]);
+
+  return {
+    matchedDestinations,
+    matchedTours,
+    matchedHotels,
+    matchedCombos,
+  };
+}
+
+/** Fallback cục bộ khi offline hoặc quá tải — vẫn cố gắng sinh khung lịch trình theo địa danh & dữ liệu thật. */
+function buildCatalogFallbackReply(message, catalog) {
+  const normMsg = normalizeViText(message);
+  const daysCount = extractDaysFromMessage(message);
+  const { matchedDestinations, matchedTours, matchedHotels, matchedCombos } =
+    matchCatalogForQuery(message, catalog);
 
   const asksFlight = normMsg.includes('may bay') || normMsg.includes('chuyen bay');
   const asksCombo = normMsg.includes('combo');
   const asksHotel = normMsg.includes('khach san') || normMsg.includes('resort');
 
+  const detectedDestObj = matchedDestinations[0] || null;
+  const detectedDestination =
+    detectedDestObj?.name ||
+    matchedHotels[0]?.city ||
+    matchedTours[0]?.destination ||
+    matchedCombos[0]?.destination ||
+    '';
+
   const suggestedItems = [
-    ...matchedTours.slice(0, 2).map((t) => ({
+    ...matchedTours.slice(0, 1).map((t) => ({
       type: 'tour',
       id: t.id,
       title: t.title,
@@ -325,14 +407,29 @@ function buildCatalogFallbackReply(message, catalog) {
         ? { label: 'Tìm Khách sạn', path: '/hotels/search' }
         : { label: 'Khám phá thêm Tour', path: '/tours/search' };
 
-  if (suggestedItems.length > 0) {
-    const lines = suggestedItems
-      .map((item) => `• **${item.title}** (${Number(item.price || 0).toLocaleString('vi-VN')} ₫)`)
-      .join('\n');
+  if (detectedDestination) {
+    const plan = buildItineraryPlan({
+      destinationCity: detectedDestination,
+      daysCount,
+      budgetCategory: 'medium',
+      selectedHotel: matchedHotels[0] || null,
+      attractions: detectedDestObj ? [detectedDestObj] : [],
+    });
+
+    const dayLines = plan.days
+      .map((d) => {
+        const items = d.activities
+          .slice(0, 3)
+          .map((a) => `  • ${a.timeSlot}: ${a.name}`)
+          .join('\n');
+        return `**${d.theme}**\n${items}`;
+      })
+      .join('\n\n');
+
     return {
-      reply: `Dựa trên yêu cầu "${message}", mình tìm thấy các lựa chọn phù hợp đang mở bán trên BambooTravel:\n\n${lines}\n\nBạn có thể bấm trực tiếp vào thẻ gợi ý bên dưới để xem chi tiết lịch trình và đặt chỗ nhé!`,
-      detectedDestination: matchedTours[0]?.destination || matchedHotels[0]?.city || '',
-      detectedDays: 3,
+      reply: `Gợi ý lịch trình **${detectedDestination} ${daysCount} ngày** tham khảo:\n\n${dayLines}\n\nƯớc tính chi phí tham khảo: khoảng **${plan.estimatedCost.toLocaleString('vi-VN')} ₫/người** (tùy hạng phòng và mùa du lịch).`,
+      detectedDestination,
+      detectedDays: daysCount,
       suggestedItems,
       ctaLabel: defaultCta.label,
       ctaPath: defaultCta.path,
@@ -341,10 +438,10 @@ function buildCatalogFallbackReply(message, catalog) {
 
   return {
     reply: asksFlight
-      ? 'Bạn có thể tra cứu lịch bay nội địa & quốc tế theo ngày bay và hạng vé trực tiếp trên công cụ tìm vé máy bay của BambooTravel nhé!'
-      : 'Bạn hãy thử nhắn kèm tên điểm đến cụ thể (ví dụ: **Đà Nẵng**, **Phú Quốc**, **Đà Lạt**, **Hạ Long**, **Sa Pa**) hoặc tham khảo các gói nổi bật bên dưới của BambooTravel nhé!',
+      ? 'Bạn muốn bay từ đâu đến đâu và dự kiến ngày nào? Mình có thể gợi ý khung giờ bay đẹp, hoặc bạn bấm nút bên dưới để tra cứu giá vé theo ngày thực tế nhé!'
+      : 'Bạn muốn đi đâu, mấy ngày và theo phong cách nào (nghỉ dưỡng, khám phá ẩm thực, đi cùng gia đình hay cặp đôi)? Nhắn kèm điểm đến (ví dụ **Phú Quốc 3N2Đ**, **Đà Lạt 3 ngày**) để mình thiết kế lịch trình chi tiết từng buổi cho bạn!',
     detectedDestination: '',
-    detectedDays: 3,
+    detectedDays: daysCount,
     suggestedItems: asksCombo
       ? (catalog.combos || []).slice(0, 2).map((c) => ({
           type: 'combo',
@@ -361,13 +458,7 @@ function buildCatalogFallbackReply(message, catalog) {
             price: h.pricePerNight,
             path: `/hotels/${h.id}`,
           }))
-        : (catalog.tours || []).slice(0, 2).map((t) => ({
-            type: 'tour',
-            id: t.id,
-            title: t.title,
-            price: t.price,
-            path: `/tours/${t.id}`,
-          })),
+        : [],
     ctaLabel: defaultCta.label,
     ctaPath: defaultCta.path,
   };
@@ -385,13 +476,35 @@ export async function chatWithTravelAssistant({ message, history = [] }) {
     };
   }
 
+  const { fastChatModel, defaultModel } = getGeminiConfig();
+  const matched = matchCatalogForQuery(message, catalog);
+  const hasSpecificMatch =
+    matched.matchedDestinations.length > 0 ||
+    matched.matchedTours.length > 0 ||
+    matched.matchedHotels.length > 0 ||
+    matched.matchedCombos.length > 0;
+
+  const focusedCatalog = hasSpecificMatch
+    ? {
+        destinations: matched.matchedDestinations.slice(0, 2),
+        tours: matched.matchedTours.slice(0, 3),
+        hotels: matched.matchedHotels.slice(0, 3),
+        combos: matched.matchedCombos.slice(0, 3),
+      }
+    : {
+        destinations: catalog.destinations.slice(0, 4),
+        tours: catalog.tours.slice(0, 3),
+        hotels: catalog.hotels.slice(0, 3),
+        combos: catalog.combos.slice(0, 2),
+      };
+
   const schema = {
     type: 'object',
     properties: {
       reply: {
         type: 'string',
         description:
-          'Câu trả lời tiếng Việt tự nhiên, hữu ích. Dùng **in đậm** cho tiêu đề hoặc điểm nhấn và gạch đầu dòng • khi gợi ý lịch trình theo từng ngày.',
+          'Câu trả lời tiếng Việt tự nhiên, chi tiết theo từng ngày và từng buổi (Sáng/Trưa/Chiều/Tối) với địa danh thật, món ngon bản địa và mẹo di chuyển. Dùng **in đậm** và bullet •.',
       },
       detectedDestination: { type: 'string' },
       detectedDays: { type: 'integer' },
@@ -413,12 +526,13 @@ export async function chatWithTravelAssistant({ message, history = [] }) {
   };
 
   const systemInstruction = [
-    'Bạn là AI Trợ lý Du lịch thông minh của BambooTravel tại Việt Nam.',
-    'Nhiệm vụ: tư vấn điểm đến, gợi ý lịch trình chi tiết theo từng ngày, ước tính ngân sách và đề xuất đúng các Tour / Khách sạn / Combo có thật trong danh sách BambooTravel được cung cấp.',
-    'Quy tắc bắt buộc:',
-    '1. Trả lời bằng tiếng Việt ngắn gọn, rõ ràng, thân thiện (tối đa ~250 từ), dùng **text** để in đậm ý chính.',
-    '2. Chỉ đưa vào suggestedIds những id CÓ THẬT trong dữ liệu catalog được cung cấp (tối đa 3 mục liên quan nhất; type là tour, hotel, hoặc combo). Không tự bịa id.',
-    '3. ctaPath chỉ dùng một trong các đường dẫn: /tours/search, /hotels/search, /flights/search, /combos/search, hoặc /tours/<id>, /hotels/<id>, /combos/<id>.',
+    'Bạn là AI Trợ lý Lập Lịch Trình Du Lịch thực tế của BambooTravel tại Việt Nam.',
+    'Nguyên tắc trả lời:',
+    '1. Khi khách hỏi lịch trình hoặc đi chơi tại điểm đến cụ thể: TRỌNG TÂM là tự thiết kế lịch trình chi tiết từng ngày (**Ngày 1: ...**, **Ngày 2: ...**) chia theo Sáng / Trưa / Chiều / Tối, nêu rõ tên địa danh tham quan nổi bật, gợi ý món ăn đặc sản địa phương, mẹo giờ đẹp / di chuyển và khoảng chi phí dự kiến (VND).',
+    '2. KHÔNG viết văn mẫu quảng cáo tour, KHÔNG sao chép nguyên văn tour trọn gói làm lịch trình, hãy tùy biến theo đúng ngữ cảnh khách hỏi (cặp đôi, gia đình, tiết kiệm, cuối tuần...).',
+    '3. Trong `suggestedIds`, CHỈ chèn tối đa 2 mục từ `focusedCatalog` NẾU mục đó thực sự nằm cùng điểm đến khách đang hỏi (để tham khảo thêm phòng/combo/tour). Nếu không có dịch vụ đúng điểm đến đó, để `suggestedIds: []`, tuyệt đối không gợi ý tour ở tỉnh khác.',
+    '4. Ngắn gọn, súc tích, dễ đọc (khoảng 180–300 từ), dùng **in đậm** và ký tự •.',
+    '5. `ctaPath` chỉ dùng: /tours/search, /hotels/search, /flights/search, /combos/search, hoặc /tours/<id>, /hotels/<id>, /combos/<id>.',
   ].join('\n');
 
   const recentHistory = Array.isArray(history)
@@ -430,8 +544,8 @@ export async function chatWithTravelAssistant({ message, history = [] }) {
 
   const input = [
     recentHistory ? `Lịch sử hội thoại gần đây:\n${recentHistory}\n` : '',
-    `Câu hỏi hiện tại của khách: "${message}"`,
-    `\nDữ liệu dịch vụ đang có trên BambooTravel (JSON):\n${JSON.stringify(catalog)}`,
+    `Yêu cầu của khách: "${message}"`,
+    `\nDữ liệu điểm đến & dịch vụ tham khảo trên BambooTravel (JSON):\n${JSON.stringify(focusedCatalog)}`,
   ].join('\n');
 
   try {
@@ -439,7 +553,7 @@ export async function chatWithTravelAssistant({ message, history = [] }) {
       systemInstruction,
       input,
       schema,
-      models: [FAST_CHAT_MODEL, DEFAULT_MODEL],
+      models: [fastChatModel, defaultModel],
     });
 
     const data = result?.data || {};
@@ -489,16 +603,16 @@ export async function chatWithTravelAssistant({ message, history = [] }) {
     return {
       aiPowered: true,
       modelUsed: result.model,
-      reply: data.reply || 'Mình đã chuẩn bị gợi ý du lịch dành cho bạn!',
+      reply: data.reply || 'Mình đã chuẩn bị lịch trình gợi ý dành cho bạn!',
       detectedDestination: data.detectedDestination || '',
-      detectedDays: Number(data.detectedDays || 3),
-      suggestedItems: validItems.slice(0, 3),
+      detectedDays: Number(data.detectedDays || extractDaysFromMessage(message)),
+      suggestedItems: validItems.slice(0, 2),
       ctaLabel: data.ctaLabel || 'Xem thêm gợi ý',
       ctaPath: safeCtaPath,
     };
   } catch (err) {
     console.warn(
-      '🛡️ [Gemini Chat Fallback] Chuyển về tư vấn Catalog cục bộ:',
+      '[Gemini Chat Fallback] Chuyển về tư vấn Catalog cục bộ:',
       err.message,
     );
     return {

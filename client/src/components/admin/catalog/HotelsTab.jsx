@@ -322,13 +322,14 @@ export default function HotelsTab({
                       <button
                         type="button"
                         onClick={() => handleToggleActive(hotel)}
-                        title={isActive ? "Ẩn cơ sở lưu trú" : "Hiện cơ sở lưu trú"}
-                        className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer"
+                        aria-label={isActive ? `Đang hiển thị ${hotel.name}, bấm để ẩn` : `Đang ẩn ${hotel.name}, bấm để hiển thị`}
+                        title={isActive ? "Đang hiển thị (bấm để ẩn)" : "Đang ẩn (bấm để hiển thị)"}
+                        className="p-2 rounded-lg border border-slate-200 hover:bg-slate-100 cursor-pointer"
                       >
                         {isActive ? (
-                          <EyeOff className="w-4 h-4" />
-                        ) : (
                           <Eye className="w-4 h-4 text-bamboo-700" />
+                        ) : (
+                          <EyeOff className="w-4 h-4 text-slate-400" />
                         )}
                       </button>
                       <button

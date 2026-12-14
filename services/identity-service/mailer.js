@@ -19,12 +19,12 @@ export async function sendPasswordResetEmail({ toEmail, fullName, token }) {
   const isTestEmail = isTestEmailAddress(toEmail);
 
   if (isTestEmail) {
-    console.log(`🧪 [Mailer Test Mode] Bỏ qua gửi SMTP thật cho môi trường test: "${toEmail}"`);
-    console.log(`🔑 [OTP Code Test] ${token}`);
+    console.log(`[Mailer Test Mode] Bỏ qua gửi SMTP thật cho môi trường test: "${toEmail}"`);
+    console.log(`[OTP Code Test] ${token}`);
     return { success: true, simulated: true, token, messageId: 'mock-test-message-id' };
   }
 
-  console.log(`📧 [Mailer] Bắt đầu chuẩn bị gửi email chứa mã OTP đặt lại mật khẩu tới "${toEmail}"...`);
+  console.log(`[Mailer] Bắt đầu chuẩn bị gửi email chứa mã OTP đặt lại mật khẩu tới "${toEmail}"...`);
 
   const bodyHtml = `
     <p style="margin:0 0 12px;color:#221f1b;">Xin chào <strong>${escapeHtml(displayName)}</strong>,</p>
@@ -56,8 +56,8 @@ export async function sendPasswordResetEmail({ toEmail, fullName, token }) {
   try {
     const transporter = await createTransporter();
     if (!transporter) {
-      console.warn(`⚠️ [Mailer] Không thể tạo Transporter. Tiếp tục mô phỏng hiển thị OTP:`);
-      console.log(`🔑 [OTP Code Mô phỏng] ${token}`);
+      console.warn(`[Mailer] Không thể tạo Transporter. Tiếp tục mô phỏng hiển thị OTP:`);
+      console.log(`[OTP Code Mô phỏng] ${token}`);
       return { success: false, simulated: true, token };
     }
 
@@ -69,11 +69,11 @@ export async function sendPasswordResetEmail({ toEmail, fullName, token }) {
       html: htmlContent
     });
 
-    console.log(`✅ [Mailer] ĐÃ GỬI EMAIL THÀNH CÔNG tới "${toEmail}"! (MessageID: ${info.messageId})`);
+    console.log(`[Mailer] ĐÃ GỬI EMAIL THÀNH CÔNG tới "${toEmail}"! (MessageID: ${info.messageId})`);
     return { success: true, messageId: info.messageId, token };
   } catch (err) {
-    console.error(`❌ [Mailer] Gửi email qua Gmail OAuth2 thất bại:`, err.message);
-    console.log(`🔑 [OTP Code Fallback] ${token}`);
+    console.error(`[Mailer] Gửi email qua Gmail OAuth2 thất bại:`, err.message);
+    console.log(`[OTP Code Fallback] ${token}`);
     return { success: false, error: err.message, token };
   }
 }

@@ -107,7 +107,7 @@ export default function DestinationFormModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  Tên điểm đến *
+                  Tên điểm đến
                 </label>
                 <input
                   type="text"
@@ -120,7 +120,7 @@ export default function DestinationFormModal({
               </div>
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  Tỉnh / Thành phố *
+                  Tỉnh / Thành phố
                 </label>
                 <input
                   type="text"
@@ -177,7 +177,7 @@ export default function DestinationFormModal({
             </div>
 
             <ImageSourceInput
-              label="Ảnh đại diện điểm đến *"
+              label="Ảnh đại diện điểm đến"
               value={form.imageUrl || ""}
               onChange={(url) => updateField("imageUrl", url)}
               placeholder="https://images.unsplash.com/..."

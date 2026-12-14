@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -14,7 +14,10 @@ import {
   Star,
   X,
 } from "lucide-react";
+import { Pagination, usePagination } from "../layout";
 import ComboQuickViewModal from "./ComboQuickViewModal";
+
+const COMBOS_PER_PAGE = 6;
 import ComboSearchWidget from "./ComboSearchWidget";
 import {
   fetchComboOptionsWithFallback,
@@ -393,6 +396,20 @@ export default function ComboSearchResultsView({
     ...(onlyAirportShuttle ? [{ key: "shuttle", label: "Đưa đón sân bay", clear: () => setOnlyAirportShuttle(false) }] : []),
   ];
 
+  const resultsRef = useRef(null);
+  const pagination = usePagination(filteredCombos, COMBOS_PER_PAGE, [
+    searchParams,
+    selectedDestination,
+    selectedDeparture,
+    selectedDepartDate,
+    selectedComboTypes,
+    selectedStars,
+    selectedPriceRanges,
+    onlyBuffet,
+    onlyAirportShuttle,
+    sortBy,
+  ]);
+
   const isGrid = viewMode === "grid";
 
   return (
@@ -598,7 +615,7 @@ export default function ComboSearchResultsView({
           </aside>
 
           {/* 4. Danh sách combo */}
-          <div className="min-w-0 lg:col-span-8 xl:col-span-9">
+          <div ref={resultsRef} className="min-w-0 lg:col-span-8 xl:col-span-9 scroll-mt-24">
             {loading ? (
               <div className="space-y-6">
                 {[1, 2, 3].map((n) => (
@@ -628,8 +645,9 @@ export default function ComboSearchResultsView({
                 </button>
               </div>
             ) : (
-              <div className={isGrid ? "grid gap-6 md:grid-cols-2" : "space-y-6"}>
-                {filteredCombos.map((combo) => {
+              <>
+                <div className={isGrid ? "grid gap-6 md:grid-cols-2" : "space-y-6"}>
+                  {pagination.pagedItems.map((combo) => {
                   const original = combo.originalPrice || Math.round(combo.price * 1.3);
                   const detailUrl = searchParams.departDate
                     ? `/combos/${combo.id}?departDate=${encodeURIComponent(searchParams.departDate)}`
@@ -772,7 +790,15 @@ export default function ComboSearchResultsView({
                     </article>
                   );
                 })}
-              </div>
+                </div>
+                <Pagination
+                  page={pagination.page}
+                  totalPages={pagination.totalPages}
+                  onPageChange={pagination.setPage}
+                  scrollTargetRef={resultsRef}
+                  className="mt-10"
+                />
+              </>
             )}
           </div>
         </div>

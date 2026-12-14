@@ -275,6 +275,20 @@ export default function FlightSearchWidget({
   const originSuggestions = filterAirports(airports, origin);
   const destSuggestions = filterAirports(airports, destination);
 
+  const renderAirportOption = (ap, onPick) => (
+    <button
+      key={ap.code}
+      type="button"
+      onClick={() => onPick(ap)}
+      className="w-full text-left px-3.5 py-2 hover:bg-blue-50 flex items-center text-xs transition cursor-pointer"
+    >
+      <div>
+        <span className="font-bold text-slate-800 block">{ap.city}</span>
+        <span className="text-[11px] text-slate-400 block">{ap.name}</span>
+      </div>
+    </button>
+  );
+
   const updatePassenger = (type, delta) => {
     setPassengers((prev) => {
       const newVal = Math.max(0, prev[type] + delta);
@@ -493,29 +507,12 @@ export default function FlightSearchWidget({
                     <span>Sân bay phổ biến</span>
                     <span className="text-[10px] text-slate-400 font-normal">Chọn điểm đi</span>
                   </div>
-                  {originSuggestions.map((ap) => (
-                    <button
-                      key={ap.code}
-                      type="button"
-                      onClick={() => {
-                        setOrigin(ap.display);
-                        setShowOriginSuggestions(false);
-                      }}
-                      className="w-full text-left px-3.5 py-2 hover:bg-blue-50 flex items-center justify-between text-xs transition cursor-pointer"
-                    >
-                      <div>
-                        <span className="font-bold text-slate-800 block">
-                          {ap.city} ({ap.code})
-                        </span>
-                        <span className="text-[11px] text-slate-400 block">
-                          {ap.name}
-                        </span>
-                      </div>
-                      <span className="text-[11px] font-mono text-brand-primary bg-blue-50 px-2 py-0.5 rounded font-bold">
-                        {ap.code}
-                      </span>
-                    </button>
-                  ))}
+                  {originSuggestions.map((ap) =>
+                    renderAirportOption(ap, (picked) => {
+                      setOrigin(picked.display);
+                      setShowOriginSuggestions(false);
+                    }),
+                  )}
                 </div>
               )}
             </div>
@@ -575,29 +572,12 @@ export default function FlightSearchWidget({
                     <span>Sân bay phổ biến</span>
                     <span className="text-[10px] text-slate-400 font-normal">Chọn điểm đến</span>
                   </div>
-                  {destSuggestions.map((ap) => (
-                    <button
-                      key={ap.code}
-                      type="button"
-                      onClick={() => {
-                        setDestination(ap.display);
-                        setShowDestSuggestions(false);
-                      }}
-                      className="w-full text-left px-3.5 py-2 hover:bg-blue-50 flex items-center justify-between text-xs transition cursor-pointer"
-                    >
-                      <div>
-                        <span className="font-bold text-slate-800 block">
-                          {ap.city} ({ap.code})
-                        </span>
-                        <span className="text-[11px] text-slate-400 block">
-                          {ap.name}
-                        </span>
-                      </div>
-                      <span className="text-[11px] font-mono text-brand-primary bg-blue-50 px-2 py-0.5 rounded font-bold">
-                        {ap.code}
-                      </span>
-                    </button>
-                  ))}
+                  {destSuggestions.map((ap) =>
+                    renderAirportOption(ap, (picked) => {
+                      setDestination(picked.display);
+                      setShowDestSuggestions(false);
+                    }),
+                  )}
                 </div>
               )}
             </div>

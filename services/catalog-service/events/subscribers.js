@@ -193,7 +193,7 @@ export async function handleOrderCreatedInventory(data) {
       reservedAt: new Date().toISOString(),
     });
     console.log(
-      `🎫 [Catalog Service] Đã giữ ${deductions.map((d) => `${d.quantity} ${d.field} (${d.collection}:${d.id})`).join(', ')} cho đơn ${orderId}`,
+      `[Catalog Service] Đã giữ ${deductions.map((d) => `${d.quantity} ${d.field} (${d.collection}:${d.id})`).join(', ')} cho đơn ${orderId}`,
     );
   }
 }
@@ -222,7 +222,7 @@ export async function handleOrderInventoryRelease(data, reasonLabel) {
     }
 
     console.log(
-      `♻️ [Catalog Service] Đã hoàn trả ${(record.deductions || []).map((d) => `${d.quantity} ${d.field} (${d.collection}:${d.id})`).join(', ')} cho đơn ${orderId} (${record.releaseReason})`,
+      `[Catalog Service] Đã hoàn trả ${(record.deductions || []).map((d) => `${d.quantity} ${d.field} (${d.collection}:${d.id})`).join(', ')} cho đơn ${orderId} (${record.releaseReason})`,
     );
   } finally {
     pendingReleaseOrders.delete(orderId);

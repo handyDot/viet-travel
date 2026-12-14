@@ -115,6 +115,10 @@ export function createReverseProxy(options) {
       delete forwardHeaders['transfer-encoding'];
       delete forwardHeaders.upgrade;
       delete forwardHeaders['content-length'];
+      delete forwardHeaders.expect;
+      delete forwardHeaders.te;
+      delete forwardHeaders.trailer;
+      delete forwardHeaders['proxy-connection'];
       // Luôn xóa các header định danh do client gửi lên để chống giả mạo (header spoofing)
       delete forwardHeaders['x-user-id'];
       delete forwardHeaders['x-user-email'];
@@ -192,7 +196,7 @@ export function createReverseProxy(options) {
         const latency = Date.now() - startTime;
 
         if (err.name === 'AbortError') {
-          console.error(`⏱️ [Gateway Timeout] ${req.method} ${req.originalUrl} -> ${fullDestinationUrl} (${latency}ms)`);
+          console.error(`[Gateway Timeout] ${req.method} ${req.originalUrl} -> ${fullDestinationUrl} (${latency}ms)`);
           return res.status(504).json({
             success: false,
             statusCode: 504,
@@ -204,7 +208,10 @@ export function createReverseProxy(options) {
           });
         }
 
-        console.error(`[Gateway Proxy Error] ${req.method} ${req.originalUrl} -> ${fullDestinationUrl}: ${err.message}`);
+        const errorDetail = err.cause?.message
+          ? `${err.message}: ${err.cause.message}`
+          : err.message;
+        console.error(`[Gateway Proxy Error] ${req.method} ${req.originalUrl} -> ${fullDestinationUrl}: ${errorDetail}`);
         return res.status(502).json({
           success: false,
           statusCode: 502,
@@ -212,7 +219,7 @@ export function createReverseProxy(options) {
           service: serviceName,
           targetUrl: cleanTargetUrl,
           message: 'Hệ thống đang bận hoặc tạm gián đoạn kết nối. Vui lòng thử lại sau.',
-          detail: err.message,
+          detail: errorDetail,
           correlationId,
           timestamp: new Date().toISOString()
         });

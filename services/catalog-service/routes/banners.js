@@ -76,6 +76,27 @@ function syncBannerWithTour(banner, tourMap) {
   };
 }
 
+async function findDuplicateTourBanner(tourId, excludeBannerId = null) {
+  if (tourId === undefined || tourId === null || String(tourId).trim() === '') {
+    return null;
+  }
+  const { records } = await fetchCollectionRecords('banners', stores.banners, {});
+  const targetStr = String(tourId);
+  return (
+    (records || []).find((b) => {
+      if (excludeBannerId && String(b.id) === String(excludeBannerId)) {
+        return false;
+      }
+      const existingTourId = b.tourId ?? b.tour?.id;
+      return (
+        existingTourId !== undefined &&
+        existingTourId !== null &&
+        String(existingTourId) === targetStr
+      );
+    }) || null
+  );
+}
+
 router.get('/', async (req, res) => {
   const includeAll = isAdminIncludeAll(req.query);
   const query = includeAll ? {} : { isActive: { $ne: false } };
@@ -113,6 +134,13 @@ router.get('/:id', async (req, res) => {
 router.post('/', async (req, res) => {
   const tourMap = await loadTourMap();
   const requestedTourId = req.body.tourId ?? req.body.tour?.id ?? null;
+  const duplicateBanner = await findDuplicateTourBanner(requestedTourId);
+  if (duplicateBanner) {
+    return res.status(409).json({
+      success: false,
+      message: `Tour này đã được liên kết ở banner "${duplicateBanner.title || duplicateBanner.id}". Mỗi tour chỉ nên gắn tối đa 1 banner.`,
+    });
+  }
   const linkedTour =
     requestedTourId !== null && requestedTourId !== undefined
       ? tourMap.get(String(requestedTourId))
@@ -182,6 +210,13 @@ router.put('/:id', async (req, res) => {
 
   const requestedTourId = updateData.tourId ?? updateData.tour?.id;
   if (requestedTourId !== undefined && requestedTourId !== null) {
+    const duplicateBanner = await findDuplicateTourBanner(requestedTourId, id);
+    if (duplicateBanner) {
+      return res.status(409).json({
+        success: false,
+        message: `Tour này đã được liên kết ở banner "${duplicateBanner.title || duplicateBanner.id}". Vui lòng chọn tour khác.`,
+      });
+    }
     const linkedTour = tourMap.get(String(requestedTourId));
     if (linkedTour) {
       const price = Number(linkedTour.price) || 0;

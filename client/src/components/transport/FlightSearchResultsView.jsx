@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -15,7 +15,10 @@ import {
   Tag,
   X,
 } from 'lucide-react';
+import { Pagination, usePagination } from '../layout';
 import FlightSearchWidget from './FlightSearchWidget';
+
+const FLIGHTS_PER_PAGE = 8;
 
 function parseDurationMinutes(flight) {
   if (Number.isFinite(Number(flight?.durationMinutes))) {
@@ -181,6 +184,15 @@ export default function FlightSearchResultsView({
 
     return result;
   }, [flights, selectedAirlines, selectedTimeSlots, sortBy]);
+
+  const resultsRef = useRef(null);
+  const pagination = usePagination(filteredFlights, FLIGHTS_PER_PAGE, [
+    currentSearchParams,
+    activeStep,
+    selectedAirlines,
+    selectedTimeSlots,
+    sortBy,
+  ]);
 
   // Find lowest price and shortest duration from real leg results
   const lowestPriceFlight = useMemo(() => {
@@ -659,7 +671,7 @@ export default function FlightSearchResultsView({
           </aside>
 
           {/* 4. Danh sách chuyến bay */}
-          <div className="min-w-0 space-y-8 lg:col-span-8 xl:col-span-9">
+          <div ref={resultsRef} className="min-w-0 space-y-8 lg:col-span-8 xl:col-span-9 scroll-mt-24">
             {/* So sánh nhanh */}
             {!loading && !error && lowestPriceFlight && shortestDurationFlight && (
               <div className="grid grid-cols-2 gap-3">
@@ -748,7 +760,16 @@ export default function FlightSearchResultsView({
                   )}
                 </div>
               ) : (
-                <div className="space-y-4">{filteredFlights.map((flight) => renderFlightRow(flight))}</div>
+                <>
+                  <div className="space-y-4">{pagination.pagedItems.map((flight) => renderFlightRow(flight))}</div>
+                  <Pagination
+                    page={pagination.page}
+                    totalPages={pagination.totalPages}
+                    onPageChange={pagination.setPage}
+                    scrollTargetRef={resultsRef}
+                    className="mt-8"
+                  />
+                </>
               )}
             </section>
           </div>

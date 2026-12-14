@@ -10,7 +10,6 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import { DynamicIcon } from "../layout";
 import {
   addDaysToIsoDate,
   fetchHotelOptionsWithFallback,
@@ -44,18 +43,6 @@ export default function HotelSearchWidget({
           json.destinations.map((d) => ({
             name: d.name,
             province: d.province || "Việt Nam",
-            tag: d.tag || `${d.count || 1} chỗ ở`,
-            icon:
-              normalizeSearchText(d.name).includes("vung tau") ||
-              normalizeSearchText(d.name).includes("phu quoc") ||
-              normalizeSearchText(d.name).includes("nha trang") ||
-              normalizeSearchText(d.name).includes("quy nhon") ||
-              normalizeSearchText(d.name).includes("ha long")
-                ? "fa-umbrella-beach"
-                : normalizeSearchText(d.name).includes("da lat") ||
-                    normalizeSearchText(d.name).includes("sa pa")
-                  ? "fa-mountain-sun"
-                  : "fa-city",
           })),
         );
       }
@@ -217,7 +204,7 @@ export default function HotelSearchWidget({
       {/* Main White Search Card */}
       <div className="bg-white rounded-2xl shadow-xl border border-slate-200/80 p-4 sm:p-5 relative z-20">
         {/* Top Options Row: Phòng & Số khách Popover */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-slate-100 text-sm">
+        <div className="flex flex-wrap items-center justify-end gap-4 pb-3 border-b border-slate-100 text-sm">
           {/* Popover Selector: Phòng & Số khách */}
           <div className="relative z-30" ref={guestPickerRef}>
             <button
@@ -241,7 +228,7 @@ export default function HotelSearchWidget({
 
             {/* Guest & Room Picker Popover */}
             {showGuestPicker && (
-              <div className="absolute left-0 top-full mt-2 w-80 bg-white rounded-2xl shadow-2xl border border-slate-200 p-5 z-50 animate-in fade-in zoom-in-95 duration-150">
+              <div className="absolute right-0 top-full mt-2 w-80 max-w-[calc(100vw-2.5rem)] bg-white rounded-2xl shadow-2xl border border-slate-200 p-5 z-50 animate-in fade-in zoom-in-95 duration-150">
                 <div className="space-y-4">
                   {/* Số phòng */}
                   <div className="flex items-center justify-between">
@@ -416,26 +403,10 @@ export default function HotelSearchWidget({
                         setDestination(dest.name);
                         setShowDestSuggestions(false);
                       }}
-                      className="w-full text-left px-4 py-2.5 hover:bg-blue-50/80 flex items-center justify-between text-xs transition cursor-pointer"
+                      className="w-full text-left px-4 py-2.5 hover:bg-blue-50/80 flex items-center text-xs transition cursor-pointer"
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="w-7 h-7 rounded-lg bg-blue-50 text-brand-primary flex items-center justify-center flex-shrink-0">
-                          <DynamicIcon
-                            name={dest.icon}
-                            className="w-3.5 h-3.5"
-                          />
-                        </div>
-                        <div>
-                          <span className="font-bold text-slate-800 block text-sm">
-                            {dest.name}
-                          </span>
-                          <span className="text-[11px] text-slate-400 block">
-                            {dest.province}
-                          </span>
-                        </div>
-                      </div>
-                      <span className="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-medium">
-                        {dest.tag}
+                      <span className="font-bold text-slate-800 block text-sm">
+                        {dest.name}
                       </span>
                     </button>
                   ))}

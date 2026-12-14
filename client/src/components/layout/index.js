@@ -9,3 +9,4 @@ export { default as SectionHeading } from './SectionHeading';
 export { default as DetailGallery, DetailFact, FACT_ROW_CLASS } from './DetailGallery';
 export { default as BookingAside, MobileBookBar } from './BookingAside';
 export { default as CheckoutSteps } from './CheckoutSteps';
+export { default as Pagination, usePagination } from './Pagination';

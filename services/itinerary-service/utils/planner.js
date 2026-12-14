@@ -6,6 +6,30 @@ export const catalogBreaker = new CircuitBreaker('CatalogService', {
   cooldownPeriod: 6000,
 });
 
+export function normalizeViText(str = '') {
+  return String(str)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function getCatalogBaseUrl() {
+  if (process.env.CATALOG_SERVICE_URL) {
+    return process.env.CATALOG_SERVICE_URL.endsWith('/catalog')
+      ? process.env.CATALOG_SERVICE_URL.replace(/\/catalog$/, '')
+      : process.env.CATALOG_SERVICE_URL.replace(/\/+$/, '');
+  }
+  const isStandalone =
+    process.env.STANDALONE === 'true' || String(process.env.PORT) === '5003';
+  const gatewayPort = isStandalone ? process.env.GATEWAY_PORT : process.env.PORT;
+  return `http://127.0.0.1:${gatewayPort}/api/v1`;
+}
+
 /** Phân loại ngân sách tự động từ số tiền người dùng nhập. */
 export function resolveBudgetCategory(budget, days) {
   if (!budget || isNaN(Number(budget))) return 'medium';
@@ -34,11 +58,7 @@ export function buildCacheKey(destinationCity, daysCount, budgetCategory) {
 
 /** Gọi đồng bộ sang Catalog Service (Hotels, Destinations) kèm Circuit Breaker & Fallback. */
 export async function fetchCatalogWithBreaker(destinationCity, budgetCategory) {
-  const catalogBaseUrl = process.env.CATALOG_SERVICE_URL
-    ? process.env.CATALOG_SERVICE_URL.endsWith('/catalog')
-      ? process.env.CATALOG_SERVICE_URL.replace(/\/catalog$/, '')
-      : process.env.CATALOG_SERVICE_URL
-    : 'http://127.0.0.1:5000/api/v1';
+  const catalogBaseUrl = getCatalogBaseUrl();
 
   return catalogBreaker.execute(
     async () => {
@@ -54,30 +74,37 @@ export async function fetchCatalogWithBreaker(destinationCity, budgetCategory) {
           if (hotelData.data?.length > 0) hotel = hotelData.data[0];
         }
       } catch (e) {
-        console.warn('⚠️ Lỗi gọi Catalog Hotels:', e.message);
+        console.warn('Lỗi gọi Catalog Hotels:', e.message);
       }
 
       try {
         const destRes = await fetch(`${catalogBaseUrl}/catalog/destinations`);
         if (destRes.ok) {
           const destData = await destRes.json();
-          if (destData.data) attractions = destData.data;
+          if (Array.isArray(destData.data)) {
+            const targetKey = normalizeViText(destinationCity);
+            const matched = destData.data.filter((d) => {
+              const hay = normalizeViText(`${d.name || ''} ${d.province || ''}`);
+              return targetKey && hay.includes(targetKey);
+            });
+            attractions = matched.length > 0 ? matched : destData.data.slice(0, 3);
+          }
         }
       } catch (e) {
-        console.warn('⚠️ Lỗi gọi Catalog Destinations:', e.message);
+        console.warn('Lỗi gọi Catalog Destinations:', e.message);
       }
 
       return { hotel, attractions, fromFallback: false };
     },
     (err) => {
       console.warn(
-        '🛡️ [Fallback Triggered] Sử dụng dữ liệu Catalog dự phòng do:',
+        '[Fallback Triggered] Sử dụng dữ liệu Catalog dự phòng do:',
         err?.message || 'Circuit Open',
       );
       return {
         hotel: {
           id: 'htl_fallback_01',
-          name: `${destinationCity} Grand Heritage Hotel (Dự Phòng)`,
+          name: `${destinationCity} Boutique Hotel (Dự phòng)`,
           city: destinationCity,
           stars: budgetCategory === 'luxury' ? 5 : 4,
           pricePerNight: budgetCategory === 'luxury' ? 3200000 : 1500000,
@@ -89,12 +116,13 @@ export async function fetchCatalogWithBreaker(destinationCity, budgetCategory) {
   );
 }
 
-/** Xây dựng lịch trình chi tiết từng ngày và tính chi phí ước tính. */
+/** Xây dựng lịch trình chi tiết từng ngày theo điểm đến thực tế (dùng khi fallback). */
 export function buildItineraryPlan({
   destinationCity,
   daysCount,
   budgetCategory,
   selectedHotel,
+  attractions = [],
 }) {
   const days = [];
   const baseDailyCost =
@@ -104,86 +132,101 @@ export function buildItineraryPlan({
         ? 500000
         : 850000;
 
+  const spots = Array.isArray(attractions?.[0]?.popularAttractions)
+    ? attractions[0].popularAttractions
+    : [];
+  let spotIdx = 0;
+  const nextSpot = (fallbackName) => {
+    if (spots.length === 0) return fallbackName;
+    const picked = spots[spotIdx % spots.length];
+    spotIdx += 1;
+    return picked;
+  };
+
   for (let i = 1; i <= daysCount; i++) {
-    let theme = `Ngày ${i}: Trải nghiệm nét đẹp & ẩm thực ${destinationCity}`;
+    let theme = `Ngày ${i}: Khám phá điểm nổi bật & ẩm thực ${destinationCity}`;
     let activities = [];
 
     if (i === 1) {
-      theme = `Ngày 1: Check-in ${destinationCity} & Dạo biển ngắm hoàng hôn`;
+      const firstSpot = nextSpot(`trung tâm ${destinationCity}`);
+      theme = `Ngày 1: Đến ${destinationCity} & Tham quan ${firstSpot}`;
       activities = [
         {
-          timeSlot: '08:00 - 10:30',
+          timeSlot: '08:30 - 10:30',
           activityType: 'arrival',
-          name: `Di chuyển đến ${destinationCity}`,
+          name: `Di chuyển đến ${destinationCity}, gửi hành lý`,
           cost: 0,
         },
         {
           timeSlot: '11:30 - 13:00',
           activityType: 'restaurant',
-          name: `Ẩm thực trưa ${destinationCity}`,
-          cost: 150000,
+          name: `Thưởng thức đặc sản địa phương ${destinationCity}`,
+          cost: 180000,
         },
         {
-          timeSlot: '14:00 - 17:00',
-          activityType: 'hotel',
-          name: `Nhận phòng tại ${selectedHotel?.name || 'Khách sạn trung tâm'} & Nghỉ ngơi`,
+          timeSlot: '14:00 - 17:30',
+          activityType: 'attraction',
+          name: `Nhận phòng ${selectedHotel?.name || 'khách sạn'} & tham quan ${firstSpot}`,
           cost: selectedHotel?.pricePerNight || 1200000,
         },
         {
-          timeSlot: '18:30 - 21:00',
+          timeSlot: '19:00 - 21:00',
           activityType: 'entertainment',
-          name: 'Dạo phố đêm, thưởng ngoạn ẩm thực đường phố',
-          cost: 120000,
+          name: `Dạo phố đêm và thưởng thức ẩm thực đường phố ${destinationCity}`,
+          cost: 150000,
         },
       ];
     } else if (i === daysCount) {
-      theme = `Ngày ${i}: Mua sắm đặc sản làm quà & Tạm biệt ${destinationCity}`;
+      const lastSpot = nextSpot(`chợ đặc sản ${destinationCity}`);
+      theme = `Ngày ${i}: Dạo ${lastSpot} & Tạm biệt ${destinationCity}`;
       activities = [
         {
           timeSlot: '08:00 - 10:30',
           activityType: 'attraction',
-          name: `Tham quan chợ truyền thống ${destinationCity}`,
-          cost: 50000,
+          name: `Ghé thăm ${lastSpot} và mua quà lưu niệm`,
+          cost: 100000,
         },
         {
           timeSlot: '11:30 - 13:00',
           activityType: 'restaurant',
-          name: 'Bữa trưa chia tay với các món ngon vùng miền',
-          cost: 150000,
+          name: `Bữa trưa chia tay với món ngon ${destinationCity}`,
+          cost: 180000,
         },
         {
           timeSlot: '14:00',
           activityType: 'departure',
-          name: 'Trả phòng khách sạn, kết thúc chuyến đi tuyệt vời',
+          name: 'Trả phòng khách sạn, di chuyển ra sân bay/bến xe về lại điểm xuất phát',
           cost: 0,
         },
       ];
     } else {
-      theme = `Ngày ${i}: Khám phá danh lam thắng cảnh & kỳ quan thiên nhiên`;
+      const morningSpot = nextSpot(`khu danh thắng nổi bật tại ${destinationCity}`);
+      const afternoonSpot = nextSpot(`khu trải nghiệm văn hóa địa phương ${destinationCity}`);
+      theme = `Ngày ${i}: Tham quan ${morningSpot} & ${afternoonSpot}`;
       activities = [
         {
           timeSlot: '08:30 - 11:30',
-          activityType: 'tour',
-          name: `Tour tham quan danh thắng & di tích lịch sử ${destinationCity}`,
-          cost: 450000,
+          activityType: 'attraction',
+          name: `Khám phá ${morningSpot}`,
+          cost: 350000,
         },
         {
           timeSlot: '12:00 - 13:30',
           activityType: 'restaurant',
-          name: 'Thưởng thức ẩm thực trưa',
-          cost: 180000,
+          name: `Ăn trưa tại nhà hàng địa phương gần ${morningSpot}`,
+          cost: 200000,
         },
         {
-          timeSlot: '15:00 - 17:30',
+          timeSlot: '14:30 - 17:30',
           activityType: 'attraction',
-          name: 'Vui chơi chụp ảnh check-in các điểm đến hot',
-          cost: 200000,
+          name: `Tham quan, chụp ảnh & trải nghiệm tại ${afternoonSpot}`,
+          cost: 250000,
         },
         {
           timeSlot: '19:00 - 21:30',
           activityType: 'entertainment',
-          name: 'Trải nghiệm du thuyền / không gian giải trí đêm',
-          cost: 350000,
+          name: `Thưởng thức cà phê/ẩm thực tối tại ${destinationCity}`,
+          cost: 220000,
         },
       ];
     }

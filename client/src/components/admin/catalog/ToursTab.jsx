@@ -5,8 +5,6 @@ import {
   Edit3,
   Trash2,
   Search,
-  MapPin,
-  Clock,
   Compass,
   Flame,
 } from "lucide-react";
@@ -19,6 +17,10 @@ import {
   Pagination,
   usePagination,
 } from "../adminShared";
+import {
+  mergeTourRegions,
+  normalizeSearchText,
+} from "../../../utils/catalogSearchUtils";
 import {
   VN_REGIONS,
   createEmptyTourForm,
@@ -41,8 +43,14 @@ export default function ToursTab({
   const [initialFormTour, setInitialFormTour] = useState(null);
   const [previewTour, setPreviewTour] = useState(null);
 
+  const regionOptions = useMemo(
+    () => mergeTourRegions(tours, VN_REGIONS),
+    [tours],
+  );
+
   const filteredTours = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const regionFilterKey = normalizeSearchText(regionFilter);
     return tours.filter((t) => {
       const matchSearch =
         !q ||
@@ -50,7 +58,8 @@ export default function ToursTab({
           .filter(Boolean)
           .some((v) => String(v).toLowerCase().includes(q));
       const matchRegion =
-        regionFilter === "ALL" || t.region === regionFilter;
+        regionFilter === "ALL" ||
+        normalizeSearchText(t.region) === regionFilterKey;
       const isOpen = t.isActive !== false;
       const isFlash = Boolean(t.isFlashSale);
       const matchStatus =
@@ -103,34 +112,6 @@ export default function ToursTab({
       }
     } catch (err) {
       showToast(`Lỗi cập nhật tour: ${err.message}`, "error");
-    }
-  };
-
-  const handleToggleFlashSale = async (tour) => {
-    const nextFlash = !tour.isFlashSale;
-    try {
-      const res = await adminFetch(`/api/v1/catalog/tours/${tour.id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isFlashSale: nextFlash }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setTours((prev) =>
-          prev.map((t) =>
-            t.id === tour.id ? { ...t, isFlashSale: nextFlash } : t,
-          ),
-        );
-        showToast(
-          nextFlash
-            ? `Đã đưa tour "${tour.title}" vào Ưu đãi giờ chót.`
-            : `Đã gỡ tour "${tour.title}" khỏi Ưu đãi giờ chót.`,
-        );
-      } else {
-        throw new Error(data.message || "Cập nhật thất bại");
-      }
-    } catch (err) {
-      showToast(`Lỗi cập nhật ưu đãi: ${err.message}`, "error");
     }
   };
 
@@ -197,7 +178,7 @@ export default function ToursTab({
             className="px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-700 cursor-pointer"
           >
             <option value="ALL">Tất cả vùng miền</option>
-            {VN_REGIONS.map((r) => (
+            {regionOptions.map((r) => (
               <option key={r} value={r}>
                 {r}
               </option>
@@ -303,24 +284,6 @@ export default function ToursTab({
                     <h4 className="font-bold text-slate-900 text-base leading-snug line-clamp-2">
                       {tour.title}
                     </h4>
-
-                    <div className="mt-2 space-y-1 text-xs text-slate-500">
-                      <div className="flex items-center gap-1.5 truncate">
-                        <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-                        <span className="truncate">
-                          Từ <strong>{tour.departure}</strong> →{" "}
-                          <strong>{tour.location}</strong>
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="w-3.5 h-3.5 text-slate-400" />
-                          {tour.duration}
-                        </span>
-                        <span>• {tour.transport}</span>
-                        <span>• Còn {tour.availableSeats ?? 0} chỗ</span>
-                      </div>
-                    </div>
                   </div>
 
                   <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
@@ -352,25 +315,6 @@ export default function ToursTab({
                             isOpen ? "translate-x-4" : ""
                           }`}
                         />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleToggleFlashSale(tour)}
-                        aria-pressed={isFlash}
-                        aria-label={`${isFlash ? "Gỡ khỏi" : "Đưa vào"} Ưu đãi giờ chót: ${tour.title}`}
-                        title={
-                          isFlash
-                            ? "Đang ở Ưu đãi giờ chót (bấm để gỡ)"
-                            : "Đưa vào Ưu đãi giờ chót"
-                        }
-                        className={`p-2 rounded-xl border transition cursor-pointer ${
-                          isFlash
-                            ? "bg-terracotta-50 border-terracotta-300 text-terracotta-700 hover:bg-terracotta-100"
-                            : "bg-white border-slate-200 text-slate-400 hover:text-terracotta-600 hover:border-terracotta-200"
-                        }`}
-                      >
-                        <Flame className="w-4 h-4" />
                       </button>
 
                       <button

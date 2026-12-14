@@ -254,7 +254,7 @@ export default function FlightFormModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="sm:col-span-2">
                 <label className="block font-bold text-slate-700 mb-1">
-                  Hãng hàng không *
+                  Hãng hàng không
                 </label>
                 <select
                   value={form.airlineCode}
@@ -270,7 +270,7 @@ export default function FlightFormModal({
               </div>
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  Số hiệu chuyến *
+                  Số hiệu chuyến
                 </label>
                 <input
                   type="text"
@@ -286,7 +286,7 @@ export default function FlightFormModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  Sân bay đi *
+                  Sân bay đi
                 </label>
                 <select
                   value={form.departureAirport}
@@ -302,7 +302,7 @@ export default function FlightFormModal({
               </div>
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  Sân bay đến *
+                  Sân bay đến
                 </label>
                 <select
                   value={form.arrivalAirport}
@@ -321,7 +321,7 @@ export default function FlightFormModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  Giờ cất cánh *
+                  Giờ cất cánh
                 </label>
                 <input
                   type="time"
@@ -333,7 +333,7 @@ export default function FlightFormModal({
               </div>
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  Thời lượng (phút) *
+                  Thời lượng (phút)
                 </label>
                 <input
                   type="number"
@@ -365,7 +365,7 @@ export default function FlightFormModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  Giá gốc chặng (VNĐ) *
+                  Giá gốc chặng (VNĐ)
                 </label>
                 <input
                   type="number"

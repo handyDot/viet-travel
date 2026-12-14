@@ -29,7 +29,7 @@ const isMain =
 if (isMain) {
   app.listen(PORT, '0.0.0.0', () => {
     console.log(
-      `🗺️ [Itinerary Service] Microservice đang chạy độc lập tại http://0.0.0.0:${PORT}`,
+      `[Itinerary Service] Microservice đang chạy độc lập tại http://0.0.0.0:${PORT}`,
     );
   });
 }

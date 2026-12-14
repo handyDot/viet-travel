@@ -1,11 +1,6 @@
-export const VN_REGIONS = [
-  "Miền Bắc",
-  "Miền Trung",
-  "Miền Đông Nam Bộ",
-  "Miền Tây Nam Bộ",
-  "Tây Nguyên",
-  "Biển Đảo",
-];
+import { DEFAULT_VN_REGIONS } from "../../../utils/catalogSearchUtils";
+
+export const VN_REGIONS = DEFAULT_VN_REGIONS;
 
 export const VN_DEPARTURES = [
   "TP. Hồ Chí Minh",

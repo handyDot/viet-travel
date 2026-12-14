@@ -1,7 +1,14 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Save, X, AlertTriangle, RefreshCw } from "lucide-react";
 import ImageSourceInput from "../ImageSourceInput";
-import { useUnsavedModalGuard, adminFetch, formatPrice } from "../adminShared";
+import {
+  useUnsavedModalGuard,
+  adminFetch,
+  formatPrice,
+  sanitizeIntegerText,
+  toEditableIntString,
+  parseNewlineList,
+} from "../adminShared";
 import { VN_DEPARTURES } from "./tourPresets";
 import {
   DEFAULT_ADMIN_AIRPORTS,
@@ -58,6 +65,7 @@ export default function ComboFormModal({
   onSaved,
 }) {
   const [form, setForm] = useState(initialCombo);
+  const [inclusionsText, setInclusionsText] = useState("");
   const [formError, setFormError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [manualHotelMode, setManualHotelMode] = useState(false);
@@ -86,20 +94,38 @@ export default function ComboFormModal({
 
   const hotelOptions = fetchedHotels.length > 0 ? fetchedHotels : normalizedPropHotels;
 
+  const normalizedInitial = useMemo(() => {
+    if (!initialCombo) return null;
+    const initInclusions = Array.isArray(initialCombo.inclusions)
+      ? initialCombo.inclusions.join("\n")
+      : initialCombo.inclusions || "";
+    return {
+      form: {
+        ...initialCombo,
+        vehicle: "Máy bay",
+        originAirport:
+          initialCombo.originAirport || guessAirportCode(initialCombo.departure),
+        destinationAirport:
+          initialCombo.destinationAirport ||
+          guessAirportCode(initialCombo.destination || initialCombo.location),
+        nights: toEditableIntString(initialCombo.nights, "2"),
+        comboDiscountPercent: toEditableIntString(
+          initialCombo.comboDiscountPercent,
+          "25",
+        ),
+        extraAddonPrice: toEditableIntString(initialCombo.extraAddonPrice, "0"),
+      },
+      inclusionsText: initInclusions,
+    };
+  }, [initialCombo]);
+
   useEffect(() => {
-    if (!isOpen || !initialCombo) return;
-    setForm({
-      ...initialCombo,
-      vehicle: "Máy bay",
-      originAirport:
-        initialCombo.originAirport || guessAirportCode(initialCombo.departure),
-      destinationAirport:
-        initialCombo.destinationAirport ||
-        guessAirportCode(initialCombo.destination || initialCombo.location),
-    });
-    setManualHotelMode(!initialCombo.hotelId && Boolean(initialCombo.hotel));
+    if (!isOpen || !normalizedInitial) return;
+    setForm(normalizedInitial.form);
+    setInclusionsText(normalizedInitial.inclusionsText);
+    setManualHotelMode(!initialCombo?.hotelId && Boolean(initialCombo?.hotel));
     setFormError("");
-  }, [isOpen, initialCombo]);
+  }, [isOpen, normalizedInitial, initialCombo]);
 
   // Tải danh sách Khách sạn, Sân bay, Hãng bay thật từ DB (kèm fallback sang /hotels & /flights/airports)
   useEffect(() => {
@@ -230,8 +256,8 @@ export default function ComboFormModal({
 
   const requestClose = useUnsavedModalGuard({
     isOpen,
-    initialValue: initialCombo,
-    currentValue: form,
+    initialValue: normalizedInitial,
+    currentValue: { form, inclusionsText },
     hasBlockingOverlay,
     askConfirm,
     onClose,
@@ -427,10 +453,14 @@ export default function ComboFormModal({
           airlineCode: form.airlineCode || null,
           originAirport: form.originAirport || null,
           destinationAirport: form.destinationAirport || null,
-          nights: Math.max(1, Number(form.nights) || 2),
+          nights: Math.min(14, Math.max(1, Number(form.nights) || 2)),
           guestsPerRoom: Math.max(1, Number(form.guestsPerRoom) || 2),
-          extraAddonPrice: Number(form.extraAddonPrice) || 0,
-          comboDiscountPercent: Number(form.comboDiscountPercent) || 0,
+          extraAddonPrice: Math.max(0, Number(form.extraAddonPrice) || 0),
+          comboDiscountPercent: Math.min(
+            70,
+            Math.max(0, Number(form.comboDiscountPercent) || 0),
+          ),
+          inclusions: parseNewlineList(inclusionsText),
           useFixedPrice: false,
           price: submitPrice,
           originalPrice: submitOrig,
@@ -484,7 +514,7 @@ export default function ComboFormModal({
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div className="sm:col-span-3">
                   <label className="block font-bold text-slate-700 mb-1">
-                    Tiêu đề gói Combo *
+                    Tiêu đề gói Combo
                   </label>
                   <input
                     type="text"
@@ -544,7 +574,7 @@ export default function ComboFormModal({
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">
-                    Điểm đến *
+                    Điểm đến
                   </label>
                   <input
                     type="text"
@@ -579,7 +609,7 @@ export default function ComboFormModal({
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
                   <div className="sm:col-span-6">
                     <label className="block font-bold text-slate-700 mb-1">
-                      Khách sạn / Resort *
+                      Khách sạn / Resort
                     </label>
                     <select
                       value={form.hotelId || ""}
@@ -620,18 +650,22 @@ export default function ComboFormModal({
                       Số đêm
                     </label>
                     <input
-                      type="number"
-                      min={1}
-                      max={14}
-                      value={form.nights ?? 2}
+                      type="text"
+                      inputMode="numeric"
+                      value={form.nights ?? ""}
                       onChange={(e) => {
-                        const n = Math.max(1, Number(e.target.value) || 1);
+                        const clean = sanitizeIntegerText(e.target.value);
+                        const clamped =
+                          clean === "" ? "" : String(Math.min(14, Number(clean)));
+                        const n = Number(clamped);
                         setForm((prev) => ({
                           ...prev,
-                          nights: n,
-                          duration: `${n + 1} ngày ${n} đêm`,
+                          nights: clamped,
+                          duration:
+                            n >= 1 ? `${n + 1} ngày ${n} đêm` : prev.duration,
                         }));
                       }}
+                      placeholder="2"
                       className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-slate-800"
                     />
                   </div>
@@ -640,7 +674,7 @@ export default function ComboFormModal({
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
                   <div className="sm:col-span-6">
                     <label className="block font-bold text-slate-700 mb-1">
-                      Tên khách sạn / Resort *
+                      Tên khách sạn / Resort
                     </label>
                     <input
                       type="text"
@@ -673,18 +707,22 @@ export default function ComboFormModal({
                       Số đêm
                     </label>
                     <input
-                      type="number"
-                      min={1}
-                      max={14}
-                      value={form.nights ?? 2}
+                      type="text"
+                      inputMode="numeric"
+                      value={form.nights ?? ""}
                       onChange={(e) => {
-                        const n = Math.max(1, Number(e.target.value) || 1);
+                        const clean = sanitizeIntegerText(e.target.value);
+                        const clamped =
+                          clean === "" ? "" : String(Math.min(14, Number(clean)));
+                        const n = Number(clamped);
                         setForm((prev) => ({
                           ...prev,
-                          nights: n,
-                          duration: `${n + 1} ngày ${n} đêm`,
+                          nights: clamped,
+                          duration:
+                            n >= 1 ? `${n + 1} ngày ${n} đêm` : prev.duration,
                         }));
                       }}
+                      placeholder="2"
                       className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-800"
                     />
                   </div>
@@ -831,16 +869,17 @@ export default function ComboFormModal({
                     Giảm giá khi đặt Combo (%)
                   </label>
                   <input
-                    type="number"
-                    min={0}
-                    max={70}
-                    value={form.comboDiscountPercent ?? 25}
-                    onChange={(e) =>
+                    type="text"
+                    inputMode="numeric"
+                    value={form.comboDiscountPercent ?? ""}
+                    onChange={(e) => {
+                      const clean = sanitizeIntegerText(e.target.value);
                       updateField(
                         "comboDiscountPercent",
-                        Number(e.target.value),
-                      )
-                    }
+                        clean === "" ? "" : String(Math.min(70, Number(clean))),
+                      );
+                    }}
+                    placeholder="0"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-bamboo-800"
                   />
                 </div>
@@ -849,12 +888,16 @@ export default function ComboFormModal({
                     Phụ thu vé vui chơi / ăn uống (nếu có)
                   </label>
                   <input
-                    type="number"
-                    min={0}
-                    value={form.extraAddonPrice ?? 0}
+                    type="text"
+                    inputMode="numeric"
+                    value={form.extraAddonPrice ?? ""}
                     onChange={(e) =>
-                      updateField("extraAddonPrice", Number(e.target.value))
+                      updateField(
+                        "extraAddonPrice",
+                        sanitizeIntegerText(e.target.value),
+                      )
                     }
+                    placeholder="0"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-800"
                   />
                 </div>
@@ -889,7 +932,7 @@ export default function ComboFormModal({
             </div>
 
             <ImageSourceInput
-              label="Ảnh đại diện Combo *"
+              label="Ảnh đại diện Combo"
               value={form.image || ""}
               onChange={(url) => updateField("image", url)}
               placeholder="https://images.unsplash.com/..."
@@ -901,19 +944,8 @@ export default function ComboFormModal({
               </label>
               <textarea
                 rows={3}
-                value={
-                  Array.isArray(form.inclusions)
-                    ? form.inclusions.join("\n")
-                    : form.inclusions || ""
-                }
-                onChange={(e) =>
-                  updateField(
-                    "inclusions",
-                    e.target.value
-                      .split("\n")
-                      .filter((l) => l.trim().length > 0),
-                  )
-                }
+                value={inclusionsText}
+                onChange={(e) => setInclusionsText(e.target.value)}
                 placeholder={"Vé máy bay khứ hồi\n02 đêm nghỉ dưỡng resort 5 sao\nBuffet sáng miễn phí"}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs text-slate-800"
               />

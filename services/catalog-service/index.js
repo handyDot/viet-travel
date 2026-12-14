@@ -1,4 +1,5 @@
 import express from 'express';
+import { sharedRedis } from '../shared/index.js';
 import { stores } from './data/index.js';
 import { initMongoDb, isDbConnected, getCollectionCount } from './db.js';
 import { registerCatalogSubscribers } from './events/subscribers.js';
@@ -16,6 +17,20 @@ app.use(express.urlencoded({ limit: '10mb', extended: true }));
 // Kích hoạt kết nối MongoDB bất đồng bộ kèm In-Memory Fallback & Redis Event Subscribers
 initMongoDb();
 registerCatalogSubscribers();
+
+// Tự động làm mới catalog:version trong Redis khi Admin thêm/sửa/xóa danh mục để AI nhận dữ liệu mới ngay lập tức
+app.use((req, res, next) => {
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+    res.on('finish', () => {
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        sharedRedis
+          .setCache('catalog:version', String(Date.now()), 86400)
+          .catch(() => {});
+      }
+    });
+  }
+  next();
+});
 
 // Gắn các router tài nguyên Catalog
 app.use('/catalog/hotels', hotelsRouter);

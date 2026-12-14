@@ -16,7 +16,7 @@ export function registerBookingSubscribers() {
       if (!orderId) return;
 
       console.log(
-        `\n🎉 [Booking Service] Xử lý sự kiện PAYMENT_SUCCESS cho Order: ${orderId}`,
+        `\n[Booking Service] Xử lý sự kiện PAYMENT_SUCCESS cho Order: ${orderId}`,
       );
       let order = orders.find((o) => o.id === orderId);
       if (order) {
@@ -31,7 +31,7 @@ export function registerBookingSubscribers() {
         if (order) order.status = 'CONFIRMED';
       }
       console.log(
-        `✅ [Booking Service] Đơn hàng ${orderId} đã chuyển trạng thái -> CONFIRMED`,
+        `[Booking Service] Đơn hàng ${orderId} đã chuyển trạng thái -> CONFIRMED`,
       );
 
       eventBus.publish(
@@ -55,7 +55,7 @@ export function registerBookingSubscribers() {
       if (!orderId) return;
 
       console.log(
-        `\n⚠️ [Booking Service] Xử lý sự kiện PAYMENT_FAILED cho Order: ${orderId}`,
+        `\n[Booking Service] Xử lý sự kiện PAYMENT_FAILED cho Order: ${orderId}`,
       );
       await cancelOrderAndRelease({
         orderId,
@@ -63,7 +63,7 @@ export function registerBookingSubscribers() {
         emitEvent: true,
       });
       console.log(
-        `❌ [Booking Service] Đơn hàng ${orderId} đã chuyển trạng thái -> CANCELLED`,
+        `[Booking Service] Đơn hàng ${orderId} đã chuyển trạng thái -> CANCELLED`,
       );
     },
     'BookingService',

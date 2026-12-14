@@ -459,7 +459,7 @@ export default function ComboSearchWidget({
   // Hiển thị Hero độc lập tối giản khi truy cập /combos
   if (standaloneHero) {
     return (
-      <section className="relative z-30 min-h-[460px] flex items-center justify-center px-4 py-16">
+      <section className="relative z-30 min-h-[460px] flex flex-col justify-start px-4 pt-6 sm:pt-8 pb-28 sm:pb-36">
         <div className="absolute inset-0 z-0 overflow-hidden">
           <img
             src="https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1920&q=80"
@@ -469,12 +469,13 @@ export default function ComboSearchWidget({
           <div className="absolute inset-0 bg-gradient-to-b from-slate-900/60 via-slate-900/30 to-slate-900/70 backdrop-blur-[1px]"></div>
         </div>
 
-        <div className="relative z-10 w-full max-w-6xl mx-auto text-center space-y-6">
+        <div className="relative z-10 w-full max-w-6xl mx-auto text-center space-y-3 sm:space-y-4">
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight drop-shadow-md">
             Combo Vé &amp; Phòng Trọn Gói
           </h1>
           <p className="text-slate-200 text-sm sm:text-base max-w-2xl mx-auto drop-shadow">
-            Đặt gọn vé máy bay khứ hồi cùng khách sạn 4–5 sao với mức giá ưu đãi đồng bộ theo ngày khởi hành.
+            Đặt gọn vé máy bay khứ hồi cùng khách sạn 4–5 sao với mức giá ưu đãi
+            đồng bộ theo ngày khởi hành.
           </p>
 
           <div className="pt-2">{widgetContent}</div>

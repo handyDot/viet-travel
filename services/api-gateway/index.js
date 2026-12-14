@@ -220,7 +220,7 @@ const itineraryProxy = createReverseProxy({
   gatewayPrefix: '/api/v1/itineraries',
   downstreamPrefix: '/itineraries',
   fallbackApp: itineraryApp,
-  timeoutMs: Number(process.env.ITINERARY_PROXY_TIMEOUT_MS || 35000),
+  timeoutMs: Number(process.env.ITINERARY_PROXY_TIMEOUT_MS),
 });
 app.use('/api/v1/itineraries', itineraryProxy);
 

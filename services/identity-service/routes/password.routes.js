@@ -106,7 +106,7 @@ async function lookupResetRecordByTokenAndEmail(rawInput, cleanEmail) {
     }
   } catch (err) {
     console.warn(
-      '⚠️ [Identity Service Reset Token] Truy vấn PostgreSQL thất bại, dùng RAM fallback:',
+      '[Identity Service Reset Token] Truy vấn PostgreSQL thất bại, dùng RAM fallback:',
       err.message,
     );
   }
@@ -161,7 +161,7 @@ export const forgotPasswordHandler = async (req, res) => {
     if (userRes.rows.length > 0) matchedUser = userRes.rows[0];
   } catch (err) {
     console.warn(
-      '⚠️ [Identity Service Forgot Password] Tra cứu PostgreSQL thất bại, dùng RAM fallback:',
+      '[Identity Service Forgot Password] Tra cứu PostgreSQL thất bại, dùng RAM fallback:',
       err.message,
     );
   }
@@ -173,7 +173,7 @@ export const forgotPasswordHandler = async (req, res) => {
   // Ngăn dò quét email (User Enumeration Attack)
   if (!matchedUser || matchedUser.isActive === false) {
     console.log(
-      `ℹ️ [Identity Service Forgot Password] Email "${cleanEmail}" không tồn tại hoặc bị khóa -> Không sinh token, không lưu DB, không gửi email.`,
+      `[Identity Service Forgot Password] Email "${cleanEmail}" không tồn tại hoặc bị khóa -> Không sinh token, không lưu DB, không gửi email.`,
     );
     return res.json({ success: true, message: standardMessage });
   }
@@ -195,11 +195,11 @@ export const forgotPasswordHandler = async (req, res) => {
     );
     dbSaved = true;
     console.log(
-      `🔑 [Identity Service] Đã lưu Reset Token OTP (SHA-256) vào bảng password_resets cho user "${cleanEmail}" (Hết hạn: +10 phút lúc ${expiresAt.toLocaleTimeString('vi-VN')})`,
+      `[Identity Service] Đã lưu Reset Token OTP (SHA-256) vào bảng password_resets cho user "${cleanEmail}" (Hết hạn: +10 phút lúc ${expiresAt.toLocaleTimeString('vi-VN')})`,
     );
   } catch (err) {
     console.warn(
-      '⚠️ [Identity Service Forgot Password] Lưu PostgreSQL thất bại, lưu vào in-memory:',
+      '[Identity Service Forgot Password] Lưu PostgreSQL thất bại, lưu vào in-memory:',
       err.message,
     );
   }
@@ -230,7 +230,7 @@ export const forgotPasswordHandler = async (req, res) => {
     });
   } catch (mailErr) {
     console.error(
-      '❌ [Identity Service] Ngoại lệ khi gửi email đặt lại mật khẩu:',
+      '[Identity Service] Ngoại lệ khi gửi email đặt lại mật khẩu:',
       mailErr.message,
     );
   }
@@ -379,14 +379,14 @@ export const resetPasswordHandler = async (req, res) => {
     await client.query('COMMIT');
     dbUpdated = true;
     console.log(
-      `✅ [Identity Service] Đặt lại mật khẩu Bcrypt thành công cho user "${targetUser.email}" qua Reset Token!`,
+      `[Identity Service] Đặt lại mật khẩu Bcrypt thành công cho user "${targetUser.email}" qua Reset Token!`,
     );
   } catch (err) {
     if (client) {
       await client.query('ROLLBACK').catch(() => {});
     }
     console.warn(
-      '⚠️ [Identity Service Reset Password] Cập nhật PostgreSQL lỗi:',
+      '[Identity Service Reset Password] Cập nhật PostgreSQL lỗi:',
       err.message,
     );
   } finally {

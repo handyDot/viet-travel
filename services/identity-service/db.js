@@ -58,7 +58,7 @@ export function initIdentityDb() {
     .query('SELECT 1')
     .then(() => {
       console.log(
-        '🐘 [Identity Service] Kết nối thành công tới PostgreSQL (identity_db)! Sẵn sàng lưu Users vào database.',
+        '[Identity Service] Kết nối thành công tới PostgreSQL (identity_db)! Sẵn sàng lưu Users vào database.',
       );
       return pool.query(`
         CREATE TABLE IF NOT EXISTS password_resets (
@@ -84,13 +84,13 @@ export function initIdentityDb() {
     })
     .then(() => {
       console.log(
-        '🛡️ [Identity Service] Bảng password_resets & cấu trúc Google OAuth sẵn sàng trong identity_db.',
+        '[Identity Service] Bảng password_resets & cấu trúc Google OAuth sẵn sàng trong identity_db.',
       );
       return true;
     })
     .catch((err) => {
       console.warn(
-        `⚠️ [Identity Service] Chưa thể kết nối PostgreSQL (${err.message}). Hệ thống sẽ tự động dùng in-memory fallback.`,
+        `[Identity Service] Chưa thể kết nối PostgreSQL (${err.message}). Hệ thống sẽ tự động dùng in-memory fallback.`,
       );
       return false;
     });

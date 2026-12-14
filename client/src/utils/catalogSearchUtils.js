@@ -183,3 +183,31 @@ export async function fetchHotelOptionsWithFallback() {
     return { success: false, destinations: [], defaultDestination: "" };
   }
 }
+
+export const DEFAULT_VN_REGIONS = [
+  "Miền Bắc",
+  "Miền Trung",
+  "Miền Đông Nam Bộ",
+  "Miền Tây Nam Bộ",
+  "Tây Nguyên",
+  "Biển Đảo",
+];
+
+/**
+ * Hợp nhất danh sách vùng miền chuẩn với các vùng mới từ dữ liệu tour (khử trùng lặp không phân biệt hoa/dấu).
+ */
+export function mergeTourRegions(tours = [], baseRegions = DEFAULT_VN_REGIONS) {
+  const seen = new Set();
+  const result = [];
+  const addRegion = (raw) => {
+    const trimmed = String(raw || "").trim();
+    if (!trimmed) return;
+    const key = normalizeSearchText(trimmed);
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    result.push(trimmed);
+  };
+  baseRegions.forEach(addRegion);
+  (Array.isArray(tours) ? tours : []).forEach((t) => addRegion(t?.region));
+  return result;
+}

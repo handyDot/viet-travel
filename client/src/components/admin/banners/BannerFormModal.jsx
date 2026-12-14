@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
   Save,
-  Eye,
   X,
   MapPin,
   AlertTriangle,
@@ -25,12 +24,12 @@ export default function BannerFormModal({
   isOpen,
   initialBanner,
   editingBannerId,
+  banners = [],
   tours = [],
   hasBlockingOverlay,
   askConfirm,
   onClose,
   onSaved,
-  onPreviewTour,
 }) {
   const [bannerForm, setBannerForm] = useState(initialBanner);
   const [formError, setFormError] = useState("");
@@ -38,12 +37,16 @@ export default function BannerFormModal({
 
   const snapshotRef = useRef("");
   const closeGuardRef = useRef(() => {});
+  const toursRef = useRef(tours);
+  toursRef.current = tours;
 
+  // Chỉ khởi tạo lại form khi mở modal hoặc đổi sang banner khác; không reset khi nền polling cập nhật `tours`.
   useEffect(() => {
     if (!isOpen || !initialBanner) return undefined;
+    const currentTours = toursRef.current || [];
     const linkedTourId = initialBanner.tourId ?? initialBanner.tour?.id ?? "";
     const matchedTour =
-      tours.find((t) => String(t.id) === String(linkedTourId)) || null;
+      currentTours.find((t) => String(t.id) === String(linkedTourId)) || null;
     const syncedInitial = matchedTour
       ? {
           ...initialBanner,
@@ -65,7 +68,21 @@ export default function BannerFormModal({
     setFormError("");
     snapshotRef.current = JSON.stringify(syncedInitial);
     return undefined;
-  }, [isOpen, initialBanner, tours]);
+  }, [isOpen, initialBanner]);
+
+  const usedTourBannerMap = useMemo(() => {
+    const map = new Map();
+    for (const b of banners || []) {
+      if (editingBannerId && String(b.id) === String(editingBannerId)) {
+        continue;
+      }
+      const tid = b.tourId ?? b.tour?.id;
+      if (tid !== undefined && tid !== null && String(tid) !== "") {
+        map.set(String(tid), b);
+      }
+    }
+    return map;
+  }, [banners, editingBannerId]);
 
   const selectedTour = useMemo(() => {
     if (!bannerForm) return null;
@@ -125,23 +142,31 @@ export default function BannerFormModal({
     }
     const price = Number(picked.price) || 0;
     const originalPrice = Number(picked.originalPrice) || 0;
+    setFormError("");
     setBannerForm((prev) => ({
       ...prev,
       tourId: picked.id,
       tour: picked,
       title: picked.title || "",
-      subtitle: picked.description || prev.subtitle || "",
+      subtitle: picked.description || "",
       price,
       originalPrice,
       priceDisplay: formatPriceVnd(price),
-      image: picked.image || picked.images?.[0] || prev.image || "",
+      image: picked.image || picked.images?.[0] || "",
     }));
   };
 
   const handleSubmit = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     if (!selectedTour?.id) {
-      setFormError("Vui lòng chọn Tour liên kết từ danh sách Tour trong Catalog.");
+      setFormError("Vui lòng chọn tour liên kết từ danh sách.");
+      return;
+    }
+    const conflictingBanner = usedTourBannerMap.get(String(selectedTour.id));
+    if (conflictingBanner) {
+      setFormError(
+        `Tour này đã được gắn ở banner "${conflictingBanner.title || conflictingBanner.id}". Vui lòng chọn tour khác.`,
+      );
       return;
     }
     if (!bannerForm.title || !bannerForm.title.trim()) {
@@ -204,8 +229,7 @@ export default function BannerFormModal({
               {editingBannerId ? "Chỉnh sửa banner" : "Thêm banner mới"}
             </h3>
             <p className="text-sm text-slate-500 mt-0.5">
-              Chọn Tour có sẵn từ Catalog để banner ngoài trang chủ và trang chi tiết{" "}
-              <span className="font-mono text-xs">/tours/:id</span> luôn đồng nhất 100%.
+              Chọn tour có sẵn trong hệ thống để đồng bộ thông tin hiển thị giữa banner và trang chi tiết tour.
             </p>
           </div>
           <button
@@ -220,24 +244,12 @@ export default function BannerFormModal({
 
         <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col text-sm">
           <div className="p-6 overflow-y-auto space-y-5 flex-1">
-            {/* Chọn Tour liên kết từ Catalog */}
-            <div className="p-4 rounded-2xl border border-bamboo-200 bg-bamboo-50/50 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <label className="font-bold text-slate-800 flex items-center gap-1.5">
-                  <MapPin className="w-4 h-4 text-bamboo-700" />
-                  <span>Tour liên kết từ Catalog *</span>
-                </label>
-                {selectedTour && (
-                  <button
-                    type="button"
-                    onClick={() => onPreviewTour(selectedTour)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer"
-                  >
-                    <Eye className="w-3.5 h-3.5" />
-                    <span>Xem trước tour</span>
-                  </button>
-                )}
-              </div>
+            {/* Chọn Tour liên kết từ hệ thống */}
+            <div className="p-4 rounded-2xl border border-bamboo-200 bg-bamboo-50/50 space-y-2.5">
+              <label className="font-bold text-slate-800 flex items-center gap-1.5">
+                <MapPin className="w-4 h-4 text-bamboo-700" />
+                <span>Tour liên kết từ hệ thống</span>
+              </label>
 
               <select
                 value={String(bannerForm.tourId ?? "")}
@@ -246,29 +258,20 @@ export default function BannerFormModal({
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-white font-semibold text-slate-800"
               >
                 <option value="">-- Chọn Tour trong hệ thống --</option>
-                {tours.map((t) => (
-                  <option key={t.id} value={String(t.id)}>
-                    [{t.code || `TOUR-${t.id}`}] {t.title} — {formatPriceVnd(t.price)}
-                  </option>
-                ))}
+                {tours.map((t) => {
+                  const usedBy = usedTourBannerMap.get(String(t.id));
+                  return (
+                    <option
+                      key={t.id}
+                      value={String(t.id)}
+                      disabled={Boolean(usedBy)}
+                    >
+                      [{t.code || `TOUR-${t.id}`}] {t.title} — {formatPriceVnd(t.price)}
+                      {usedBy ? " (Đã gắn banner khác)" : ""}
+                    </option>
+                  );
+                })}
               </select>
-
-              {selectedTour && (
-                <div className="text-xs text-slate-600 flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5">
-                  <span>
-                    Mã: <strong className="font-mono text-slate-900">{selectedTour.code || `#${selectedTour.id}`}</strong>
-                  </span>
-                  <span>
-                    Điểm đến: <strong className="text-slate-900">{selectedTour.location || "—"}</strong>
-                  </span>
-                  <span>
-                    Thời lượng: <strong className="text-slate-900">{selectedTour.duration || "—"}</strong>
-                  </span>
-                  <span>
-                    Khởi hành: <strong className="text-slate-900">{selectedTour.departure || "—"}</strong>
-                  </span>
-                </div>
-              )}
             </div>
 
             {/* Tiêu đề (đồng bộ theo Tour) & Phụ đề banner */}
@@ -303,7 +306,7 @@ export default function BannerFormModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  Giá Tour (từ Catalog)
+                  Giá Tour
                 </label>
                 <input
                   type="text"
@@ -341,11 +344,11 @@ export default function BannerFormModal({
               </div>
             </div>
 
-            {/* Nhãn nổi bật (Badge) & Icon */}
+            {/* Nhãn nổi bật & Biểu tượng */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  Nhãn nổi bật (Badge)
+                  Nhãn nổi bật
                 </label>
                 <input
                   type="text"
@@ -357,7 +360,7 @@ export default function BannerFormModal({
               </div>
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  Icon biểu tượng nhãn
+                  Biểu tượng nhãn
                 </label>
                 <div className="flex flex-wrap gap-1.5 pt-0.5">
                   {PRESET_ICONS.map((p) => (
@@ -407,10 +410,10 @@ export default function BannerFormModal({
               </div>
             </div>
 
-            {/* Tông màu nhấn Carousel */}
+            {/* Tông màu nhấn */}
             <div>
               <label className="block font-bold text-slate-700 mb-1.5">
-                Tông màu nhấn Carousel (Badge & Giá)
+                Tông màu nhấn (Nhãn & Giá)
               </label>
               <div className="flex flex-wrap gap-2">
                 {PRESET_TONES.map((t) => (
@@ -431,10 +434,10 @@ export default function BannerFormModal({
               </div>
             </div>
 
-            {/* Tông màu Gradient nền */}
+            {/* Màu nền dự phòng */}
             <div>
               <label className="block font-bold text-slate-700 mb-1.5">
-                Tông màu Gradient nền (khi chưa tải ảnh)
+                Màu nền dự phòng (khi chưa tải ảnh)
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {PRESET_GRADIENTS.map((g) => (

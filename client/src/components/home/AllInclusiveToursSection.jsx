@@ -1,17 +1,12 @@
-import React, { useState, useMemo } from "react";
-import { Clock, MapPin } from "lucide-react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
+import { ChevronDown, Clock, MapPin, Check } from "lucide-react";
 import { HorizontalCarousel, CAROUSEL_CARD_CLASS, LayeredPromoCard, SectionHeading } from "../layout";
 import { TourQuickViewModal, DepartureDateStrip } from "../tour";
-
-const REGIONS = [
-  "Tất cả",
-  "Miền Bắc",
-  "Miền Trung",
-  "Miền Đông Nam Bộ",
-  "Miền Tây Nam Bộ",
-  "Tây Nguyên",
-  "Biển Đảo",
-];
+import {
+  DEFAULT_VN_REGIONS,
+  mergeTourRegions,
+  normalizeSearchText,
+} from "../../utils/catalogSearchUtils";
 
 const formatPrice = (amount) =>
   new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(amount || 0);
@@ -26,7 +21,27 @@ export function TierTag({ label }) {
 
 export default function AllInclusiveToursSection({ onSelectTour, serverTours = [], onViewMoreTours }) {
   const [activeTab, setActiveTab] = useState("Tất cả");
+  const [showMoreRegions, setShowMoreRegions] = useState(false);
   const [quickViewTour, setQuickViewTour] = useState(null);
+  const moreMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!showMoreRegions) return undefined;
+    const onOutside = (e) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setShowMoreRegions(false);
+      }
+    };
+    const onEsc = (e) => {
+      if (e.key === "Escape") setShowMoreRegions(false);
+    };
+    document.addEventListener("mousedown", onOutside);
+    document.addEventListener("keydown", onEsc);
+    return () => {
+      document.removeEventListener("mousedown", onOutside);
+      document.removeEventListener("keydown", onEsc);
+    };
+  }, [showMoreRegions]);
 
   const sourceTours = useMemo(
     () =>
@@ -40,9 +55,29 @@ export default function AllInclusiveToursSection({ onSelectTour, serverTours = [
     [serverTours],
   );
 
+  const allMergedRegions = useMemo(
+    () => mergeTourRegions(sourceTours, DEFAULT_VN_REGIONS),
+    [sourceTours],
+  );
+  const primaryTabs = useMemo(
+    () => ["Tất cả", ...allMergedRegions.slice(0, DEFAULT_VN_REGIONS.length)],
+    [allMergedRegions],
+  );
+  const extraRegions = useMemo(
+    () => allMergedRegions.slice(DEFAULT_VN_REGIONS.length),
+    [allMergedRegions],
+  );
+  const activeExtraRegion = useMemo(() => {
+    const activeKey = normalizeSearchText(activeTab);
+    return extraRegions.find((r) => normalizeSearchText(r) === activeKey) || null;
+  }, [extraRegions, activeTab]);
+
   const filteredTours = useMemo(() => {
     if (activeTab === "Tất cả") return sourceTours;
-    return sourceTours.filter((t) => t.region && t.region.toLowerCase() === activeTab.toLowerCase());
+    const tabKey = normalizeSearchText(activeTab);
+    return sourceTours.filter(
+      (t) => t.region && normalizeSearchText(t.region) === tabKey,
+    );
   }, [sourceTours, activeTab]);
 
   if (sourceTours.length === 0) return null;
@@ -62,29 +97,101 @@ export default function AllInclusiveToursSection({ onSelectTour, serverTours = [
         onAction={() => onViewMoreTours && onViewMoreTours()}
       />
 
-      <div className="mb-8 flex items-center gap-6 overflow-x-auto no-scrollbar border-b border-slate-200" role="tablist">
-        {REGIONS.map((region) => {
-          const active = activeTab === region;
-          return (
+      <div
+        ref={moreMenuRef}
+        className="relative mb-8 flex items-center gap-6 border-b border-slate-200"
+      >
+        <div
+          className="flex min-w-0 items-center gap-6 overflow-x-auto no-scrollbar"
+          role="tablist"
+        >
+          {primaryTabs.map((region) => {
+            const active = normalizeSearchText(activeTab) === normalizeSearchText(region);
+            return (
+              <button
+                key={region}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setActiveTab(region);
+                  setShowMoreRegions(false);
+                }}
+                className={`relative flex items-center whitespace-nowrap pb-3 text-sm leading-5 transition-colors cursor-pointer ${
+                  active ? "font-semibold text-slate-900" : "text-slate-500 hover:text-slate-900"
+                }`}
+              >
+                {region}
+                <span
+                  className={`absolute inset-x-0 -bottom-px h-[2px] bg-terracotta-600 transition-transform origin-left ${
+                    active ? "scale-x-100" : "scale-x-0"
+                  }`}
+                />
+              </button>
+            );
+          })}
+        </div>
+
+        {extraRegions.length > 0 && (
+          <div className="relative flex shrink-0">
             <button
-              key={region}
               type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setActiveTab(region)}
-              className={`relative whitespace-nowrap pb-3 text-sm transition-colors ${
-                active ? "font-semibold text-slate-900" : "text-slate-500 hover:text-slate-900"
+              aria-haspopup="menu"
+              aria-expanded={showMoreRegions}
+              onClick={() => setShowMoreRegions((v) => !v)}
+              className={`relative flex items-center gap-1 whitespace-nowrap pb-3 text-sm leading-5 transition-colors cursor-pointer ${
+                activeExtraRegion
+                  ? "font-semibold text-slate-900"
+                  : "text-slate-500 hover:text-slate-900"
               }`}
             >
-              {region}
+              <span>{activeExtraRegion || "Khác"}</span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform ${
+                  showMoreRegions ? "rotate-180" : ""
+                }`}
+              />
               <span
                 className={`absolute inset-x-0 -bottom-px h-[2px] bg-terracotta-600 transition-transform origin-left ${
-                  active ? "scale-x-100" : "scale-x-0"
+                  activeExtraRegion ? "scale-x-100" : "scale-x-0"
                 }`}
               />
             </button>
-          );
-        })}
+
+            {showMoreRegions && (
+              <div
+                role="menu"
+                className="absolute right-0 md:left-0 md:right-auto top-full mt-2 min-w-[190px] max-h-64 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl z-30"
+              >
+                {extraRegions.map((region) => {
+                  const selected =
+                    normalizeSearchText(activeTab) === normalizeSearchText(region);
+                  return (
+                    <button
+                      key={region}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setActiveTab(region);
+                        setShowMoreRegions(false);
+                      }}
+                      className={`w-full text-left px-3 py-2 rounded-xl text-sm flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                        selected
+                          ? "bg-cream font-semibold text-slate-900"
+                          : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                      }`}
+                    >
+                      <span className="truncate">{region}</span>
+                      {selected && (
+                        <Check className="h-3.5 w-3.5 shrink-0 text-terracotta-600" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {filteredTours.length === 0 ? (

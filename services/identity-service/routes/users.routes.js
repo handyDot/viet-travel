@@ -23,7 +23,7 @@ router.get('/users', async (req, res) => {
     }
   } catch (err) {
     console.warn(
-      '⚠️ [Identity Service] Tra cứu /auth/users từ PostgreSQL thất bại, dùng in-memory fallback:',
+      '[Identity Service] Tra cứu /auth/users từ PostgreSQL thất bại, dùng in-memory fallback:',
       err.message,
     );
   }

@@ -218,7 +218,7 @@ export async function findOrderById(orderId) {
       }
     } catch (err) {
       console.warn(
-        '⚠️ Lỗi truy vấn chi tiết đơn hàng từ PostgreSQL:',
+        'Lỗi truy vấn chi tiết đơn hàng từ PostgreSQL:',
         err.message,
       );
     }

@@ -30,7 +30,8 @@ router.post('/chat', async (req, res) => {
 
     const trimmedMsg = message.trim();
     const useCache = !Array.isArray(history) || history.length === 0;
-    const chatCacheKey = `itinerary:chat:${encodeURIComponent(trimmedMsg.toLowerCase())}`;
+    const catalogVersion = (await sharedRedis.getCache('catalog:version')) || 'v0';
+    const chatCacheKey = `itinerary:chat:${catalogVersion}:${encodeURIComponent(trimmedMsg.toLowerCase())}`;
 
     if (useCache) {
       const cachedChat = await sharedRedis.getCache(chatCacheKey);
@@ -73,7 +74,7 @@ router.post('/chat', async (req, res) => {
       ...payload,
     });
   } catch (error) {
-    console.error('❌ [Itinerary Service Chat] Lỗi tư vấn AI:', error);
+    console.error('[Itinerary Service Chat] Lỗi tư vấn AI:', error);
     return res.status(500).json({ success: false, message: error.message });
   }
 });
@@ -96,13 +97,14 @@ router.post('/generate', async (req, res) => {
     const budgetCategory =
       rawCategory || resolveBudgetCategory(budget, daysCount);
 
-    // Bước 1: Kiểm tra Redis Cache
-    const cacheKey = buildCacheKey(destinationCity, daysCount, budgetCategory);
+    // Bước 1: Kiểm tra Redis Cache (gắn kèm catalogVersion để tự làm mới khi Admin sửa catalog)
+    const catalogVersion = (await sharedRedis.getCache('catalog:version')) || 'v0';
+    const cacheKey = `${buildCacheKey(destinationCity, daysCount, budgetCategory)}:${catalogVersion}`;
     const cachedItinerary = await sharedRedis.getCache(cacheKey);
 
     if (cachedItinerary) {
       console.log(
-        `⚡ [Redis Caching] Cache HIT: Tìm thấy lịch trình ${destinationCity} trong Redis Cache! (${cacheKey})`,
+        `[Redis Caching] Cache HIT: Tìm thấy lịch trình ${destinationCity} trong Redis Cache! (${cacheKey})`,
       );
       const userDraftItinerary = {
         ...cachedItinerary,
@@ -129,10 +131,10 @@ router.post('/generate', async (req, res) => {
     }
 
     console.log(
-      `💾 [Redis Caching] Cache MISS: Chưa có cache cho ${cacheKey}. Đang gọi Catalog Service...`,
+      `[Redis Caching] Cache MISS: Chưa có cache cho ${cacheKey}. Đang gọi Catalog Service...`,
     );
     console.log(
-      `🔗 [Synchronous REST Call] Itinerary Service -> Catalog Service: GET /catalog/hotels?city=${destinationCity}`,
+      `[Synchronous REST Call] Itinerary Service -> Catalog Service: GET /catalog/hotels?city=${destinationCity}`,
     );
 
     // Bước 2: Gọi đồng bộ Catalog Service (Circuit Breaker)
@@ -159,6 +161,7 @@ router.post('/generate', async (req, res) => {
           daysCount,
           budgetCategory,
           selectedHotel,
+          attractions: catalogData.attractions,
         });
 
     const plan = aiPlan || fallbackPlan;
@@ -192,10 +195,11 @@ router.post('/generate', async (req, res) => {
 
     itineraries.unshift(newItinerary);
 
-    // Bước 5: Lưu vào Redis Cache (TTL: 600s)
-    await sharedRedis.setCache(cacheKey, newItinerary, 600);
+    // Bước 5: Lưu vào Redis Cache (AI thật lưu 600s; fallback chỉ lưu ngắn 60s)
+    const cacheTtl = aiPlan ? 600 : 60;
+    await sharedRedis.setCache(cacheKey, newItinerary, cacheTtl);
     console.log(
-      `💾 [Redis Caching] Đã lưu bản nháp lịch trình vào Redis Cache! Key: ${cacheKey} (TTL: 600s)`,
+      `[Redis Caching] Đã lưu bản nháp lịch trình vào Redis Cache! Key: ${cacheKey} (TTL: ${cacheTtl}s)`,
     );
 
     res.setHeader('X-Cache', 'MISS');
@@ -206,7 +210,7 @@ router.post('/generate', async (req, res) => {
       data: newItinerary,
     });
   } catch (error) {
-    console.error('❌ [Itinerary Service] Lỗi sinh lịch trình:', error);
+    console.error('[Itinerary Service] Lỗi sinh lịch trình:', error);
     res.status(500).json({ success: false, message: error.message });
   }
 });

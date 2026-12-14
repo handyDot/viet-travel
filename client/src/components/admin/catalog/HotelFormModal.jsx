@@ -1,7 +1,13 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Save, X, AlertTriangle, RefreshCw } from "lucide-react";
 import ImageSourceInput from "../ImageSourceInput";
-import { useUnsavedModalGuard, adminFetch } from "../adminShared";
+import {
+  useUnsavedModalGuard,
+  adminFetch,
+  sanitizeIntegerText,
+  toEditableIntString,
+  parseCommaList,
+} from "../adminShared";
 
 const HOTEL_TYPES = [
   { value: "hotel", label: "Khách sạn" },
@@ -20,19 +26,36 @@ export default function HotelFormModal({
   onSaved,
 }) {
   const [form, setForm] = useState(initialHotel);
+  const [amenitiesText, setAmenitiesText] = useState("");
   const [formError, setFormError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
+  const normalizedInitial = useMemo(() => {
+    if (!initialHotel) return null;
+    const initAmenities = Array.isArray(initialHotel.amenities)
+      ? initialHotel.amenities.join(", ")
+      : initialHotel.amenities || "";
+    return {
+      form: {
+        ...initialHotel,
+        pricePerNight: toEditableIntString(initialHotel.pricePerNight),
+        availableRooms: toEditableIntString(initialHotel.availableRooms, "10"),
+      },
+      amenitiesText: initAmenities,
+    };
+  }, [initialHotel]);
+
   useEffect(() => {
-    if (!isOpen || !initialHotel) return;
-    setForm(initialHotel);
+    if (!isOpen || !normalizedInitial) return;
+    setForm(normalizedInitial.form);
+    setAmenitiesText(normalizedInitial.amenitiesText);
     setFormError("");
-  }, [isOpen, initialHotel]);
+  }, [isOpen, normalizedInitial]);
 
   const requestClose = useUnsavedModalGuard({
     isOpen,
-    initialValue: initialHotel,
-    currentValue: form,
+    initialValue: normalizedInitial,
+    currentValue: { form, amenitiesText },
     hasBlockingOverlay,
     askConfirm,
     onClose,
@@ -74,9 +97,10 @@ export default function HotelFormModal({
           destination: form.city,
           image: mainImage,
           images: gallery,
+          amenities: parseCommaList(amenitiesText),
           stars: Number(form.stars) || 4,
           pricePerNight: Number(form.pricePerNight) || 0,
-          availableRooms: Number(form.availableRooms) || 0,
+          availableRooms: Math.max(0, Number(form.availableRooms) || 0),
         }),
       });
       const data = await res.json();
@@ -126,7 +150,7 @@ export default function HotelFormModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  Tên khách sạn / resort *
+                  Tên khách sạn / resort
                 </label>
                 <input
                   type="text"
@@ -139,7 +163,7 @@ export default function HotelFormModal({
               </div>
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  Thành phố / Điểm đến *
+                  Thành phố / Điểm đến
                 </label>
                 <input
                   type="text"
@@ -165,8 +189,8 @@ export default function HotelFormModal({
               />
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div>
+            <div className="grid grid-cols-2 sm:grid-cols-12 gap-3 items-end">
+              <div className="sm:col-span-3">
                 <label className="block font-bold text-slate-700 mb-1">
                   Loại hình
                 </label>
@@ -182,7 +206,7 @@ export default function HotelFormModal({
                   ))}
                 </select>
               </div>
-              <div>
+              <div className="sm:col-span-2">
                 <label className="block font-bold text-slate-700 mb-1">
                   Hạng sao
                 </label>
@@ -198,39 +222,41 @@ export default function HotelFormModal({
                   ))}
                 </select>
               </div>
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  Giá mỗi đêm (VNĐ) *
+              <div className="sm:col-span-4">
+                <label className="block font-bold text-slate-700 mb-1 whitespace-nowrap">
+                  Giá mỗi đêm (VNĐ)
                 </label>
                 <input
-                  type="number"
-                  min={0}
+                  type="text"
+                  inputMode="numeric"
                   required
-                  value={form.pricePerNight}
+                  value={form.pricePerNight ?? ""}
                   onChange={(e) =>
-                    updateField("pricePerNight", Number(e.target.value))
+                    updateField("pricePerNight", sanitizeIntegerText(e.target.value))
                   }
+                  placeholder="0"
                   className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-rose-700"
                 />
               </div>
-              <div>
+              <div className="sm:col-span-3">
                 <label className="block font-bold text-slate-700 mb-1">
                   Số phòng trống
                 </label>
                 <input
-                  type="number"
-                  min={0}
-                  value={form.availableRooms ?? 10}
+                  type="text"
+                  inputMode="numeric"
+                  value={form.availableRooms ?? ""}
                   onChange={(e) =>
-                    updateField("availableRooms", Number(e.target.value))
+                    updateField("availableRooms", sanitizeIntegerText(e.target.value))
                   }
+                  placeholder="0"
                   className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-800"
                 />
               </div>
             </div>
 
             <ImageSourceInput
-              label="Ảnh đại diện khách sạn / resort *"
+              label="Ảnh đại diện khách sạn / resort"
               value={form.image || form.images?.[0] || ""}
               onChange={(url) => updateField("image", url)}
               placeholder="https://images.unsplash.com/..."
@@ -242,17 +268,8 @@ export default function HotelFormModal({
               </label>
               <input
                 type="text"
-                value={
-                  Array.isArray(form.amenities)
-                    ? form.amenities.join(", ")
-                    : form.amenities || ""
-                }
-                onChange={(e) =>
-                  updateField(
-                    "amenities",
-                    e.target.value.split(",").map((s) => s.trim()).filter(Boolean),
-                  )
-                }
+                value={amenitiesText}
+                onChange={(e) => setAmenitiesText(e.target.value)}
                 placeholder="Bữa sáng miễn phí, Hồ bơi vô cực, Bãi biển riêng, Wifi miễn phí"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-800"
               />
