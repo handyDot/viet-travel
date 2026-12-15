@@ -1,20 +1,15 @@
 import crypto from 'crypto';
+import { getOptionalEnv, requireEnv } from '../../shared/index.js';
 
 const DEFAULT_FALLBACK_CHECKSUM = 'bambootravel_payos_test_checksum_key_2026';
 
 export function getPayosConfig() {
   return {
-    clientId: (process.env.PAYOS_CLIENT_ID || '').trim(),
-    apiKey: (process.env.PAYOS_API_KEY || '').trim(),
-    checksumKey: (process.env.PAYOS_CHECKSUM_KEY || '').trim(),
-    apiBase: (
-      process.env.PAYOS_API_BASE ||
-      'https://api-merchant.payos.vn/v2/payment-requests'
-    ).replace(/\/+$/, ''),
-    clientUrl: (process.env.CLIENT_URL || 'http://localhost:5173').replace(
-      /\/+$/,
-      '',
-    ),
+    clientId: getOptionalEnv('PAYOS_CLIENT_ID'),
+    apiKey: getOptionalEnv('PAYOS_API_KEY'),
+    checksumKey: getOptionalEnv('PAYOS_CHECKSUM_KEY'),
+    apiBase: requireEnv('PAYOS_API_BASE').replace(/\/+$/, ''),
+    clientUrl: requireEnv('CLIENT_URL').replace(/\/+$/, ''),
   };
 }
 

@@ -1,5 +1,5 @@
 import express from 'express';
-import { eventBus, EVENT_TYPES } from '../../shared/index.js';
+import { eventBus, EVENT_TYPES, getOptionalEnv } from '../../shared/index.js';
 import {
   transactions,
   createTransactionRecord,
@@ -22,7 +22,7 @@ const CACHE_EXPIRY_BUFFER_MS = 60_000;
 const PAYOS_DEFAULT_TTL_MS = 15 * 60_000;
 
 async function syncBookingStatusIfRemote(orderId, status) {
-  const bookingUrl = (process.env.BOOKING_SERVICE_URL || '').replace(/\/+$/, '');
+  const bookingUrl = getOptionalEnv('BOOKING_SERVICE_URL').replace(/\/+$/, '');
   if (!bookingUrl || !orderId || !status) return;
   try {
     await fetch(`${bookingUrl}/bookings/${encodeURIComponent(orderId)}/status`, {

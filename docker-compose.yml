@@ -136,6 +136,8 @@ services:
       dockerfile: ./services/catalog-service/Dockerfile
     container_name: dulich_catalog_service
     restart: unless-stopped
+    env_file:
+      - .env
     ports:
       - "5002:5002"
     environment:
@@ -143,6 +145,7 @@ services:
       PORT: 5002
       STANDALONE: "true"
       MONGO_URI: mongodb://mongo:27017/catalog_db
+      MONGO_DB_NAME: catalog_db
       REDIS_HOST: redis
       REDIS_PORT: 6379
     depends_on:
@@ -172,6 +175,7 @@ services:
       STANDALONE: "true"
       CATALOG_SERVICE_URL: http://catalog-service:5002
       MONGO_URI: mongodb://mongo:27017/itinerary_db
+      MONGO_DB_NAME: itinerary_db
       REDIS_HOST: redis
       REDIS_PORT: 6379
     depends_on:

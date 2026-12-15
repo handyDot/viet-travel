@@ -1,8 +1,9 @@
 import { MongoClient } from 'mongodb';
+import { requireEnv } from '../shared/index.js';
 import { stores } from './data/index.js';
 
-const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/catalog_db';
-const MONGO_DB_NAME = process.env.MONGO_DB_NAME || 'catalog_db';
+const MONGO_URI = requireEnv('MONGO_URI', 'CATALOG_MONGO_URI');
+const MONGO_DB_NAME = requireEnv('MONGO_DB_NAME', 'CATALOG_MONGO_DB_NAME');
 
 let mongoClient = null;
 let mongoDb = null;

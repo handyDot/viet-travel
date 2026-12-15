@@ -10,6 +10,7 @@
  */
 
 import Redis from 'ioredis';
+import { requireEnv } from './env.js';
 
 class SharedRedisManager {
   constructor() {
@@ -22,8 +23,8 @@ class SharedRedisManager {
   }
 
   async init() {
-    const redisHost = process.env.REDIS_HOST || '127.0.0.1';
-    const redisPort = Number(process.env.REDIS_PORT || 6379);
+    const redisHost = requireEnv('REDIS_HOST');
+    const redisPort = Number(requireEnv('REDIS_PORT'));
 
     try {
       this.client = new Redis({

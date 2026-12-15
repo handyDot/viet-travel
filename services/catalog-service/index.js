@@ -1,5 +1,5 @@
 import express from 'express';
-import { sharedRedis } from '../shared/index.js';
+import { sharedRedis, requireEnv } from '../shared/index.js';
 import { stores } from './data/index.js';
 import { initMongoDb, isDbConnected, getCollectionCount } from './db.js';
 import { registerCatalogSubscribers } from './events/subscribers.js';
@@ -40,6 +40,8 @@ app.use(['/catalog/combos', '/combos'], combosRouter);
 app.use(['/catalog/banners', '/banners'], bannersRouter);
 app.use(['/catalog/flights', '/flights'], flightsRouter);
 
+const PORT = Number(requireEnv('PORT', 'CATALOG_PORT'));
+
 app.get('/health', async (req, res) => {
   const mongoOk = isDbConnected();
   const [hotelsCount, destinationsCount, toursCount, combosCount, bannersCount, flightsCount] =
@@ -65,13 +67,12 @@ app.get('/health', async (req, res) => {
       bannersCount,
       flightsCount,
     },
-    port: process.env.PORT || 5002,
+    port: PORT,
     timestamp: new Date().toISOString(),
   });
 });
 
 // Tự động khởi chạy HTTP Server khi chạy độc lập trong Container
-const PORT = process.env.PORT || 5002;
 const isMain =
   process.argv[1] &&
   (process.argv[1].endsWith('catalog-service/index.js') ||

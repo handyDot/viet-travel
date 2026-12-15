@@ -1,10 +1,7 @@
 import jwt from 'jsonwebtoken';
-import dotenv from 'dotenv';
+import { requireEnv } from '../../shared/index.js';
 
-dotenv.config();
-
-const JWT_SECRET =
-  process.env.JWT_SECRET || 'bambootravel_super_secret_jwt_key_2026';
+const JWT_SECRET = requireEnv('JWT_SECRET');
 
 /**
  * Middleware xác thực JSON Web Token (JWT) tại tầng API Gateway

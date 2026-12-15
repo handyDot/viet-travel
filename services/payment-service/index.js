@@ -1,12 +1,10 @@
 import express from 'express';
-import dotenv from 'dotenv';
+import { requireEnv } from '../shared/index.js';
 import { initPaymentDb } from './db.js';
 import { registerPaymentSubscribers } from './events/subscribers.js';
 import paymentsRoutes, {
   expirePendingPayosTransactions,
 } from './routes/payments.routes.js';
-
-dotenv.config();
 
 const app = express();
 app.use(express.json());
@@ -16,7 +14,7 @@ initPaymentDb();
 registerPaymentSubscribers();
 
 if (process.env.DISABLE_EXPIRY_SWEEPER !== 'true') {
-  const sweepIntervalMs = Number(process.env.PAYMENT_SWEEPER_INTERVAL_MS || 60000);
+  const sweepIntervalMs = Number(requireEnv('PAYMENT_SWEEPER_INTERVAL_MS'));
   setInterval(() => {
     expirePendingPayosTransactions().catch((err) =>
       console.warn('[Payment Sweeper] Lỗi quét giao dịch quá hạn:', err.message),
@@ -26,6 +24,8 @@ if (process.env.DISABLE_EXPIRY_SWEEPER !== 'true') {
 
 app.use('/payments', paymentsRoutes);
 
+const PORT = Number(requireEnv('PORT', 'PAYMENT_PORT'));
+
 app.get('/health', (req, res) => {
   res.json({
     status: 'UP',
@@ -33,13 +33,12 @@ app.get('/health', (req, res) => {
     database: 'PostgreSQL (payment_db)',
     eventPublisher: 'Redis Pub/Sub (PAYMENT_SUCCESS / PAYMENT_FAILED)',
     integrations: ['PayOS'],
-    port: process.env.PORT || 5005,
+    port: PORT,
     timestamp: new Date().toISOString(),
   });
 });
 
 // Tự động khởi chạy HTTP Server khi chạy độc lập trong Container
-const PORT = process.env.PORT || 5005;
 const isMain =
   process.argv[1] &&
   (process.argv[1].endsWith('payment-service/index.js') ||

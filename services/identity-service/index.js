@@ -1,4 +1,5 @@
 import express from 'express';
+import { requireEnv } from '../shared/index.js';
 import { initIdentityDb, pool } from './db.js';
 import {
   JWT_SECRET,
@@ -49,18 +50,19 @@ app.use('/', passwordRoutes);
 
 app.use('/auth', usersRoutes);
 
+const PORT = Number(requireEnv('PORT', 'IDENTITY_PORT'));
+
 app.get('/health', (req, res) => {
   res.json({
     status: 'UP',
     service: 'Identity Service',
     database: 'PostgreSQL (identity_db)',
-    port: process.env.PORT || 5001,
+    port: PORT,
     timestamp: new Date().toISOString(),
   });
 });
 
 // Tự động khởi chạy HTTP Server khi chạy độc lập trong Container
-const PORT = process.env.PORT || 5001;
 const isMain =
   process.argv[1] &&
   (process.argv[1].endsWith('identity-service/index.js') ||

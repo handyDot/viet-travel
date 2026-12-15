@@ -1,6 +1,12 @@
+import crypto from 'crypto';
 import express from 'express';
 import { sharedRedis } from '../../shared/index.js';
-import { itineraries } from '../data/index.js';
+import {
+  listItineraries,
+  findItineraryById,
+  saveItineraryRecord,
+  confirmItineraryRecord,
+} from '../db.js';
 import {
   catalogBreaker,
   resolveBudgetCategory,
@@ -108,7 +114,7 @@ router.post('/generate', async (req, res) => {
       );
       const userDraftItinerary = {
         ...cachedItinerary,
-        id: `itin_${Date.now()}`,
+        id: `itin_${Date.now()}_${crypto.randomUUID().slice(0, 6)}`,
         userId,
         startDate: startDate || new Date().toISOString().split('T')[0],
         endDate:
@@ -119,14 +125,14 @@ router.post('/generate', async (req, res) => {
         createdAt: new Date().toISOString(),
       };
 
-      itineraries.unshift(userDraftItinerary);
+      const savedDraft = await saveItineraryRecord(userDraftItinerary);
       res.setHeader('X-Cache', 'HIT');
 
       return res.status(201).json({
         success: true,
         message: 'Gợi ý lịch trình thành công.',
         cached: true,
-        data: userDraftItinerary,
+        data: savedDraft,
       });
     }
 
@@ -166,9 +172,9 @@ router.post('/generate', async (req, res) => {
 
     const plan = aiPlan || fallbackPlan;
 
-    // Bước 4: Tạo bản nháp lịch trình
+    // Bước 4: Tạo bản nháp lịch trình và lưu xuống MongoDB + In-Memory Fallback
     const newItinerary = {
-      id: `itin_${Date.now()}`,
+      id: `itin_${Date.now()}_${crypto.randomUUID().slice(0, 6)}`,
       userId,
       title:
         aiPlan?.title ||
@@ -193,11 +199,11 @@ router.post('/generate', async (req, res) => {
       createdAt: new Date().toISOString(),
     };
 
-    itineraries.unshift(newItinerary);
+    const savedItinerary = await saveItineraryRecord(newItinerary);
 
     // Bước 5: Lưu vào Redis Cache (AI thật lưu 600s; fallback chỉ lưu ngắn 60s)
     const cacheTtl = aiPlan ? 600 : 60;
-    await sharedRedis.setCache(cacheKey, newItinerary, cacheTtl);
+    await sharedRedis.setCache(cacheKey, savedItinerary, cacheTtl);
     console.log(
       `[Redis Caching] Đã lưu bản nháp lịch trình vào Redis Cache! Key: ${cacheKey} (TTL: ${cacheTtl}s)`,
     );
@@ -216,17 +222,14 @@ router.post('/generate', async (req, res) => {
 });
 
 // GET /itineraries
-router.get('/', (req, res) => {
-  const { userId, status, city } = req.query;
-  let results = [...itineraries];
-  if (userId) results = results.filter((i) => i.userId === userId);
-  if (status) results = results.filter((i) => i.status === status);
-  if (city) {
-    results = results.filter((i) =>
-      i.destinationCity.toLowerCase().includes(city.toLowerCase()),
-    );
+router.get('/', async (req, res) => {
+  try {
+    const { userId, status, city } = req.query;
+    const results = await listItineraries({ userId, status, city });
+    res.json({ success: true, count: results.length, data: results });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
   }
-  res.json({ success: true, count: results.length, data: results });
 });
 
 // GET /itineraries/circuit-breaker/status (Đặt trước /:id)
@@ -235,32 +238,38 @@ router.get('/circuit-breaker/status', (req, res) => {
 });
 
 // GET /itineraries/:id
-router.get('/:id', (req, res) => {
-  const item = itineraries.find((i) => i.id === req.params.id);
-  if (!item) {
-    return res
-      .status(404)
-      .json({ success: false, message: 'Không tìm thấy lịch trình' });
+router.get('/:id', async (req, res) => {
+  try {
+    const item = await findItineraryById(req.params.id);
+    if (!item) {
+      return res
+        .status(404)
+        .json({ success: false, message: 'Không tìm thấy lịch trình' });
+    }
+    res.json({ success: true, data: item });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
   }
-  res.json({ success: true, data: item });
 });
 
 // POST /itineraries/:id/confirm
-router.post('/:id/confirm', (req, res) => {
-  const item = itineraries.find((i) => i.id === req.params.id);
-  if (!item) {
-    return res
-      .status(404)
-      .json({ success: false, message: 'Không tìm thấy lịch trình' });
+router.post('/:id/confirm', async (req, res) => {
+  try {
+    const item = await confirmItineraryRecord(req.params.id);
+    if (!item) {
+      return res
+        .status(404)
+        .json({ success: false, message: 'Không tìm thấy lịch trình' });
+    }
+    res.json({
+      success: true,
+      message:
+        'Đã xác nhận lịch trình thành công. Bạn có thể tiếp tục đặt chỗ ngay.',
+      data: item,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
   }
-  item.status = 'CONFIRMED';
-  item.confirmedAt = new Date().toISOString();
-  res.json({
-    success: true,
-    message:
-      'Đã xác nhận lịch trình thành công. Bạn có thể tiếp tục đặt chỗ ngay.',
-    data: item,
-  });
 });
 
 // DELETE /itineraries/cache

@@ -1,22 +1,21 @@
 import pg from 'pg';
 import crypto from 'crypto';
-import { eventBus, EVENT_TYPES, sharedRedis } from '../shared/index.js';
+import {
+  eventBus,
+  EVENT_TYPES,
+  sharedRedis,
+  requireEnv,
+  getOptionalEnv,
+  getPostgresPoolConfig,
+} from '../shared/index.js';
 
 export const DEFAULT_PAYMENT_TIMEOUT_MS = Number(
-  process.env.PAYMENT_TIMEOUT_MS || 15 * 60 * 1000,
+  requireEnv('PAYMENT_TIMEOUT_MS'),
 );
 
 const { Pool } = pg;
 
-export const pool = new Pool({
-  host: process.env.POSTGRES_HOST || '127.0.0.1',
-  port: Number(process.env.POSTGRES_PORT || 5432),
-  user: process.env.POSTGRES_USER || 'postgres',
-  password: process.env.POSTGRES_PASSWORD || 'password123',
-  database: process.env.POSTGRES_DB || 'booking_db',
-  connectionTimeoutMillis: 3000,
-  idleTimeoutMillis: 10000,
-});
+export const pool = new Pool(getPostgresPoolConfig('BOOKING_DB_NAME'));
 
 pool.on('error', (err) => {
   console.warn('[Booking Service] PostgreSQL pool idle connection error:', err.message);
@@ -319,9 +318,11 @@ export async function expireTimedOutOrders(
   for (const ord of orders) {
     if (ord.status !== 'PENDING_PAYMENT') continue;
     if (targetSet && !targetSet.has(ord.id)) continue;
-    const expiresAtMs = ord.lockExpiresAt
-      ? Date.parse(ord.lockExpiresAt)
-      : Date.parse(ord.createdAt || 0) + timeoutMs;
+    const useCustomTimeout = timeoutMs !== DEFAULT_PAYMENT_TIMEOUT_MS;
+    const expiresAtMs =
+      !useCustomTimeout && ord.lockExpiresAt
+        ? Date.parse(ord.lockExpiresAt)
+        : Date.parse(ord.createdAt || 0) + timeoutMs;
     if (Number.isFinite(expiresAtMs) && Date.now() >= expiresAtMs) {
       expiredCandidates.set(ord.id, true);
     }
@@ -329,7 +330,7 @@ export async function expireTimedOutOrders(
 
   if (expiredCandidates.size === 0) return [];
 
-  const paymentUrl = (process.env.PAYMENT_SERVICE_URL || '').replace(/\/+$/, '');
+  const paymentUrl = getOptionalEnv('PAYMENT_SERVICE_URL').replace(/\/+$/, '');
   const processed = [];
 
   for (const orderId of expiredCandidates.keys()) {

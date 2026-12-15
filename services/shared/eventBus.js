@@ -1,6 +1,7 @@
 import { EventEmitter } from 'events';
 import crypto from 'crypto';
 import { createEventPayload } from './events.js';
+import { getOptionalEnv, requireEnv } from './env.js';
 
 class MicroserviceEventBus extends EventEmitter {
   constructor() {
@@ -20,7 +21,7 @@ class MicroserviceEventBus extends EventEmitter {
    * Khởi tạo kết nối Redis Pub/Sub nếu môi trường cung cấp REDIS_HOST
    */
   async initRedis() {
-    const redisHost = process.env.REDIS_HOST;
+    const redisHost = getOptionalEnv('REDIS_HOST');
     if (!redisHost) {
       console.log('[Event Bus] Chế độ In-Memory (chưa cấu hình REDIS_HOST)');
       return;
@@ -28,7 +29,7 @@ class MicroserviceEventBus extends EventEmitter {
 
     try {
       const { default: Redis } = await import('ioredis');
-      const redisPort = Number(process.env.REDIS_PORT || 6379);
+      const redisPort = Number(requireEnv('REDIS_PORT'));
 
       this.redisPublisher = new Redis({
         host: redisHost,

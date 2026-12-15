@@ -1,6 +1,6 @@
 # 📊 BÁO CÁO TỔNG QUAN & HIỆN TRẠNG DỰ ÁN BAMBOOTRAVEL
 > **Hệ Thống Đặt Tour & Dịch Vụ Du Lịch Kiến Trúc Hướng Dịch Vụ (SOA Microservices Fullstack)**  
-> **Cập nhật:** Tháng 11/2026 | **Phiên bản:** 1.0.0
+> **Cập nhật:** Tháng 12/2026 | **Phiên bản:** 1.0.0
 
 ---
 
@@ -51,8 +51,8 @@ flowchart TD
 | Service | Port | Database Chính | Vai Trò & Tính Năng Trọng Tâm |
 | :--- | :---: | :---: | :--- |
 | **Identity Service** | `5001` | PostgreSQL / In-Memory | Quản lý người dùng, phân quyền RBAC (`CONSUMER`, `ADMIN`), xác thực JWT Bearer, đăng nhập nhanh qua Google OAuth (Google Identity Services token verification), đổi mật khẩu, khôi phục mật khẩu qua mã OTP gửi về Email. |
-| **Catalog Service** | `5002` | MongoDB / In-Memory | Quản lý danh mục: Tour trọn gói, Khách sạn/Resort, Điểm đến, Nhà hàng, Combo du lịch và **Banner khuyến mãi trang chủ động**. Hỗ trợ tìm kiếm, lọc theo giá, thời lượng, hạng sao, vị trí địa lý. |
-| **Itinerary Service** | `5003` | MongoDB / In-Memory | Lập lịch trình tour cá nhân hóa thông minh, tích hợp mẫu thiết kế **Circuit Breaker** (ngắt mạch bảo vệ) chống lỗi dây chuyền khi tương tác chéo giữa các service. |
+| **Catalog Service** | `5002` | MongoDB (`catalog_db`) | Quản lý danh mục: Tour trọn gói (`isFlashSale`), Khách sạn/Resort, Vé máy bay (giá động), Combo máy bay (liên kết DB Khách sạn + Vé bay), Điểm đến và **Banner khuyến mãi trang chủ động**. Hỗ trợ tìm kiếm theo 63 tỉnh thành Việt Nam, lọc theo giá, thời lượng, hạng sao, vị trí địa lý. |
+| **Itinerary Service** | `5003` | MongoDB (`itinerary_db`) | Lập lịch trình cá nhân hóa & Trợ lý AI Gemini (`@google/genai`), lưu xuống MongoDB `itinerary_db.itineraries`, tích hợp **Circuit Breaker** và **Redis Cache** tự làm mới theo `catalog:version`. |
 | **Booking Service** | `5004` | PostgreSQL / In-Memory | Xử lý tạo và quản lý đơn đặt chỗ (Tour, Vé máy bay, Khách sạn). Áp dụng **Redis Distributed Lock** giữ chỗ trong 15 phút chống đặt trùng chỗ (overbooking). Đóng vai trò **Event Producer** phát sự kiện `ORDER_CREATED`. |
 | **Payment Service** | `5005` | PostgreSQL / In-Memory | Quản lý đối soát và xử lý giao dịch. Tự động sinh mã **VietQR** chuyển khoản chính xác theo đơn, tích hợp cổng **PayOS**. Đóng vai trò **Event Consumer** lắng nghe `ORDER_CREATED` và **Event Producer** phát sự kiện `PAYMENT_SUCCESS` / `PAYMENT_FAILED`. |
 
@@ -84,24 +84,9 @@ Xây dựng trên nền tảng **React 18 + Vite + Tailwind CSS**, hỗ trợ th
 * **`TourQuickViewModal`**: Xem nhanh thông tin chi tiết lịch trình tour.
 
 ### 3.3. Phân Hệ Quản Trị Hệ Thống (`/admin` & `/admin/:tab`)
-* **`AdminPortal.jsx`**:
-  * Đã gỡ bỏ Header và Footer lớn của trang khách hàng để tối đa hóa không gian quản trị.
-  * Kết nối trực tiếp React Router: `/admin/orders`, `/admin/transactions`, `/admin/banners`, `/admin/users`, `/admin/topology`, `/admin/events`.
-* **`AdminSidebar.jsx` (Component độc lập)**:
-  * **Brand**: Logo khiên BambooTravel + nhãn *Admin Console* (bấm để quay về trang chủ).
-  * **Quản lý nghiệp vụ**:
-    * Đơn hàng (Orders)
-    * Giao dịch (Transactions)
-    * **Banner trang chủ (Banners)**: Thêm mới, chỉnh sửa ảnh, nhãn nổi bật, liên kết tour, bật/tắt hiển thị.
-    * Người dùng (Users)
-  * **Giám sát hệ thống**:
-    * Kiến trúc dịch vụ (Topology 5 microservices)
-    * Sự kiện Redis (Redis Pub/Sub live events stream)
-  * **Lối tắt & Tài liệu**:
-    * Về Trang Chủ (`Home` icon)
-    * Swagger API Docs (`FileCode` icon mở `/api-docs` trong tab mới)
-  * **Microservices Status**: Báo trạng thái số microservices online và thời gian cập nhật.
-  * **Đáy Sidebar**: Nút bấm **"Đổi vai trò"** (Role Switcher) nổi bật màu đỏ toàn chiều ngang. Đã xóa bỏ khối hồ sơ cá nhân thừa để giao diện tối giản, tập trung.
+* **`AdminPage.jsx`** + **`AdminSidebar.jsx`**:
+  * Giao diện quản trị riêng gồm **10 tab hoạt động**: `orders` (Đơn hàng), `transactions` (Giao dịch PayOS), `users` (Người dùng & RBAC), `tours` (Tour du lịch), `hotels` (Khách sạn & Resort), `flights` (Vé máy bay), `combos` (Combo tiết kiệm), `banners` (Banner trang chủ), `topology` (Trạng thái dịch vụ) và `events` (Nhật ký hệ thống Redis Pub/Sub).
+  * Cung cấp lối tắt về Trang chủ, Swagger API Docs (`/api-docs`), tự động đếm số lượng từng phân hệ và cập nhật trạng thái microservices.
 
 ---
 

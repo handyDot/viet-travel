@@ -1,4 +1,5 @@
 import express from 'express';
+import { requireEnv } from '../shared/index.js';
 import {
   pool,
   orders,
@@ -16,7 +17,7 @@ initBookingDb();
 registerBookingSubscribers();
 
 if (process.env.DISABLE_EXPIRY_SWEEPER !== 'true') {
-  const sweepIntervalMs = Number(process.env.BOOKING_SWEEPER_INTERVAL_MS || 60000);
+  const sweepIntervalMs = Number(requireEnv('BOOKING_SWEEPER_INTERVAL_MS'));
   setInterval(() => {
     expireTimedOutOrders().catch((err) =>
       console.warn('[Booking Sweeper] Lỗi quét đơn quá hạn:', err.message),
@@ -25,6 +26,8 @@ if (process.env.DISABLE_EXPIRY_SWEEPER !== 'true') {
 }
 
 app.use('/bookings', bookingsRoutes);
+
+const PORT = Number(requireEnv('PORT', 'BOOKING_PORT'));
 
 app.get('/health', async (req, res) => {
   let dbStatus = 'In-Memory Fallback';
@@ -47,13 +50,12 @@ app.get('/health', async (req, res) => {
     totalOrders: totalDbOrders,
     distributedLock: 'Redis 15-Minute Mutex Lock',
     eventBus: 'Redis Pub/Sub Bus',
-    port: process.env.PORT || 5004,
+    port: PORT,
     timestamp: new Date().toISOString(),
   });
 });
 
 // Tự động khởi chạy HTTP Server khi chạy độc lập trong Container
-const PORT = process.env.PORT || 5004;
 const isMain =
   process.argv[1] &&
   (process.argv[1].endsWith('booking-service/index.js') ||

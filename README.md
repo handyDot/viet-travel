@@ -55,8 +55,8 @@ flowchart TD
 | STT | Microservice | Port | CSDL Độc Lập | Trách nhiệm & Cơ chế kỹ thuật |
 |:---:|---|:---:|---|---|
 | **1** | **Identity Service** | `5001` | PostgreSQL (`identity_db`) | Quản lý người dùng, RBAC (`ADMIN`, `CONSUMER`), đăng nhập Email/SĐT + JWT, **Google OAuth**, đổi mật khẩu và khôi phục mật khẩu qua **OTP gửi Gmail OAuth2**. |
-| **2** | **Catalog Service** | `5002` | MongoDB (`catalog_db`) | Quản lý **Tour** (cờ `isFlashSale`, khớp tên tour & 63 tỉnh thành Việt Nam), **Khách sạn**, **Vé máy bay** (giá động theo chặng/hãng/khung giờ/cận ngày), **Combo máy bay** liên kết DB Khách sạn + Vé bay, **Điểm đến**, **Nhà hàng** và **Banner trang chủ động**. |
-| **3** | **Itinerary Service** | `5003` | MongoDB (`itinerary_db`) | Lập lịch trình du lịch & **AI Chatbot (`@google/genai`)** tư vấn dựa trên dữ liệu Catalog thật; áp dụng **Circuit Breaker** và **Redis Cache**. |
+| **2** | **Catalog Service** | `5002` | MongoDB (`catalog_db`) | Quản lý **Tour** (cờ `isFlashSale`, khớp tên tour & 63 tỉnh thành Việt Nam), **Khách sạn**, **Vé máy bay** (giá động theo chặng/hãng/khung giờ/cận ngày), **Combo máy bay** liên kết DB Khách sạn + Vé bay, **Điểm đến** và **Banner trang chủ động** (tự làm mới `catalog:version` trên Redis). |
+| **3** | **Itinerary Service** | `5003` | MongoDB (`itinerary_db`) | Lập lịch trình du lịch & **AI Chatbot (`@google/genai`)** tư vấn theo dữ liệu Catalog thật; lưu trữ lịch trình xuống MongoDB `itinerary_db.itineraries`, áp dụng **Circuit Breaker** và **Redis Cache** tự đồng bộ theo `catalog:version`. |
 | **4** | **Booking Service** | `5004` | PostgreSQL (`booking_db`) | Xử lý đặt chỗ & đơn hàng (`PENDING_PAYMENT`, `CONFIRMED`, `CANCELLED`); dùng **Redis Distributed Lock (15 phút)** chống đặt trùng, gửi vé điện tử qua email và phát sự kiện `ORDER_CREATED`. |
 | **5** | **Payment Service** | `5005` | PostgreSQL (`payment_db`) | Tích hợp **PayOS / VietQR**, xác minh chữ ký webhook & đối soát giao dịch (`INITIATED`, `SUCCESS`, `FAILED`), phát sự kiện `PAYMENT_SUCCESS` / `PAYMENT_FAILED`. |
 
@@ -75,7 +75,7 @@ flowchart TD
   - Topology & Monitoring: `/api/v1/system/topology`, `/api/v1/system/proxy/routes`, `/api/v1/system/events` (Admin).
 
 ### Giao tiếp đồng bộ (Synchronous HTTP/REST)
-- **Client → API Gateway → Itinerary Service (`5003`) → Catalog Service (`5002`)**: Lấy dữ liệu tour/khách sạn/nhà hàng qua **Circuit Breaker** để tổng hợp lịch trình hoặc gợi ý từ AI Gemini.
+- **Client → API Gateway → Itinerary Service (`5003`) → Catalog Service (`5002`)**: Lấy dữ liệu tour/khách sạn/chuyến bay/combo/điểm đến qua **Circuit Breaker** để tổng hợp lịch trình chi tiết và tư vấn bằng Gemini AI.
 - **Payment Service (`5005`) → Booking Service (`5004`)**: Đồng bộ bổ sung trạng thái đơn hàng sang `CONFIRMED` khi thanh toán xác nhận thành công.
 
 ### Giao tiếp bất đồng bộ (Event-Driven qua Redis Pub/Sub)
@@ -106,11 +106,11 @@ Frontend xây dựng bằng **React 18 + Vite + Tailwind CSS + Lucide React** th
 - **Nhận diện & Bảng màu ([client/tailwind.config.js](client/tailwind.config.js), [client/src/index.css](client/src/index.css)):** Tông chủ đạo xanh tre (`bamboo`), điểm nhấn đất nung (`terracotta`), phụ trợ `lagoon`, nền kem ấm `cream` (`#f6f2ea`); kết hợp font serif `Fraunces` cho tiêu đề/giá và `Be Vietnam Pro` cho nội dung.
 - **Bộ khung giao diện dùng chung ([client/src/components/layout/](client/src/components/layout/index.js)):** `BrandMark`, `MainHeader`, `MainFooter`, `SectionHeading`, `LayeredPromoCard`, `HorizontalCarousel`, `DetailPageShell`, `DetailGallery`, `BookingAside` (kèm `MobileBookBar`), `CheckoutSteps`.
 - **Các màn hình chính ([client/src/App.jsx](client/src/App.jsx)):**
-  - **Trang chủ (`/`):** Slider banner khuyến mãi động (`/api/v1/catalog/banners`), lối tắt nhanh 4 dịch vụ trên mobile/tablet, mục `01` Tour trọn gói lọc theo 7 vùng miền, `02` Ưu đãi giờ chót (`isFlashSale`), `03` Combo vé bay + phòng, `04` Về chúng tôi.
-  - **Tìm kiếm & Chi tiết dịch vụ:** `/tours`, `/tours/search`, `/tours/:id`, `/hotels`, `/hotels/search`, `/hotels/:id`, `/flights`, `/flights/search`, `/flights/booking`, `/booking/flight/:id`, `/combos`, `/combos/search`, `/combos/:id`, `/destinations/:id`. Toàn bộ bộ lọc Tour, Khách sạn, Vé máy bay, Combo đều đồng bộ tùy chọn & ngày mặc định động từ Backend API.
+  - **Trang chủ (`/`):** Slider banner khuyến mãi động (`/api/v1/catalog/banners`), lối tắt nhanh 4 dịch vụ trên mobile/tablet, mục `01` Tour trọn gói lọc theo vùng miền động (kèm menu `Khác ▾` khi Admin thêm vùng mới), `02` Ưu đãi giờ chót (`isFlashSale`), `03` Combo vé bay + phòng, `04` Về chúng tôi.
+  - **Tìm kiếm & Chi tiết dịch vụ:** `/tours`, `/tours/search`, `/tours/:id`, `/hotels`, `/hotels/search`, `/hotels/:id`, `/flights`, `/flights/search`, `/flights/booking`, `/booking/flight/:id`, `/combos`, `/combos/search`, `/combos/:id`, `/destinations/:id`. Toàn bộ bộ lọc Tour, Khách sạn, Vé máy bay, Combo đều đồng bộ tùy chọn & ngày mặc định động từ Backend API và có phân trang dùng chung (`Pagination`).
   - **Đặt chỗ & Thanh toán PayOS:** `/booking`, `/booking/:type/:id`, `/booking/flight/:id`, `/payment/:orderId` hỗ trợ sinh mã QR VietQR từ PayOS, đếm ngược giữ chỗ và kiểm tra trạng thái thanh toán tự động.
   - **Xác thực & Tài khoản (`/account/:tab`):** `AuthModal` hỗ trợ Đăng nhập, Đăng ký (kèm chọn Tỉnh/Thành & Quận/Huyện), Google OAuth một chạm, Khôi phục mật khẩu OTP qua email (3 bước); trang tài khoản quản lý hồ sơ, đơn hàng và đổi mật khẩu.
-  - **Trợ lý AI Du lịch (`AiAssistantWidget`):** Hộp chat nổi ở góc dưới phải, kết nối `/api/v1/itineraries/chat` tư vấn lịch trình và dẫn trực tiếp tới dịch vụ phù hợp.
+  - **Trợ lý AI Du lịch (`AiAssistantWidget`):** Hộp chat nổi ở góc dưới phải, kết nối `/api/v1/itineraries/chat` tư vấn lịch trình từng buổi và dẫn trực tiếp tới dịch vụ phù hợp.
   - **Cổng Quản trị (`/admin/:tab`):** Giao diện riêng kèm `AdminSidebar` gồm **10 tab**: `orders`, `transactions`, `users`, `tours`, `hotels`, `flights`, `combos`, `banners`, `topology`, `events`.
 
 ---
@@ -152,10 +152,36 @@ du_lich/
 ## 6. Cài đặt, biến môi trường & khởi chạy
 
 ### Biến môi trường (`.env`)
-Tạo file `.env` ở thư mục gốc khi cần kích hoạt đầy đủ tính năng bảo mật, Gmail OTP, Google OAuth, Gemini AI và thanh toán PayOS:
+Toàn bộ cấu hình cổng, kết nối CSDL, khóa bảo mật và tích hợp ngoài được tập trung trong file `.env` ở thư mục gốc (nạp thống nhất qua `services/shared/env.js`):
 
 ```env
 JWT_SECRET=...
+GOOGLE_LOGIN_CLIENT_IDS=...
+
+# Cổng Gateway & Microservices (chế độ In-Process / local)
+GATEWAY_PORT=5000
+IDENTITY_PORT=5001
+CATALOG_PORT=5002
+ITINERARY_PORT=5003
+BOOKING_PORT=5004
+PAYMENT_PORT=5005
+CLIENT_ORIGIN=http://localhost:5173
+CLIENT_URL=http://localhost:5173
+
+# PostgreSQL, MongoDB & Redis
+POSTGRES_HOST=127.0.0.1
+POSTGRES_PORT=5432
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=password123
+IDENTITY_DB_NAME=identity_db
+BOOKING_DB_NAME=booking_db
+PAYMENT_DB_NAME=payment_db
+CATALOG_MONGO_URI=mongodb://127.0.0.1:27017/catalog_db
+CATALOG_MONGO_DB_NAME=catalog_db
+ITINERARY_MONGO_URI=mongodb://127.0.0.1:27017/itinerary_db
+ITINERARY_MONGO_DB_NAME=itinerary_db
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
 
 # Gmail OAuth2 (gửi mã OTP đặt lại mật khẩu & vé điện tử)
 EMAIL_USER=...
@@ -166,11 +192,20 @@ REFRESH_TOKEN=...
 
 # Google Gemini AI (Trợ lý lịch trình thông minh)
 GEMINI_API_KEY=...
+GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_CHAT_MODEL=gemini-3.5-flash-lite
+GEMINI_TIMEOUT_MS=28000
+GEMINI_THINKING_LEVEL=low
+ITINERARY_PROXY_TIMEOUT_MS=40000
 
-# PayOS (Tạo liên kết & QR thanh toán VietQR)
+# PayOS & Sweeper quá hạn giữ chỗ
 PAYOS_CLIENT_ID=...
 PAYOS_API_KEY=...
 PAYOS_CHECKSUM_KEY=...
+PAYOS_API_BASE=https://api-merchant.payos.vn/v2/payment-requests
+PAYMENT_TIMEOUT_MS=900000
+BOOKING_SWEEPER_INTERVAL_MS=60000
+PAYMENT_SWEEPER_INTERVAL_MS=60000
 ```
 
 ### Khởi chạy phát triển cục bộ
@@ -255,7 +290,7 @@ docker compose down
 
 ### Kiểm thử tích hợp & Smoke Test
 ```bash
-# Chạy 21 ca kiểm thử tích hợp SOA (tests/soa-integration.test.js)
+# Chạy bộ kiểm thử tích hợp SOA (tests/soa-integration.test.js)
 npm test
 ```
 Ngoài ra dự án có sẵn script kiểm tra Docker container:

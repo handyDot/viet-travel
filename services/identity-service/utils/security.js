@@ -1,12 +1,9 @@
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
-import dotenv from 'dotenv';
+import { requireEnv } from '../../shared/index.js';
 
-dotenv.config();
-
-export const JWT_SECRET =
-  process.env.JWT_SECRET || 'bambootravel_super_secret_jwt_key_2026';
+export const JWT_SECRET = requireEnv('JWT_SECRET');
 const SALT_ROUNDS = 10;
 
 export function validateStrongPassword(password) {

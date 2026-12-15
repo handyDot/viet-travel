@@ -11,7 +11,7 @@ Tài liệu này mô tả chi tiết 2 cơ chế giao tiếp cốt lõi giữa c
 > **Kịch bản**: Khách hàng (ReactJS) yêu cầu tạo lịch trình tự động đi Đà Nẵng 3 ngày 2 đêm với ngân sách tầm trung.
 > - **ReactJS** gọi **API Gateway**.
 > - **API Gateway** định tuyến sang **Itinerary Service**.
-> - **Itinerary Service** thực hiện cuộc gọi nội bộ (inter-service REST call) sang **Catalog Service** để truy vấn danh sách khách sạn 4 sao và nhà hàng đặc sản tương ứng.
+> - **Itinerary Service** thực hiện cuộc gọi nội bộ (inter-service REST call) sang **Catalog Service** để truy vấn danh sách tour, khách sạn và điểm đến tương ứng.
 > - **Itinerary Service** tính toán sắp xếp hoạt động theo khung giờ từng ngày và trả về JSON lịch trình hoàn chỉnh.
 
 ```mermaid

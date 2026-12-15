@@ -1,20 +1,10 @@
 import pg from 'pg';
-import dotenv from 'dotenv';
-
-dotenv.config();
+import { getPostgresPoolConfig } from '../shared/index.js';
 
 const { Pool } = pg;
 
 // Cấu hình PostgreSQL Connection Pool (Database identity_db)
-export const pool = new Pool({
-  host: process.env.POSTGRES_HOST || '127.0.0.1',
-  port: Number(process.env.POSTGRES_PORT || 5432),
-  user: process.env.POSTGRES_USER || 'postgres',
-  password: process.env.POSTGRES_PASSWORD || 'password123',
-  database: process.env.POSTGRES_DB || 'identity_db',
-  connectionTimeoutMillis: 3000,
-  idleTimeoutMillis: 10000,
-});
+export const pool = new Pool(getPostgresPoolConfig('IDENTITY_DB_NAME'));
 
 pool.on('error', (err) => {
   console.warn('[Identity Service] PostgreSQL pool idle connection error:', err.message);

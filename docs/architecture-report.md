@@ -58,7 +58,7 @@ flowchart TD
     end
 
     C -->|Đăng nhập JWT, Đặt tour| S1
-    C -->|Tra cứu Khách sạn, Nhà hàng| S2
+    C -->|Tra cứu Tour, Khách sạn, Vé bay, Combo| S2
     C -->|Yêu cầu sinh lịch trình| S3
     C -->|Tạo đơn đặt chỗ| S4
     C -->|Quét mã VietQR| S5

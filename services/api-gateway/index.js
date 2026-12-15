@@ -15,8 +15,8 @@ import { notFound, errorHandler } from './middleware/errorHandler.js';
 // Import Module Reverse Proxy chuẩn SOA
 import { createReverseProxy, getProxyRoutesRegistry } from './middleware/reverseProxy.js';
 
-// Import Shared Event Bus phục vụ theo dõi hệ thống
-import { eventBus } from '../shared/index.js';
+// Import Shared Event Bus & Env Helpers phục vụ theo dõi hệ thống
+import { eventBus, requireEnv, getOptionalEnv } from '../shared/index.js';
 
 // Import 5 Microservices (dùng cho chế độ In-Process khi chạy Test hoặc Standalone Gateway)
 import identityApp from '../identity-service/index.js';
@@ -31,8 +31,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-const PORT = process.env.PORT || 5000;
-const CLIENT_ORIGINS = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
+const PORT = Number(requireEnv('PORT', 'GATEWAY_PORT'));
+const CLIENT_ORIGINS = requireEnv('CLIENT_ORIGIN')
   .split(',')
   .map((o) => o.trim())
   .filter(Boolean);
@@ -304,11 +304,11 @@ app.get('/api/v1/system/topology', (req, res) => {
       proxyMode: process.env.IDENTITY_SERVICE_URL ? 'DISTRIBUTED_HTTP_PROXY' : 'IN_PROCESS_HYBRID'
     },
     services: [
-      { id: 'identity-service', name: 'Identity Service', port: '5001', db: 'PostgreSQL (identity_db)', targetUrl: process.env.IDENTITY_SERVICE_URL || 'Local Fallback', status: 'UP' },
-      { id: 'catalog-service', name: 'Catalog Service', port: '5002', db: 'MongoDB (catalog_db)', targetUrl: process.env.CATALOG_SERVICE_URL || 'Local Fallback', status: 'UP' },
-      { id: 'itinerary-service', name: 'Itinerary Service', port: '5003', db: 'MongoDB (itinerary_db)', cache: 'Redis Caching', targetUrl: process.env.ITINERARY_SERVICE_URL || 'Local Fallback', status: 'UP' },
-      { id: 'booking-service', name: 'Booking Service', port: '5004', db: 'PostgreSQL (booking_db)', lock: 'Redis Distributed Lock (15m)', targetUrl: process.env.BOOKING_SERVICE_URL || 'Local Fallback', status: 'UP' },
-      { id: 'payment-service', name: 'Payment Service', port: '5005', db: 'PostgreSQL (payment_db)', pubsub: 'Redis Pub/Sub Bus', targetUrl: process.env.PAYMENT_SERVICE_URL || 'Local Fallback', status: 'UP' }
+      { id: 'identity-service', name: 'Identity Service', port: '5001', db: 'PostgreSQL (identity_db)', targetUrl: getOptionalEnv('IDENTITY_SERVICE_URL') ? getOptionalEnv('IDENTITY_SERVICE_URL') : 'Local Fallback', status: 'UP' },
+      { id: 'catalog-service', name: 'Catalog Service', port: '5002', db: 'MongoDB (catalog_db)', targetUrl: getOptionalEnv('CATALOG_SERVICE_URL') ? getOptionalEnv('CATALOG_SERVICE_URL') : 'Local Fallback', status: 'UP' },
+      { id: 'itinerary-service', name: 'Itinerary Service', port: '5003', db: 'MongoDB (itinerary_db)', cache: 'Redis Caching', targetUrl: getOptionalEnv('ITINERARY_SERVICE_URL') ? getOptionalEnv('ITINERARY_SERVICE_URL') : 'Local Fallback', status: 'UP' },
+      { id: 'booking-service', name: 'Booking Service', port: '5004', db: 'PostgreSQL (booking_db)', lock: 'Redis Distributed Lock (15m)', targetUrl: getOptionalEnv('BOOKING_SERVICE_URL') ? getOptionalEnv('BOOKING_SERVICE_URL') : 'Local Fallback', status: 'UP' },
+      { id: 'payment-service', name: 'Payment Service', port: '5005', db: 'PostgreSQL (payment_db)', pubsub: 'Redis Pub/Sub Bus', targetUrl: getOptionalEnv('PAYMENT_SERVICE_URL') ? getOptionalEnv('PAYMENT_SERVICE_URL') : 'Local Fallback', status: 'UP' }
     ],
     routes: getProxyRoutesRegistry(),
     broker: {

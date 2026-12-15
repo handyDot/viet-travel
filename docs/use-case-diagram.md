@@ -8,7 +8,7 @@ Hệ thống được phân rã thành **5 Microservices lõi** độc lập the
 
 1. **Khách hàng (Consumer / Traveler)**:
    - Đăng ký, đăng nhập và quản lý thông tin cá nhân.
-   - Tìm kiếm, tra cứu danh mục Tour, Khách sạn, Nhà hàng, Combo, Điểm đến du lịch.
+   - Tìm kiếm, tra cứu danh mục Tour, Khách sạn, Vé máy bay, Combo, Điểm đến du lịch.
    - Sử dụng tính năng sinh lịch trình tự động (Auto-generated Itinerary) & Trợ lý AI.
    - Thêm dịch vụ vào giỏ hàng, tạo đơn đặt chỗ (Booking/Order).
    - Thanh toán trực tuyến (VietQR / PayOS), nhận xác nhận đơn hàng.
@@ -39,11 +39,11 @@ flowchart LR
     end
 
     %% Microservice 2: Catalog Service
-    subgraph MS2 [2. Catalog Service - Khách sạn / Nhà hàng / Điểm đến]
-        UC_Cat1([Tra cứu Khách sạn, Nhà hàng, Điểm đến])
-        UC_Cat2([Đăng tải Khách sạn / Nhà hàng mới])
-        UC_Cat3([Cập nhật phòng / bàn trống])
-        UC_Cat4([Kiểm duyệt danh mục cơ sở])
+    subgraph MS2 [2. Catalog Service - Tour / Khách sạn / Vé bay / Combo]
+        UC_Cat1([Tra cứu Tour, Khách sạn, Vé bay, Combo])
+        UC_Cat2([Quản lý Tour, Khách sạn, Chuyến bay, Combo])
+        UC_Cat3([Cập nhật chỗ trống / giá động])
+        UC_Cat4([Quản lý Banner & Điểm đến])
     end
 
     %% Microservice 3: Itinerary Service
@@ -94,7 +94,7 @@ flowchart LR
 | STT | Microservice | Trách nhiệm nghiệp vụ chính | Cơ sở dữ liệu | Giao thức truyền thông |
 |:---:|---|---|---|---|
 | **1** | **Identity Service** | Quản lý Users, Roles, Permissions, xác thực JWT, bảo mật RBAC | **PostgreSQL** (`identity_db`) | Đồng bộ: REST API (Port 5001) |
-| **2** | **Catalog Service** | Quản lý thông tin đa chiều: Khách sạn, Nhà hàng, Điểm đến, hình ảnh, reviews | **MongoDB** (`catalog_db`) | Đồng bộ: REST API (Port 5002) |
+| **2** | **Catalog Service** | Quản lý danh mục: Tour, Khách sạn, Vé máy bay, Combo, Điểm đến, Banner trang chủ | **MongoDB** (`catalog_db`) | Đồng bộ: REST API (Port 5002) |
 | **3** | **Itinerary Service**| Thuật toán gợi ý & sinh lịch trình tối ưu theo ngày và sở thích | **MongoDB** (`itinerary_db`) | Đồng bộ: Gọi Catalog Service qua REST (Port 5003) |
 | **4** | **Booking Service**  | Quản lý vòng đời đơn hàng (Order, OrderItems), kiểm tra tồn kho | **PostgreSQL** (`booking_db`) | REST (Port 5004) & Event Pub/Sub (`ORDER_CREATED`) |
 | **5** | **Payment Service**  | Khởi tạo thanh toán VietQR/MoMo, kiểm tra thanh toán, đối soát | **PostgreSQL** (`payment_db`) | REST (Port 5005) & Event Pub/Sub (`PAYMENT_SUCCESS`, `PAYMENT_FAILED`) |

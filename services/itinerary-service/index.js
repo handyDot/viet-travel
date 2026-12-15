@@ -1,27 +1,37 @@
 import express from 'express';
-import dotenv from 'dotenv';
+import { requireEnv } from '../shared/index.js';
+import {
+  initItineraryDb,
+  isItineraryDbConnected,
+  countItineraries,
+} from './db.js';
 import itinerariesRoutes from './routes/itineraries.routes.js';
-
-dotenv.config();
 
 const app = express();
 app.use(express.json());
 
+initItineraryDb();
+
 app.use('/itineraries', itinerariesRoutes);
 
-app.get('/health', (req, res) => {
+const PORT = Number(requireEnv('PORT', 'ITINERARY_PORT'));
+
+app.get('/health', async (req, res) => {
+  const mongoOk = isItineraryDbConnected();
+  const itinerariesCount = await countItineraries();
   res.json({
     status: 'UP',
     service: 'Itinerary Service',
-    database: 'MongoDB (itinerary_db)',
+    database: mongoOk ? 'MongoDB 7 (itinerary_db - Connected)' : 'In-Memory Fallback',
+    isMongoConnected: mongoOk,
+    totalItineraries: itinerariesCount,
     caching: 'Redis Caching (TTL: 600s)',
-    port: process.env.PORT || 5003,
+    port: PORT,
     timestamp: new Date().toISOString(),
   });
 });
 
 // Tự động khởi chạy HTTP Server khi chạy độc lập trong Container
-const PORT = process.env.PORT || 5003;
 const isMain =
   process.argv[1] &&
   (process.argv[1].endsWith('itinerary-service/index.js') ||
