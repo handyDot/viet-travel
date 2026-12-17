@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
 import {
-  BadgeCheck,
   CalendarDays,
   Check,
   ChevronDown,
@@ -13,7 +12,7 @@ import {
   fetchTourOptionsWithFallback,
   matchesTourDestination,
   normalizeViText,
-} from "./tourSearchUtils";
+} from "../../utils/tourSearchUtils";
 
 const ALL_DEPARTURE_OPTION = {
   id: "all",

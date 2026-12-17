@@ -22,7 +22,7 @@ import TourQuickViewModal from "./TourQuickViewModal";
 import TourSearchWidget from "./TourSearchWidget";
 import DepartureDateStrip from "./DepartureDateStrip";
 import { Pagination, usePagination } from "../layout";
-import { fetchTourOptionsWithFallback, normalizeViText, matchesTourDestination } from "./tourSearchUtils";
+import { fetchTourOptionsWithFallback, normalizeViText, matchesTourDestination } from "../../utils/tourSearchUtils";
 
 const TOURS_PER_PAGE = 6;
 

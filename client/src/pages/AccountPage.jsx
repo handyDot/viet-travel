@@ -2,9 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import {
   AlertTriangle,
-  Ban,
   CalendarCheck,
-  CheckCircle2,
   ChevronDown,
   ChevronRight,
   Eye,
@@ -22,6 +20,7 @@ import {
   Save,
   Shield,
   Ticket,
+  Trash2,
   User,
   UserPen,
   Users,
@@ -43,7 +42,14 @@ import {
 const ACCOUNT_TAB_LABELS = {
   profile: "Thông tin tài khoản",
   bookings: "Đơn hàng & Tour đã đặt",
+  itineraries: "Lịch trình",
   password: "Đổi mật khẩu",
+};
+
+const ITINERARY_TIER_LABELS = {
+  economy: "Tiết kiệm",
+  medium: "Trung bình",
+  luxury: "Cao cấp",
 };
 
 export default function AccountPage({
@@ -112,6 +118,12 @@ export default function AccountPage({
   const [cancellingId, setCancellingId] = useState(null);
   const [confirmCancelOrder, setConfirmCancelOrder] = useState(null);
 
+  // Saved AI Itineraries State
+  const [itineraries, setItineraries] = useState([]);
+  const [isLoadingItineraries, setIsLoadingItineraries] = useState(false);
+  const [expandedItineraryId, setExpandedItineraryId] = useState(null);
+  const [deletingItineraryId, setDeletingItineraryId] = useState(null);
+
   // Sync profile when currentUser changes
   useEffect(() => {
     if (currentUser) {
@@ -166,6 +178,56 @@ export default function AccountPage({
       fetchBookings();
     }
   }, [activeTab, currentUser, location.key]);
+
+  const fetchItineraries = async () => {
+    if (!currentUser?.id) {
+      setItineraries([]);
+      return;
+    }
+    setIsLoadingItineraries(true);
+    try {
+      const res = await fetch(
+        `/api/v1/itineraries?userId=${encodeURIComponent(currentUser.id)}`,
+      );
+      const json = await res.json();
+      if (json.success && Array.isArray(json.data)) {
+        setItineraries(json.data);
+      }
+    } catch {
+      // Fallback
+    } finally {
+      setIsLoadingItineraries(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === "itineraries") {
+      fetchItineraries();
+    }
+  }, [activeTab, currentUser, location.key]);
+
+  const handleDeleteItinerary = async (itineraryId) => {
+    setDeletingItineraryId(itineraryId);
+    try {
+      const res = await fetch(
+        `/api/v1/itineraries/${encodeURIComponent(itineraryId)}`,
+        { method: "DELETE" },
+      );
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.message || "Không thể xóa lịch trình lúc này.");
+      }
+      setItineraries((prev) => prev.filter((item) => item.id !== itineraryId));
+      if (expandedItineraryId === itineraryId) {
+        setExpandedItineraryId(null);
+      }
+      onShowToast?.("Đã xóa lịch trình đã lưu.", "success");
+    } catch (err) {
+      onShowToast?.(err.message || "Không thể xóa lịch trình.", "error");
+    } finally {
+      setDeletingItineraryId(null);
+    }
+  };
 
   const handleCancelOrder = async (orderId) => {
     setCancellingId(orderId);
@@ -375,6 +437,7 @@ export default function AccountPage({
   const NAV = [
     { id: "profile", label: "Thông tin cá nhân", Icon: UserPen },
     { id: "bookings", label: "Đơn đặt chỗ", Icon: Luggage },
+    { id: "itineraries", label: "Lịch trình", Icon: MapPinned },
     { id: "password", label: "Đổi mật khẩu", Icon: KeyRound },
   ];
 
@@ -668,6 +731,153 @@ export default function AccountPage({
                             ) : null}
                           </div>
                         </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          )}
+
+          {/* ===== Lịch trình AI đã lưu (tối giản) ===== */}
+          {activeTab === "itineraries" && (
+            <section>
+              <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <h2 className="font-display text-3xl text-slate-900">Lịch trình</h2>
+                  <p className="mt-1 text-sm text-slate-500">Các lịch trình bạn đã lưu từ Trợ lý Du lịch.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={fetchItineraries}
+                  disabled={isLoadingItineraries}
+                  className="inline-flex items-center gap-2 self-start rounded-full border border-slate-300 bg-white px-4 py-2 text-sm text-slate-700 transition-colors hover:border-bamboo-700 hover:text-bamboo-800 disabled:opacity-50 sm:self-auto"
+                >
+                  <RefreshCw className={`h-4 w-4 ${isLoadingItineraries ? "animate-spin" : ""}`} />
+                  Làm mới
+                </button>
+              </div>
+
+              {isLoadingItineraries ? (
+                <div className="space-y-4">
+                  {[1, 2].map((n) => (
+                    <div key={n} className="h-28 animate-pulse rounded-3xl border border-slate-200 bg-white" />
+                  ))}
+                </div>
+              ) : itineraries.length === 0 ? (
+                <div className="rounded-3xl border border-dashed border-slate-300 bg-white/60 px-6 py-16 text-center">
+                  <MapPinned className="mx-auto mb-4 h-10 w-10 text-slate-300" />
+                  <p className="font-display text-2xl text-slate-900">Chưa có lịch trình nào</p>
+                  <p className="mx-auto mt-2 max-w-sm text-sm text-slate-500">
+                    Mở Trợ lý AI ở góc phải màn hình, chọn điểm đến rồi bấm Lưu lịch trình để xem lại tại đây.
+                  </p>
+                </div>
+              ) : (
+                <ul className="space-y-4">
+                  {itineraries.map((item) => {
+                    const isExpanded = expandedItineraryId === item.id;
+                    const tierLabel = ITINERARY_TIER_LABELS[item.budgetCategory] || "";
+                    const budgetTotal = Number(item.estimatedCost || item.userBudget || 0);
+
+                    return (
+                      <li key={item.id} className="rounded-3xl border border-slate-200 bg-white transition-shadow hover:shadow-md">
+                        <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+                          <div className="min-w-0 flex-1">
+                            <div className="mb-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+                              {tierLabel && (
+                                <span className="rounded-full bg-bamboo-50 px-2.5 py-0.5 font-medium text-bamboo-800">
+                                  {tierLabel}
+                                </span>
+                              )}
+                              <span className="inline-flex items-center gap-1 text-slate-600">
+                                <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                                {item.destinationCity} · {item.durationDays || item.days?.length || 1} ngày
+                              </span>
+                              {item.createdAt && (
+                                <span className="text-slate-400">
+                                  Lưu ngày {new Date(item.createdAt).toLocaleDateString("vi-VN")}
+                                </span>
+                              )}
+                            </div>
+
+                            <h3 className="font-display text-xl leading-snug text-slate-900">
+                              {item.title || `Lịch trình ${item.destinationCity}`}
+                            </h3>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-3 sm:justify-end sm:border-0 sm:pt-0">
+                            {budgetTotal > 0 && (
+                              <span className="font-display text-xl text-slate-900 tabular-nums">
+                                {formatVND(budgetTotal)}
+                              </span>
+                            )}
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setExpandedItineraryId(isExpanded ? null : item.id)}
+                                className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-bamboo-700 hover:text-bamboo-800"
+                              >
+                                <span>{isExpanded ? "Thu gọn" : "Chi tiết"}</span>
+                                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={deletingItineraryId === item.id}
+                                onClick={() => handleDeleteItinerary(item.id)}
+                                aria-label="Xóa lịch trình"
+                                title="Xóa lịch trình"
+                                className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-terracotta-50 hover:text-terracotta-700 disabled:opacity-40"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+
+                        {isExpanded && (
+                          <div className="border-t border-slate-100 bg-slate-50/50 px-5 py-4 sm:px-6">
+                            {item.budgetBreakdown && (
+                              <div className="mb-4 flex flex-wrap gap-2 text-xs text-slate-600">
+                                <span className="rounded-lg bg-white px-2.5 py-1 border border-slate-200/80">
+                                  Di chuyển: <strong className="text-slate-900">{formatVND(item.budgetBreakdown.transportVnd)}</strong>
+                                </span>
+                                <span className="rounded-lg bg-white px-2.5 py-1 border border-slate-200/80">
+                                  Lưu trú: <strong className="text-slate-900">{formatVND(item.budgetBreakdown.accommodationVnd)}</strong>
+                                </span>
+                                <span className="rounded-lg bg-white px-2.5 py-1 border border-slate-200/80">
+                                  Ăn uống: <strong className="text-slate-900">{formatVND(item.budgetBreakdown.foodVnd)}</strong>
+                                </span>
+                                <span className="rounded-lg bg-white px-2.5 py-1 border border-slate-200/80">
+                                  Tham quan: <strong className="text-slate-900">{formatVND(item.budgetBreakdown.activityVnd)}</strong>
+                                </span>
+                              </div>
+                            )}
+
+                            {Array.isArray(item.days) && item.days.length > 0 ? (
+                              <div className="space-y-3">
+                                {item.days.map((day) => (
+                                  <div key={day.dayNumber} className="rounded-2xl border border-slate-200/80 bg-white p-3.5">
+                                    <p className="text-xs font-semibold text-bamboo-800">
+                                      {day.theme || `Ngày ${day.dayNumber}`}
+                                    </p>
+                                    <ul className="mt-2 space-y-1.5 text-xs text-slate-600">
+                                      {(day.activities || []).map((act, idx) => (
+                                        <li key={idx} className="flex gap-2 leading-relaxed">
+                                          <span className="shrink-0 font-medium text-slate-800">
+                                            {act.timeSlot || act.period}:
+                                          </span>
+                                          <span>{act.name || act.activity}</span>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <p className="text-xs text-slate-500">Chưa có lịch trình chi tiết từng ngày.</p>
+                            )}
+                          </div>
+                        )}
                       </li>
                     );
                   })}

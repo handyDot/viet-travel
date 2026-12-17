@@ -59,7 +59,7 @@ export function createEmptyBannerForm(nextSortOrder = 1) {
     subtitle: "",
     badge: "KHUYẾN MÃI MÙA VÀNG",
     badgeIcon: "fa-bolt",
-    secondaryBadge: "★ Ưu đãi độc quyền BambooTravel",
+    secondaryBadge: "Ưu đãi độc quyền BambooTravel",
     dealBadge: "Tiết kiệm tới 25%",
     countdownSeconds: 0,
     accentTone: "amber",

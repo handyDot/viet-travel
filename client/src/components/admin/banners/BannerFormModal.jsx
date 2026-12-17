@@ -392,7 +392,7 @@ export default function BannerFormModal({
                   type="text"
                   value={bannerForm.secondaryBadge || ""}
                   onChange={(e) => updateField("secondaryBadge", e.target.value)}
-                  placeholder="Ví dụ: ★ Top 1 Vịnh Biển Đẹp Nhất Thế Giới"
+                  placeholder="Ví dụ: Top 1 Vịnh Biển Đẹp Nhất Thế Giới"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-bamboo-700 focus:ring-2 focus:ring-bamboo-700/20 bg-slate-50 text-slate-800"
                 />
               </div>

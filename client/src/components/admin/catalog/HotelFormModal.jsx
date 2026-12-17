@@ -68,6 +68,20 @@ export default function HotelFormModal({
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
+  const handleImageChange = (nextUrl) => {
+    setForm((prev) => {
+      const prevPrimary = prev.image || prev.images?.[0] || "";
+      const restGallery = (Array.isArray(prev.images) ? prev.images : []).filter(
+        (img) => img && img !== prevPrimary && img !== nextUrl,
+      );
+      return {
+        ...prev,
+        image: nextUrl,
+        images: nextUrl ? [nextUrl, ...restGallery] : restGallery,
+      };
+    });
+  };
+
   const handleSubmit = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     if (!form.name?.trim() || !form.city?.trim()) {
@@ -83,8 +97,8 @@ export default function HotelFormModal({
         ? `/api/v1/catalog/hotels/${editingId}`
         : "/api/v1/catalog/hotels";
 
-      const mainImage = form.image || form.images?.[0] || "";
-      const gallery = Array.isArray(form.images) ? form.images.filter(Boolean) : [];
+      const mainImage = (form.image || "").trim();
+      const gallery = (Array.isArray(form.images) ? form.images : []).filter(Boolean);
       if (mainImage && !gallery.includes(mainImage)) {
         gallery.unshift(mainImage);
       }
@@ -257,8 +271,8 @@ export default function HotelFormModal({
 
             <ImageSourceInput
               label="Ảnh đại diện khách sạn / resort"
-              value={form.image || form.images?.[0] || ""}
-              onChange={(url) => updateField("image", url)}
+              value={form.image ?? ""}
+              onChange={handleImageChange}
               placeholder="https://images.unsplash.com/..."
             />
 

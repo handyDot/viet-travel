@@ -137,9 +137,7 @@ export default function AdminPage({
     const lower = cleanText.toLowerCase();
     const type =
       explicitType ||
-      (String(msg || "").startsWith("❌") ||
-      lower.startsWith("lỗi") ||
-      lower.startsWith("không ")
+      (lower.startsWith("lỗi") || lower.startsWith("không ")
         ? "error"
         : "success");
     setBannerToast({ type, text: cleanText });

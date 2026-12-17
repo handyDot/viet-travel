@@ -198,5 +198,5 @@ db.itineraries.insertOne({
   createdAt: new Date()
 });
 
-print("✅ [MongoDB Init] Đã khởi tạo thành công catalog_db và itinerary_db với dữ liệu mẫu.");
+print("[MongoDB Init] Đã khởi tạo thành công catalog_db và itinerary_db với dữ liệu mẫu.");
 

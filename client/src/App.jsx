@@ -994,7 +994,12 @@ export default function App() {
       {!(
         location.pathname.startsWith("/admin") &&
         currentUser?.role !== "ADMIN"
-      ) && <AiAssistantWidget />}
+      ) && (
+        <AiAssistantWidget
+          selectedCity={selectedCity}
+          currentUser={currentUser}
+        />
+      )}
     </div>
   );
 }

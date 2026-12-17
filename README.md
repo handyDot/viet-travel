@@ -123,7 +123,7 @@ du_lich/
 │   ├── src/
 │   │   ├── components/             # layout/, home/, tour/, hotel/, transport/, combo/, auth/, itinerary/, admin/
 │   │   ├── pages/                  # HomePage, *DetailPage, SearchResultsPages, BookingPage, FlightBookingPage, PaymentPage, AccountPage, AdminPage
-│   │   ├── utils/                  # catalogSearchUtils.js (đồng bộ tùy chọn tìm kiếm & ngày động)
+│   │   ├── utils/                  # catalogSearchUtils.js, tourSearchUtils.js (tìm kiếm & lọc danh mục)
 │   │   ├── data/                   # Dữ liệu hành chính Việt Nam (Tỉnh/Thành, Phường/Xã)
 │   │   ├── App.jsx                 # React Router & Global Modals
 │   │   └── index.css               # Design tokens & editorial utility classes
@@ -139,8 +139,7 @@ du_lich/
 │   └── shared/                     # Redis client, EventBus, CircuitBreaker, Shared Gmail OAuth2 Mailer
 ├── database/
 │   ├── postgres/                   # SQL DDL & cấu hình pgAdmin servers.json
-│   ├── mongo/                      # Init script & JSON schemas cho Catalog / Itinerary
-│   └── seed.js
+│   └── mongo/                      # Init script & JSON schemas cho Catalog / Itinerary
 ├── docs/                           # Tài liệu thiết kế, OpenAPI 3.0, sơ đồ UML & Design System
 ├── tests/                          # SOA Integration Test & Docker Smoke Test scripts
 ├── docker-compose.yml              # Cấu hình chạy 14 containers

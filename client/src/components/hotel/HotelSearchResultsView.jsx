@@ -132,7 +132,7 @@ export default function HotelSearchResultsView({
         setHotels([]);
       }
     } catch (err) {
-      console.error('❌ Lỗi khi tải dữ liệu khách sạn từ Catalog Service:', err);
+      console.error('Lỗi khi tải dữ liệu khách sạn từ Catalog Service:', err);
       setError('Không thể kết nối đến hệ thống cơ sở dữ liệu khách sạn. Vui lòng thử lại sau.');
     } finally {
       setLoading(false);

@@ -1,7 +1,6 @@
 import { BambooGlyph } from "../layout/BrandMark";
 import React from "react";
 import {
-  ShieldCheck,
   Database,
   Radio,
   ShoppingBag,

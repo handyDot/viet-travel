@@ -232,15 +232,15 @@ export default function ToursTab({
             return (
               <div
                 key={tour.id}
-                className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col sm:flex-row"
+                className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col sm:flex-row sm:min-h-[192px]"
               >
                 {/* Ảnh Tour */}
-                <div className="relative sm:w-52 h-48 sm:h-auto shrink-0 bg-slate-100">
+                <div className="relative sm:w-52 h-48 sm:h-auto shrink-0 overflow-hidden bg-slate-100">
                   {tour.image ? (
                     <img
                       src={tour.image}
                       alt={tour.title}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full sm:absolute sm:inset-0 object-cover"
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-slate-400 text-xs">

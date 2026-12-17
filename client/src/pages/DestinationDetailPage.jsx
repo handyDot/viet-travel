@@ -213,8 +213,9 @@ export default function DestinationDetailPage({
                           alt={hotel.name}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         />
-                        <span className="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-bold">
-                          ★ {hotel.stars || 4}
+                        <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-bold">
+                          <Star className="w-3 h-3 fill-slate-950 text-slate-950" aria-hidden="true" />
+                          <span>{hotel.stars || 4}</span>
                         </span>
                       </div>
                       <div className="p-4">

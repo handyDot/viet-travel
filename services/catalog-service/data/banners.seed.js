@@ -16,7 +16,7 @@ export default [
     subtitle: tour104.description,
     badge: 'KHUYẾN MÃI MÙA VÀNG',
     badgeIcon: 'fa-bolt',
-    secondaryBadge: '★ Top 1 Vịnh Biển Đẹp Nhất Thế Giới',
+    secondaryBadge: 'Top 1 Vịnh Biển Đẹp Nhất Thế Giới',
     dealBadge: '',
     countdownSeconds: 8098,
     accentTone: 'amber',

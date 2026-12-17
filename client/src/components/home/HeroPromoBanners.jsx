@@ -185,7 +185,7 @@ export default function HeroPromoBanners({ onSelectTour }) {
               <p className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold uppercase tracking-eyebrow text-cream/80">
                 {current.badge && <span className="text-terracotta-300">{current.badge}</span>}
                 {current.badge && current.secondaryBadge && <span className="h-px w-6 bg-cream/40" />}
-                {current.secondaryBadge && <span>{current.secondaryBadge.replace(/^★\s*/, "")}</span>}
+                {current.secondaryBadge && <span>{current.secondaryBadge.replace(/^\u2605\s*/, "")}</span>}
               </p>
 
               <h1 className="font-display text-[2.1rem] leading-[1.04] text-cream sm:text-5xl lg:text-[4.1rem]">

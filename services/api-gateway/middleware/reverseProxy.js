@@ -181,15 +181,29 @@ export function createReverseProxy(options) {
 
         res.setHeader('x-gateway-latency-ms', `${latency}`);
 
-        // Trả kết quả JSON hoặc Text/Stream
+        // Trả kết quả SSE Stream, JSON hoặc Text
         const contentType = upstreamResponse.headers.get('content-type') || '';
+        if (contentType.includes('text/event-stream') && upstreamResponse.body) {
+          res.flushHeaders?.();
+          const reader = upstreamResponse.body.getReader();
+          res.on('close', () => {
+            if (!res.writableFinished) {
+              reader.cancel().catch(() => {});
+            }
+          });
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (value) res.write(Buffer.from(value));
+          }
+          return res.end();
+        }
         if (contentType.includes('application/json')) {
           const jsonBody = await upstreamResponse.json();
           return res.json(jsonBody);
-        } else {
-          const textBody = await upstreamResponse.text();
-          return res.send(textBody);
         }
+        const textBody = await upstreamResponse.text();
+        return res.send(textBody);
 
       } catch (err) {
         clearTimeout(timeoutId);

@@ -153,6 +153,7 @@ export default function MainHeader({
   const accountLinks = [
     { key: "profile", label: "Thông tin tài khoản", Icon: User },
     { key: "bookings", label: "Đơn hàng & tour đã đặt", Icon: Briefcase },
+    { key: "itineraries", label: "Lịch trình", Icon: Compass },
     { key: "password", label: "Đổi mật khẩu", Icon: Lock },
   ];
 

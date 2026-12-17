@@ -159,3 +159,30 @@ export async function confirmItineraryRecord(id) {
 
   return localItem || null;
 }
+
+export async function deleteItineraryRecord(id) {
+  let deleted = false;
+  const localIdx = itineraries.findIndex(
+    (i) => i.id === id || i.itineraryId === id,
+  );
+  if (localIdx !== -1) {
+    itineraries.splice(localIdx, 1);
+    deleted = true;
+  }
+
+  if (isItineraryDbConnected()) {
+    try {
+      const res = await mongoDb
+        .collection(COLLECTION_NAME)
+        .deleteOne({ $or: [{ id }, { itineraryId: id }] });
+      if (res.deletedCount > 0) deleted = true;
+    } catch (err) {
+      console.warn(
+        '[Itinerary Service] Xóa lịch trình trong MongoDB lỗi:',
+        err.message,
+      );
+    }
+  }
+
+  return deleted;
+}

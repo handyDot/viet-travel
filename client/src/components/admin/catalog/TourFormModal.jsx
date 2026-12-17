@@ -9,7 +9,7 @@ import {
   RefreshCw,
   Plus,
 } from "lucide-react";
-import ImageSourceInput from "../ImageSourceInput";
+import ImageSourceInput, { readAndCompressImage } from "../ImageSourceInput";
 import {
   adminFetch,
   sanitizeIntegerText,
@@ -151,31 +151,22 @@ export default function TourFormModal({
     setGalleryUrlInput("");
   };
 
-  const handleGalleryFileUpload = (e) => {
+  const handleGalleryFileUpload = async (e) => {
     const file = e.target.files?.[0];
-    if (!file || !file.type.startsWith("image/")) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const dataUrl = ev.target?.result;
-      if (typeof dataUrl !== "string") return;
-      const img = new Image();
-      img.onload = () => {
-        const scale = img.width > 1200 ? 1200 / img.width : 1;
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        const ctx = canvas.getContext("2d");
-        const finalUrl = ctx
-          ? (ctx.drawImage(img, 0, 0, canvas.width, canvas.height),
-            canvas.toDataURL("image/jpeg", 0.82))
-          : dataUrl;
-        const currentImages = Array.isArray(tourForm.images) ? tourForm.images : [];
-        updateField("images", [...currentImages, finalUrl]);
-      };
-      img.src = dataUrl;
-    };
-    reader.readAsDataURL(file);
     e.target.value = "";
+    if (!file) return;
+    try {
+      const compressedUrl = await readAndCompressImage(file, 1200, 0.82);
+      setFormError("");
+      setTourForm((prev) => {
+        const currentImages = Array.isArray(prev.images) ? prev.images : [];
+        return currentImages.includes(compressedUrl)
+          ? prev
+          : { ...prev, images: [...currentImages, compressedUrl] };
+      });
+    } catch (err) {
+      setFormError(err.message || "Không thể tải ảnh phụ từ thiết bị.");
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -551,9 +542,15 @@ export default function TourFormModal({
                   </label>
                   <div className="flex flex-wrap gap-2">
                     <input
-                      type="url"
+                      type="text"
                       value={galleryUrlInput}
                       onChange={(e) => setGalleryUrlInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleAddGalleryUrl();
+                        }
+                      }}
                       placeholder="Dán đường dẫn ảnh phụ..."
                       className="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono text-slate-800"
                     />

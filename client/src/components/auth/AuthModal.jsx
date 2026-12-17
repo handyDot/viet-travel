@@ -9,7 +9,6 @@ import {
   Eye,
   EyeOff,
   History,
-  KeyRound,
   Loader2,
   Lock,
   LogIn,
