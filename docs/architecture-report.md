@@ -148,8 +148,7 @@ Chu trình Đặt hàng và Thanh toán áp dụng mô hình **Saga Choreography
 ## KẾT LUẬN
 Dự án đã hiện thực hoá đầy đủ các nguyên lý cốt lõi của **Phát Triển Phần Mềm Hướng Dịch Vụ**:
 - Phân rã nghiệp vụ chuẩn mực cho 2 nhóm tác nhân (`CONSUMER`, `ADMIN`).
-- 5 Microservices lõi giao tiếp qua API Gateway.
-- Chuẩn hoá hợp đồng dịch vụ bằng OpenAPI 3.0 / Swagger UI.
-- Giao diện BambooTravel chuyên nghiệp, cách ly giao diện theo vai trò (Role-based UI isolation).
-- 100% kịch bản kiểm thử tích hợp tự động vượt qua (10/10 Passed).
+- 5 Microservices lõi giao tiếp đồng bộ (REST + Circuit Breaker) và bất đồng bộ (Redis Pub/Sub + Distributed Lock giải phóng ngay khi thanh toán xong).
+- Chuẩn hoá hợp đồng dịch vụ bằng OpenAPI 3.0 / Swagger UI và giao diện BambooTravel tối ưu cho cả khách hàng lẫn quản trị viên.
+- Kiểm chứng qua bộ kiểm thử tích hợp SOA gồm **22 kịch bản** (`tests/soa-integration.test.js`).
 

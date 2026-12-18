@@ -51,11 +51,11 @@ sequenceDiagram
 ## 📬 2. Luồng Giao Tiếp Bất Đồng Bộ (Asynchronous Event-Driven via Redis Pub/Sub)
 
 > **Kịch bản**: Khách hàng tiến hành Đặt chỗ và Thanh toán.
-> 1. Khi đơn hàng được tạo, **Booking Service** lưu vào cơ sở dữ liệu với trạng thái `PENDING_PAYMENT` và phát tán event `ORDER_CREATED`.
-> 2. Khách hàng thực hiện thanh toán qua cổng VietQR/Ngân hàng.
-> 3. **Payment Service** xác nhận giao dịch thành công, lưu transaction vào PostgreSQL và phát sự kiện `PAYMENT_SUCCESS`.
-> 4. **Booking Service** lắng nghe `PAYMENT_SUCCESS`, cập nhật trạng thái đơn hàng thành `CONFIRMED` mà không làm nghẽn tiến trình của client.
-> 5. Trường hợp giao dịch thất bại/hết hạn, sự kiện `PAYMENT_FAILED` được phát để tự động giải phóng chỗ và chuyển đơn hàng sang `CANCELLED`.
+> 1. Khi đơn hàng được tạo, **Booking Service** kiểm tra chỗ trống tại Catalog, giữ khóa Redis 15 phút (với phòng đơn lẻ hoặc chỗ cuối cùng), lưu PostgreSQL trạng thái `PENDING_PAYMENT` và phát `ORDER_CREATED` (`Catalog Service` trừ chỗ, `Payment Service` khởi tạo giao dịch).
+> 2. Khách hàng thanh toán qua mã VietQR PayOS.
+> 3. **Payment Service** xác nhận giao dịch thành công, cập nhật `SUCCESS` và phát `PAYMENT_SUCCESS`.
+> 4. **Booking Service** lắng nghe `PAYMENT_SUCCESS`, cập nhật đơn sang `CONFIRMED`, giải phóng ngay khóa Redis Lock và phát `ORDER_CONFIRMED`.
+> 5. Trường hợp thanh toán thất bại/quá hạn 15 phút (`PAYMENT_FAILED` / `ORDER_CANCELLED`), đơn chuyển sang `CANCELLED`, giải phóng khóa và `Catalog Service` hoàn trả số ghế/phòng trống.
 
 ```mermaid
 sequenceDiagram
@@ -109,8 +109,9 @@ sequenceDiagram
 
 | Tên Event | Service phát tán (Producer) | Service tiếp nhận (Consumer) | Ý nghĩa nghiệp vụ |
 |---|---|---|---|
-| `ORDER_CREATED` | **Booking Service** | **Payment Service**, **Notification Service** | Thông báo một đơn đặt chỗ mới vừa được tạo, chờ thanh toán |
-| `PAYMENT_SUCCESS` | **Payment Service** | **Booking Service** | Thông báo giao dịch đã nhận được tiền thành công; Booking kích hoạt xác nhận đơn (`CONFIRMED`) |
-| `PAYMENT_FAILED` | **Payment Service** | **Booking Service** | Thông báo giao dịch thanh toán thất bại/hết hạn; Booking chuyển đơn sang trạng thái `CANCELLED` |
-| `HOTEL_UPDATED` | **Catalog Service** | **Itinerary Service** | Cập nhật thông tin phòng/giá khách sạn để hệ thống sinh lịch trình điều chỉnh dữ liệu |
+| `ORDER_CREATED` | **Booking Service** | **Catalog Service**, **Payment Service** | Thông báo đơn đặt chỗ mới vừa được tạo: Catalog trừ tạm chỗ trống, Payment khởi tạo giao dịch `INITIATED` |
+| `PAYMENT_SUCCESS` | **Payment Service** | **Booking Service** | Thông báo giao dịch đã nhận tiền thành công; Booking chuyển đơn sang `CONFIRMED` và giải phóng ngay Redis Lock |
+| `PAYMENT_FAILED` | **Payment Service** | **Booking Service**, **Catalog Service** | Thông báo thanh toán thất bại/hết hạn; Booking chuyển đơn sang `CANCELLED` + giải phóng Lock, Catalog hoàn chỗ |
+| `ORDER_CANCELLED` | **Booking Service** | **Catalog Service**, **Payment Service** | Hoàn trả `availableSeats` / `availableRooms` tại Catalog và đồng bộ hủy giao dịch chờ khi khách hủy hoặc quá hạn |
+| `ORDER_CONFIRMED` | **Booking Service** | Hệ thống giám sát (`EventsTab`) | Xác nhận đơn hàng đã hoàn tất sau khi thanh toán thành công |
 

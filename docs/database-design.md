@@ -98,7 +98,7 @@ erDiagram
         uuid order_id "Mã đơn hàng liên kết (từ Booking Service)"
         uuid user_id "Mã khách hàng thực hiện thanh toán"
         decimal amount "Số tiền giao dịch thực tế"
-        varchar payment_method "VIETQR / MOMO / CREDIT_CARD / CASH"
+        varchar payment_method "PAYOS / VIETQR / CREDIT_CARD"
         varchar transaction_ref "Mã tham chiếu ngân hàng (FT26...)"
         varchar status "INITIATED / SUCCESS / FAILED / REFUNDED"
         jsonb gateway_response "Phản hồi thô từ cổng thanh toán / ngân hàng"
@@ -124,7 +124,6 @@ Phù hợp tối đa với dữ liệu phi cấu trúc, cấu trúc thay đổi 
   "address": "7 Trường Sa, Hoà Hải, Ngũ Hành Sơn, Đà Nẵng",
   "stars": 5,
   "pricePerNight": 2850000,
-  "providerId": "usr_provider_99",
   "availableRooms": 14,
   "images": [
     "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800",

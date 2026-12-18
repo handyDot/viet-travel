@@ -1,5 +1,10 @@
 import express from 'express';
-import { eventBus, EVENT_TYPES, sharedRedis } from '../../shared/index.js';
+import {
+  eventBus,
+  EVENT_TYPES,
+  getOptionalEnv,
+  sharedRedis,
+} from '../../shared/index.js';
 import { sendETicketEmail } from '../mailer.js';
 import {
   pool,
@@ -33,7 +38,79 @@ function isCallerAuthorizedForOrder(order, headers) {
   return userMatches || emailMatches;
 }
 
-/** Xử lý Checkout với Redis Distributed Lock 15 phút + Lưu đơn hàng + Phát sự kiện ORDER_CREATED. */
+const CATALOG_RESOURCE_MAP = {
+  TOUR: { path: 'tours', field: 'availableSeats' },
+  COMBO: { path: 'combos', field: 'availableSeats' },
+  FLIGHT: { path: 'flights', field: 'availableSeats' },
+  HOTEL: { path: 'hotels', field: 'availableRooms' },
+};
+
+function getCatalogServiceBaseUrl() {
+  const configured = getOptionalEnv('CATALOG_SERVICE_URL').replace(/\/+$/, '');
+  if (configured) {
+    return configured.endsWith('/catalog')
+      ? configured.replace(/\/catalog$/, '')
+      : configured;
+  }
+  const gatewayPort = process.env.GATEWAY_PORT ?? process.env.PORT;
+  return gatewayPort ? `http://127.0.0.1:${gatewayPort}/api/v1` : '';
+}
+
+function resolveRequestedUnits(item = {}) {
+  const itemType = String(item.itemType || 'TOUR').toUpperCase();
+  const metadata = item.metadata || {};
+  if (itemType === 'FLIGHT') {
+    const paxObj = metadata.passengers || {};
+    const seatedPax =
+      Number(paxObj.adults || 0) + Number(paxObj.children || 0);
+    return Math.max(
+      1,
+      seatedPax > 0
+        ? seatedPax
+        : Number(metadata.totalPassengers) || Number(item.quantity) || 1,
+    );
+  }
+  if (itemType === 'HOTEL') {
+    return Math.max(1, Number(metadata.rooms) || Number(item.quantity) || 1);
+  }
+  return Math.max(1, Number(item.quantity) || 1);
+}
+
+async function fetchCatalogItemAvailability(item = {}) {
+  const baseUrl = getCatalogServiceBaseUrl();
+  const itemType = String(item.itemType || '').toUpperCase();
+  const spec = CATALOG_RESOURCE_MAP[itemType];
+  const rawId = String(item.itemId || item.id || '').trim();
+  if (!baseUrl || !spec || !rawId) {
+    return { found: false, availableCount: null };
+  }
+
+  const candidateIds = [rawId];
+  if (itemType === 'HOTEL' && rawId.includes('_')) {
+    const lastIdx = rawId.lastIndexOf('_');
+    if (lastIdx > 0) candidateIds.push(rawId.slice(0, lastIdx));
+  }
+
+  for (const id of candidateIds) {
+    try {
+      const res = await fetch(
+        `${baseUrl}/catalog/${spec.path}/${encodeURIComponent(id)}`,
+        { signal: AbortSignal.timeout(2000) },
+      );
+      if (!res.ok) continue;
+      const json = await res.json();
+      const record = json?.data;
+      if (record && typeof record[spec.field] === 'number') {
+        return { found: true, availableCount: record[spec.field] };
+      }
+    } catch {
+      // Fallback sang cơ chế lock mặc định nếu Catalog tạm thời không phản hồi
+    }
+  }
+  return { found: false, availableCount: null };
+}
+
+/** Xử lý Checkout với kiểm tra chỗ trống thực tế + Redis Distributed Lock 15 phút khi giữ phòng đơn lẻ hoặc chỗ cuối cùng. */
 async function checkoutHandler(req, res) {
   try {
     const authUserId = (req.headers['x-user-id'] || '').trim();
@@ -66,11 +143,40 @@ async function checkoutHandler(req, res) {
       req.body.orderId || `ORD-${Date.now().toString().slice(-6)}`;
     const acquiredLocks = [];
 
-    // Bước 1: Chiếm khóa phân tán Redis 15 phút (900s)
+    // Bước 1: Kiểm tra số chỗ còn trống tại Catalog & chiếm khóa Redis khi giữ phòng đơn lẻ hoặc chỗ cuối cùng
     const itemLockKeys = buildLockKeysFromItems(items);
     for (let idx = 0; idx < items.length; idx += 1) {
       const item = items[idx];
       const lockKey = itemLockKeys[idx];
+      const itemType = String(item.itemType || 'HOTEL').toUpperCase();
+      const requestedUnits = resolveRequestedUnits(item);
+      const availability = await fetchCatalogItemAvailability(item);
+
+      if (availability.found && typeof availability.availableCount === 'number') {
+        const remainingCount = Math.max(0, availability.availableCount);
+
+        if (remainingCount < requestedUnits) {
+          for (const prevKey of acquiredLocks) {
+            await sharedRedis.releaseLock(prevKey, newOrderId);
+          }
+          return res.status(409).json({
+            success: false,
+            code: 'INSUFFICIENT_AVAILABILITY',
+            message:
+              remainingCount <= 0
+                ? `Dịch vụ "${item.itemName}" hiện đã hết chỗ hoặc đang chờ khách khác thanh toán.`
+                : `Dịch vụ "${item.itemName}" hiện chỉ còn ${remainingCount} chỗ trống (bạn đang đặt ${requestedUnits}).`,
+          });
+        }
+
+        // Còn nhiều chỗ trống cho khách khác đặt song song -> chỉ khóa mutex 15p khi lấy nốt chỗ cuối cùng
+        if (remainingCount > requestedUnits) {
+          continue;
+        }
+      } else if (itemType !== 'HOTEL') {
+        // Tour / Combo / Flight không chặn toàn bộ khách khác bằng mutex 15p
+        continue;
+      }
 
       const lockResult = await sharedRedis.acquireLock(lockKey, newOrderId, 900);
       if (!lockResult.success) {
@@ -78,12 +184,12 @@ async function checkoutHandler(req, res) {
           await sharedRedis.releaseLock(prevKey, newOrderId);
         }
         console.warn(
-          `[Distributed Lock Conflict] Phòng "${item.itemName}" đã bị giữ chỗ bởi: ${lockResult.holderId}`,
+          `[Distributed Lock Conflict] Dịch vụ "${item.itemName}" đã bị giữ chỗ bởi: ${lockResult.holderId}`,
         );
         return res.status(409).json({
           success: false,
           code: 'RESOURCE_LOCKED',
-          message: `Dịch vụ / Phòng "${item.itemName}" hiện đang được giữ chỗ tạm thời bởi khách hàng khác trong 15 phút. Vui lòng chọn thời gian hoặc phòng khác!`,
+          message: `Dịch vụ / Phòng "${item.itemName}" hiện đang được giữ chỗ tạm thời bởi khách hàng khác trong 15 phút. Vui lòng chọn thời gian hoặc dịch vụ khác!`,
           lockedBy: lockResult.holderId,
           conflictKey: lockKey,
         });
@@ -509,6 +615,13 @@ router.patch('/:id/status', async (req, res) => {
   }
 
   await updateOrderStatusInDb(orderId, status);
+
+  if (order && (status === 'CONFIRMED' || status === 'SUCCESS')) {
+    await releaseOrderLocks(
+      order,
+      `Đơn ${orderId} chuyển trạng thái ${status}`,
+    );
+  }
 
   res.json({
     success: true,

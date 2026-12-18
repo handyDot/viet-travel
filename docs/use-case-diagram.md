@@ -47,9 +47,9 @@ flowchart LR
     end
 
     %% Microservice 3: Itinerary Service
-    subgraph MS3 [3. Itinerary Service - Lịch trình tự động]
-        UC_Itin1([Sinh lịch trình tự động theo số ngày & ngân sách])
-        UC_Itin2([Tuỳ biến & lưu lịch trình cá nhân])
+    subgraph MS3 [3. Itinerary Service - AI Lịch trình]
+        UC_Itin1([Chat AI SSE & cân đối 3 mức ngân sách])
+        UC_Itin2([Lưu, xem & xóa lịch trình cá nhân])
     end
 
     %% Microservice 4: Booking Service
@@ -95,7 +95,7 @@ flowchart LR
 |:---:|---|---|---|---|
 | **1** | **Identity Service** | Quản lý Users, Roles, Permissions, xác thực JWT, bảo mật RBAC | **PostgreSQL** (`identity_db`) | Đồng bộ: REST API (Port 5001) |
 | **2** | **Catalog Service** | Quản lý danh mục: Tour, Khách sạn, Vé máy bay, Combo, Điểm đến, Banner trang chủ | **MongoDB** (`catalog_db`) | Đồng bộ: REST API (Port 5002) |
-| **3** | **Itinerary Service**| Thuật toán gợi ý & sinh lịch trình tối ưu theo ngày và sở thích | **MongoDB** (`itinerary_db`) | Đồng bộ: Gọi Catalog Service qua REST (Port 5003) |
-| **4** | **Booking Service**  | Quản lý vòng đời đơn hàng (Order, OrderItems), kiểm tra tồn kho | **PostgreSQL** (`booking_db`) | REST (Port 5004) & Event Pub/Sub (`ORDER_CREATED`) |
-| **5** | **Payment Service**  | Khởi tạo thanh toán VietQR/MoMo, kiểm tra thanh toán, đối soát | **PostgreSQL** (`payment_db`) | REST (Port 5005) & Event Pub/Sub (`PAYMENT_SUCCESS`, `PAYMENT_FAILED`) |
+| **3** | **Itinerary Service**| Trợ lý AI Gemini (SSE Streaming), tự động cân đối 3 mức ngân sách, lưu & quản lý lịch trình | **MongoDB** (`itinerary_db`) | Đồng bộ: Gọi Catalog Service qua REST (Port 5003) |
+| **4** | **Booking Service**  | Quản lý vòng đời đơn hàng, kiểm tra tồn kho Catalog, Redis Lock 15p & gửi vé điện tử | **PostgreSQL** (`booking_db`) | REST (Port 5004) & Event Pub/Sub (`ORDER_CREATED`, `ORDER_CANCELLED`, `ORDER_CONFIRMED`) |
+| **5** | **Payment Service**  | Khởi tạo thanh toán VietQR / PayOS, xác thực Webhook, đối soát giao dịch | **PostgreSQL** (`payment_db`) | REST (Port 5005) & Event Pub/Sub (`PAYMENT_SUCCESS`, `PAYMENT_FAILED`) |
 

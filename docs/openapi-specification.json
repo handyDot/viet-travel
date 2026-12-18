@@ -467,7 +467,37 @@
     "/itineraries/chat": {
       "post": {
         "tags": ["3. Itinerary Service"],
-        "summary": "Trợ lý AI Du lịch Gemini tư vấn trực tiếp dựa trên dữ liệu Catalog & Redis Cache",
+        "summary": "Trợ lý AI Du lịch Gemini tư vấn trực tiếp kèm cân đối 3 mức ngân sách, Catalog thật & Redis Cache",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["message"],
+                "properties": {
+                  "message": { "type": "string", "example": "Gợi ý lịch trình Phú Quốc 3N2Đ tầm 5 triệu" },
+                  "history": { "type": "array", "items": { "type": "object" } },
+                  "context": {
+                    "type": "object",
+                    "properties": {
+                      "selectedCity": { "type": "string", "example": "TP. Hồ Chí Minh" },
+                      "currentPath": { "type": "string", "example": "/tours/105" },
+                      "budgetTier": { "type": "string", "enum": ["economy", "medium", "luxury"] }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Phản hồi kèm phân bổ chi phí 3 hạng, gợi ý dịch vụ và followUps" } }
+      }
+    },
+    "/itineraries/chat/stream": {
+      "post": {
+        "tags": ["3. Itinerary Service"],
+        "summary": "Trợ lý AI Du lịch Gemini chế độ Streaming SSE (text/event-stream)",
         "requestBody": {
           "required": true,
           "content": {
@@ -477,19 +507,27 @@
                 "required": ["message"],
                 "properties": {
                   "message": { "type": "string", "example": "Gợi ý lịch trình Phú Quốc 3N2Đ" },
-                  "history": { "type": "array", "items": { "type": "object" } }
+                  "history": { "type": "array", "items": { "type": "object" } },
+                  "context": {
+                    "type": "object",
+                    "properties": {
+                      "selectedCity": { "type": "string", "example": "Hà Nội" },
+                      "currentPath": { "type": "string", "example": "/" },
+                      "budgetTier": { "type": "string", "enum": ["economy", "medium", "luxury"] }
+                    }
+                  }
                 }
               }
             }
           }
         },
-        "responses": { "200": { "description": "Phản hồi kèm gợi ý sản phẩm và đường dẫn CTA" } }
+        "responses": { "200": { "description": "Luồng SSE gồm event delta và event done chứa dữ liệu lịch trình hoàn chỉnh" } }
       }
     },
     "/itineraries/generate": {
       "post": {
         "tags": ["3. Itinerary Service"],
-        "summary": "Sinh lịch trình tự động (Đồng bộ gọi Catalog Service qua Circuit Breaker + Redis Cache)",
+        "summary": "Sinh hoặc lưu lịch trình vào MongoDB itinerary_db (Circuit Breaker + Redis Cache)",
         "requestBody": {
           "required": true,
           "content": {
@@ -498,15 +536,45 @@
                 "type": "object",
                 "required": ["destinationCity", "durationDays"],
                 "properties": {
+                  "userId": { "type": "string", "example": "usr_consumer_001" },
                   "destinationCity": { "type": "string", "example": "Đà Nẵng" },
-                  "durationDays": { "type": "integer", "minimum": 1, "maximum": 7, "example": 3 },
-                  "budgetCategory": { "type": "string", "enum": ["economy", "medium", "luxury"], "example": "medium" }
+                  "durationDays": { "type": "integer", "minimum": 1, "maximum": 14, "example": 3 },
+                  "budget": { "type": "number", "example": 5000000 },
+                  "budgetCategory": { "type": "string", "enum": ["economy", "medium", "luxury"], "example": "medium" },
+                  "title": { "type": "string" },
+                  "days": { "type": "array", "items": { "type": "object" } },
+                  "budgetBreakdown": { "type": "object" }
                 }
               }
             }
           }
         },
-        "responses": { "201": { "description": "Lịch trình hoàn chỉnh theo ngày" } }
+        "responses": { "201": { "description": "Lịch trình đã lưu vào MongoDB itinerary_db" } }
+      }
+    },
+    "/itineraries": {
+      "get": {
+        "tags": ["3. Itinerary Service"],
+        "summary": "Lấy danh sách lịch trình đã lưu theo userId / city / status",
+        "parameters": [
+          { "name": "userId", "in": "query", "schema": { "type": "string" } },
+          { "name": "city", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "Danh sách lịch trình từ MongoDB itinerary_db" } }
+      }
+    },
+    "/itineraries/{id}": {
+      "get": {
+        "tags": ["3. Itinerary Service"],
+        "summary": "Chi tiết lịch trình theo ID",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Chi tiết lịch trình" }, "404": { "description": "Không tìm thấy" } }
+      },
+      "delete": {
+        "tags": ["3. Itinerary Service"],
+        "summary": "Xóa lịch trình đã lưu khỏi MongoDB itinerary_db",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Đã xóa lịch trình" }, "404": { "description": "Không tìm thấy" } }
       }
     },
     "/itineraries/circuit-breaker/status": {
@@ -519,7 +587,7 @@
     "/bookings/checkout": {
       "post": {
         "tags": ["4. Booking Service"],
-        "summary": "Tạo đơn đặt chỗ mới (Tour / Khách sạn / Vé máy bay / Combo), giữ khóa Redis 15 phút & phát event ORDER_CREATED",
+        "summary": "Tạo đơn đặt chỗ mới (kiểm tra chỗ trống Catalog, đặt song song khi còn chỗ, giữ Redis Lock 15p cho chỗ cuối/phòng đơn & phát ORDER_CREATED)",
         "security": [{ "bearerAuth": [] }],
         "requestBody": {
           "required": true,

@@ -3,6 +3,7 @@ import {
   orders,
   findOrderById,
   updateOrderStatusInDb,
+  releaseOrderLocks,
   cancelOrderAndRelease,
 } from '../db.js';
 
@@ -29,6 +30,9 @@ export function registerBookingSubscribers() {
         const found = await findOrderById(orderId);
         order = found?.order || null;
         if (order) order.status = 'CONFIRMED';
+      }
+      if (order) {
+        await releaseOrderLocks(order, 'Thanh toán thành công (PAYMENT_SUCCESS)');
       }
       console.log(
         `[Booking Service] Đơn hàng ${orderId} đã chuyển trạng thái -> CONFIRMED`,
